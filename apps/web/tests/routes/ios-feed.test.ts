@@ -132,3 +132,25 @@ test("profiles outside the active challenge are unavailable", async () => {
   expect(response.status).toBe(404);
   expect(query).toHaveBeenCalledTimes(2);
 });
+
+test("For You preserves server order and fractional points across refreshes", async () => {
+  const page = [2, 1, 3].map((n) => ({
+    activity: {
+      _id: String(n),
+      createdAt: n,
+      loggedDate: Date.UTC(2027, 2, n),
+      metrics: {},
+      pointsEarned: n + 0.25,
+    },
+    mediaUrls: [],
+  }));
+  query.mockResolvedValueOnce({ page })
+    .mockResolvedValueOnce({ challenge: { id: "active" } })
+    .mockResolvedValueOnce({ page: [...page].reverse() });
+  for (const order of [[2, 1, 3], [3, 1, 2]]) {
+    const response = await GET(new Request("https://march.fit/api/ios?filter=for_you"));
+    expect(await response.json()).toMatchObject({
+      posts: order.map((n) => ({ id: String(n), points: n + 0.25 })),
+    });
+  }
+});

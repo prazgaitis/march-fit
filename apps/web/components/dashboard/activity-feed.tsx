@@ -292,46 +292,16 @@ export function ActivityFeed({
   const [algoVisibleCount, setAlgoVisibleCount] = useState(ALGO_PAGE_SIZE);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Pull-to-refresh: re-fetch the For You ranking. If no new entries
-  // appeared, surface a few unseen entries from deeper in the ranking
-  // so the refresh always feels productive.
+  // Keep refresh in the same server-defined order as initial load and iOS.
   const handlePullRefresh = useCallback(async () => {
     setIsRefreshing(true);
-    const minSpinner = new Promise((r) => setTimeout(r, 600));
     try {
-      // Build a key set that accounts for reposts (same activity ID,
-      // different reposter = different entry).
-      const entryKey = (e: FeedEntry) =>
-        e.repostedBy ? `${e.id}:${e.repostedBy}` : e.id;
-      const prevKeys = new Set((rankedEntries ?? []).map(entryKey));
-      const prevVisibleKeys = new Set(
-        (rankedEntries ?? []).slice(0, algoVisibleCount).map(entryKey),
-      );
-
-      const fresh = await fetchForYou();
-      if (!fresh) return;
-
-      const hasNew = fresh.some((e) => !prevKeys.has(entryKey(e)));
-
-      if (!hasNew && fresh.length > algoVisibleCount) {
-        // No genuinely new entries — pull a few unseen items from deeper
-        // in the ranking and promote them to the top of the feed.
-        const unseen = fresh.filter((e) => !prevVisibleKeys.has(entryKey(e)));
-        const backfill = unseen.slice(0, 3);
-
-        if (backfill.length > 0) {
-          const backfillKeys = new Set(backfill.map(entryKey));
-          const rest = fresh.filter((e) => !backfillKeys.has(entryKey(e)));
-          setRankedEntries([...backfill, ...rest]);
-        }
-      }
-
+      if (!(await fetchForYou())) return;
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
-      await minSpinner;
       setIsRefreshing(false);
     }
-  }, [fetchForYou, rankedEntries, algoVisibleCount]);
+  }, [fetchForYou]);
 
   const visibleAlgoEntries = useMemo(
     () => (rankedEntries ?? []).slice(0, algoVisibleCount),
