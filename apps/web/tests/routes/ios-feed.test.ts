@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { getCurrentUser } from "@/lib/auth";
 import { GET } from "@/app/api/ios/route";
 import { fetchAuthQuery } from "@/lib/server-auth";
 
-vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => ({}) }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn(async () => ({})) }));
 vi.mock("@/lib/server-auth", () => ({ fetchAuthQuery: vi.fn() }));
 
 const query = vi.mocked(fetchAuthQuery);
@@ -109,7 +110,7 @@ test("leaderboard returns only public participant fields", async () => {
 
 test("profile scopes history and achievements to a current participant", async () => {
   query
-    .mockResolvedValueOnce([entry])
+    .mockResolvedValueOnce({ id: "runner", rank: 2 })
     .mockResolvedValueOnce([{ name: "First run", bonusPoints: 5 }])
     .mockResolvedValueOnce({ page: [], isDone: true });
   const response = await GET(
@@ -125,7 +126,7 @@ test("profile scopes history and achievements to a current participant", async (
 });
 
 test("profiles outside the active challenge are unavailable", async () => {
-  query.mockResolvedValueOnce([entry]);
+  query.mockResolvedValueOnce(null);
   const response = await GET(
     new Request("https://march.fit/api/ios?profile=outsider"),
   );
@@ -153,4 +154,9 @@ test("For You preserves server order and fractional points across refreshes", as
       posts: order.map((n) => ({ id: String(n), points: n + 0.25 })),
     });
   }
+});
+
+test("temporary auth errors do not sign the app out", async () => {
+  vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error("offline"));
+  expect((await GET(new Request("https://march.fit/api/ios"))).status).toBe(503);
 });

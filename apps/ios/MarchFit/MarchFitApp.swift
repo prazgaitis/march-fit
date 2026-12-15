@@ -179,7 +179,15 @@ struct Home: View {
             }
             if page.challenge == nil { tab = 0 }
             feed = page
-            if cursor == nil, selecting == nil, await health.sync(page) { feed = try await API.feed(filter: filter) }
+            if cursor == nil, selecting == nil {
+                let snapshot = page
+                Task { @MainActor in
+                    guard await health.sync(snapshot), feed?.account == snapshot.account,
+                          feed?.challenge?.id == snapshot.challenge?.id, filter == requested,
+                          feed?.cursor == snapshot.cursor else { return }
+                    await refresh(selecting: requested)
+                }
+            }
         } catch API.Failure.expired {
             feed = nil
             signedOut = true
