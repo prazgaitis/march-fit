@@ -1,0 +1,240 @@
+import SwiftUI
+import GoogleSignIn
+
+// Register HealthKit observers even when iOS launches without a visible scene.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    let health = Health()
+}
+
+@main
+struct MarchFitApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    var body: some Scene {
+        WindowGroup {
+            Home().environmentObject(delegate.health)
+                .onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) }
+        }
+    }
+}
+
+struct Home: View {
+    @EnvironmentObject private var health: Health
+    @Environment(\.scenePhase) private var phase
+    @State private var feed: Feed?
+    @State private var email = ""
+    @State private var password = ""
+    @State private var busy = false
+    @State private var signedOut = false
+    @State private var error = ""
+    @State private var filter = FeedFilter.forYou
+    @State private var confirm = false
+
+    @State private var tab = 0
+
+    private func profile(_ id: String, in feed: Feed) -> some View {
+        MemberProfile(feed: feed, userID: id, connect: { if !busy { confirm = true } },
+                      logout: { if !busy { Task { await logout() } } })
+    }
+
+    var body: some View {
+        Group {
+            if let feed {
+                TabView(selection: $tab) {
+                    NavigationStack {
+                        timeline(feed)
+                            .navigationTitle(feed.challenge?.name ?? "March Fit")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .navigationDestination(for: String.self) { id in profile(id, in: feed) }
+                            .toolbar {
+                                if busy { ProgressView() }
+                                if feed.challenge == nil {
+                                    Button("Sign out") { Task { await logout() } }.disabled(busy)
+                                }
+                            }
+                    }.tabItem { Label("Feed", systemImage: "rectangle.stack") }.tag(0)
+                    if feed.challenge != nil {
+                        NavigationStack {
+                            Leaderboard(feed: feed)
+                                .navigationDestination(for: String.self) { id in profile(id, in: feed) }
+                        }.tabItem { Label("Leaderboard", systemImage: "trophy") }.tag(1)
+                        NavigationStack {
+                            profile(feed.account, in: feed)
+                        }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
+                    }
+                }.id(feed.challenge?.id)
+            } else if signedOut {
+                SignIn(email: $email, password: $password, busy: busy,
+                       google: { Task { await signInWithGoogle() } },
+                       submit: { Task { await refresh(login: true) } })
+            } else if busy {
+                ProgressView()
+            } else {
+                Button("Try again") { Task { await refresh() } }
+            }
+        }
+            .safeAreaInset(edge: .bottom) {
+                if !error.isEmpty { Text(error).font(.callout).padding().background(.regularMaterial) }
+            }
+            .alert("Share workouts with your challenge?", isPresented: $confirm) {
+                Button("Cancel", role: .cancel) {}
+                Button("Continue") {
+                    guard let feed else { return }
+                    Task {
+                        busy = true
+                        await health.enable(for: feed.account)
+                        busy = false
+                        await refresh()
+                    }
+                }
+            } message: {
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
+            }
+        .tint(.marchLink)
+        .task { await refresh() }
+        .onChange(of: phase) { _, next in
+            if next == .active && !signedOut { Task { await refresh() } }
+        }
+    }
+
+    private func timeline(_ feed: Feed) -> some View {
+        VStack(spacing: 0) {
+            if let challenge = feed.challenge {
+                HStack(spacing: 0) {
+                    ForEach(FeedFilter.allCases, id: \.self) { tab in
+                        Button {
+                            Task { await refresh(selecting: tab) }
+                        } label: {
+                            Text(tab.title).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(filter == tab ? Color.primary : .marchMuted)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .overlay(alignment: .bottom) {
+                                    if filter == tab { Capsule().fill(Color.indigo).frame(width: 60, height: 4) }
+                                }
+                        }.disabled(busy).accessibilityAddTraits(filter == tab ? .isSelected : [])
+                    }
+                }
+                Divider()
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            if feed.strava {
+                                Label("Strava connected · Health sync paused", systemImage: "link")
+                            } else if health.account == feed.account {
+                                Label("Apple Health sync on", systemImage: "heart.fill")
+                            } else {
+                                Button { confirm = true } label: {
+                                    HStack {
+                                        Label("Connect Apple Health", systemImage: "heart.fill")
+                                        Spacer()
+                                        Image(systemName: "chevron.right").font(.caption.bold())
+                                    }.contentShape(Rectangle())
+                                }.disabled(busy)
+                            }
+                        }.font(.footnote.weight(.semibold)).foregroundStyle(Color.marchLink)
+                            .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                            .background(Color.marchLink.opacity(0.08))
+                        if !feed.strava && !health.message.isEmpty { Text(health.message).font(.footnote).padding() }
+                        Divider()
+                        if feed.posts?.isEmpty == true {
+                            ContentUnavailableView(filter == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
+                        }
+                        ForEach(feed.posts ?? []) { post in
+                            ActivityRow(post: post, challengeID: challenge.id)
+                        }
+                        if let cursor = feed.cursor {
+                            Button("Older activities") { Task { await refresh(cursor: cursor) } }
+                                .disabled(busy).frame(maxWidth: .infinity).padding()
+                        } else if filter == .forYou && feed.posts?.isEmpty == false {
+                            Button("See all activities") { Task { await refresh(selecting: .all) } }
+                                .disabled(busy).frame(maxWidth: .infinity).padding()
+                        }
+                    }
+                }.id(filter).refreshable { await refresh() }
+            } else {
+                ScrollView {
+                    ContentUnavailableView("No active challenge", systemImage: "calendar",
+                        description: Text("Join a challenge on march.fit to see its feed here."))
+                    Link("Browse challenges", destination: API.site.appending(path: "challenges"))
+                }.refreshable { await refresh() }
+            }
+        }
+    }
+
+    @MainActor private func refresh(login: Bool = false, cursor: String? = nil, selecting: FeedFilter? = nil) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        error = ""
+        do {
+            if login {
+                try await API.request("api/auth/sign-in/email", body: ["email": email, "password": password])
+                password = ""
+            }
+            let requested = selecting ?? filter
+            var page = try await API.feed(filter: requested, cursor: cursor)
+            filter = requested
+            signedOut = false
+            if cursor != nil, page.challenge?.id == feed?.challenge?.id, page.account == feed?.account {
+                page.posts = (feed?.posts ?? []) + (page.posts ?? [])
+            }
+            if page.challenge == nil { tab = 0 }
+            feed = page
+            if cursor == nil, selecting == nil, await health.sync(page) { feed = try await API.feed(filter: filter) }
+        } catch API.Failure.expired {
+            feed = nil
+            signedOut = true
+            if login { error = "Check your email and password." }
+        } catch {
+            self.error = "Couldn’t load March Fit. Please try again."
+        }
+    }
+
+    @MainActor private func signInWithGoogle() async {
+        guard !busy else { return }
+        guard let client = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,
+              !client.hasPrefix("unconfigured"), client.hasSuffix(".apps.googleusercontent.com"),
+              let web = Bundle.main.object(forInfoDictionaryKey: "GIDServerClientID") as? String,
+              web.hasSuffix(".apps.googleusercontent.com") else {
+            error = "Google sign-in isn’t configured for this build."
+            return
+        }
+        guard let presenter = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })?.keyWindow?.rootViewController else {
+            error = "Couldn’t open Google sign-in. Try again."
+            return
+        }
+        busy = true
+        error = ""
+        defer { busy = false }
+        do {
+            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+            guard let token = result.user.idToken?.tokenString else { throw API.Failure.rejected }
+            try await API.request("api/auth/sign-in/social", body: [
+                "provider": "google", "idToken": ["token": token]
+            ])
+            password = ""
+            busy = false
+            await refresh()
+            if signedOut { error = "Couldn’t load your March Fit account. Try again." }
+        } catch let failure as NSError {
+            if failure.domain == kGIDSignInErrorDomain && failure.code == GIDSignInError.canceled.rawValue { return }
+            error = "Google sign-in failed. Please try again."
+        }
+    }
+
+    @MainActor private func logout() async {
+        busy = true
+        tab = 0
+        filter = .forYou
+        health.disable()
+        GIDSignIn.sharedInstance.signOut()
+        _ = try? await API.request("api/auth/sign-out", body: [:])
+        for cookie in HTTPCookieStorage.shared.cookies(for: API.site) ?? [] {
+            HTTPCookieStorage.shared.deleteCookie(cookie)
+        }
+        feed = nil
+        signedOut = true
+        busy = false
+        error = ""
+    }
+}

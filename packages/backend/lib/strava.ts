@@ -182,7 +182,7 @@ export function mapStravaActivity(
   // Use the activity's local date when available to get the correct calendar day
   const loggedDate = (stravaActivity.start_date_local ?? stravaActivity.start_date).split("T")[0];
 
-  const metrics = extractMetrics(stravaActivity, metricMapping);
+  const metrics = workoutMetrics(stravaActivity, metricMapping);
 
   // Extract photo URLs from Strava activity
   const { primaryUrl, allUrls } = extractStravaPhotos(stravaActivity);
@@ -227,7 +227,8 @@ export interface StravaActivityTypeResult {
 export async function detectStravaActivityType(
   ctx: QueryCtx | MutationCtx,
   challengeId: Id<"challenges">,
-  stravaActivity: StravaActivity
+  stravaActivity: Pick<StravaActivity, "type" | "sport_type">,
+  service: "strava" | "apple_health" = "strava"
 ): Promise<StravaActivityTypeResult | null> {
   // First check integration mappings
   const mapping = await ctx.db
@@ -235,7 +236,7 @@ export async function detectStravaActivityType(
     .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
     .filter((q) =>
       q.and(
-        q.eq(q.field("service"), "strava"),
+        q.eq(q.field("service"), service),
         q.or(
           q.eq(q.field("externalType"), stravaActivity.sport_type),
           q.eq(q.field("externalType"), stravaActivity.type)
@@ -278,12 +279,11 @@ export async function detectStravaActivityType(
   return null;
 }
 
-function extractMetrics(
-  stravaActivity: StravaActivity,
+export function workoutMetrics(
+  stravaActivity: StravaActivity | Pick<StravaActivity, "elapsed_time" | "moving_time" | "distance">,
   metricMapping?: MetricMappingConfig
 ): Record<string, unknown> {
   const metrics: Record<string, unknown> = {};
-
   // Always include duration in minutes (both elapsed and moving)
   metrics.minutes = Math.round(stravaActivity.elapsed_time / 60);
   metrics.moving_minutes = Math.round(stravaActivity.moving_time / 60);
@@ -299,26 +299,28 @@ function extractMetrics(
     metrics.kilometers = km;
   }
 
-  // Add heart rate data if available
-  if (stravaActivity.average_heartrate) {
-    metrics.average_heartrate = stravaActivity.average_heartrate;
-  }
-  if (stravaActivity.max_heartrate) {
-    metrics.max_heartrate = stravaActivity.max_heartrate;
-  }
+  if ("sport_type" in stravaActivity) {
+    // Add heart rate data if available
+    if (stravaActivity.average_heartrate) {
+      metrics.average_heartrate = stravaActivity.average_heartrate;
+    }
+    if (stravaActivity.max_heartrate) {
+      metrics.max_heartrate = stravaActivity.max_heartrate;
+    }
 
-  // Add elevation if available
-  if (stravaActivity.total_elevation_gain) {
-    metrics.elevation_gain_m = stravaActivity.total_elevation_gain;
-  }
+    // Add elevation if available
+    if (stravaActivity.total_elevation_gain) {
+      metrics.elevation_gain_m = stravaActivity.total_elevation_gain;
+    }
 
-  // Activity-specific metrics
-  if (isRunningActivity(stravaActivity)) {
-    addRunningMetrics(metrics, stravaActivity);
-  } else if (isCyclingActivity(stravaActivity)) {
-    addCyclingMetrics(metrics, stravaActivity);
-  } else if (isSwimmingActivity(stravaActivity)) {
-    addSwimmingMetrics(metrics, stravaActivity);
+    // Activity-specific metrics
+    if (isRunningActivity(stravaActivity)) {
+      addRunningMetrics(metrics, stravaActivity);
+    } else if (isCyclingActivity(stravaActivity)) {
+      addCyclingMetrics(metrics, stravaActivity);
+    } else if (isSwimmingActivity(stravaActivity)) {
+      addSwimmingMetrics(metrics, stravaActivity);
+    }
   }
 
   // Apply metric mapping if configured

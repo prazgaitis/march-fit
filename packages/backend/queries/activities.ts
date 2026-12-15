@@ -1,3 +1,4 @@
+import { mobileContext } from "../lib/mobile";
 import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
@@ -703,4 +704,9 @@ export const debugAchievements = query({
       })),
     };
   },
+});
+
+export const currentMobileChallenge = query({
+  args: { today: v.string() },
+  handler: (ctx, { today }) => mobileContext(ctx, today),
 });
