@@ -1,4 +1,4 @@
-import { query } from "../_generated/server";
+import { query, type QueryCtx } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
@@ -179,6 +179,34 @@ export const getChallengeLeaderboard = query({
   },
 });
 
+async function rankedMembers(ctx: QueryCtx, challengeId: Id<"challenges">) {
+  const rows = await ctx.db.query("userChallenges")
+    .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
+    .collect();
+  return rows.filter((p) => !p.leftAt).sort((a, b) => b.totalPoints - a.totalPoints);
+}
+
+export const getMemberSummary = query({
+  args: { challengeId: v.id("challenges"), userId: v.string() },
+  handler: async (ctx, args) => {
+    const viewer = await getCurrentUser(ctx);
+    const userId = ctx.db.normalizeId("users", args.userId);
+    if (!viewer || !userId) return null;
+    const members = await rankedMembers(ctx, args.challengeId);
+    if (!members.some((row) => row.userId === viewer._id)) return null;
+    const index = members.findIndex((row) => row.userId === userId);
+    const row = members[index];
+    if (!row) return null;
+    const user = await ctx.db.get(userId);
+    if (!user) return null;
+    return {
+      id: userId, username: user.username, name: user.name || user.username,
+      avatar: user.avatarUrl, rank: index + 1,
+      points: row.totalPoints, streak: row.currentStreak,
+    };
+  },
+});
+
 /**
  * Get full leaderboard for a challenge (all participants)
  * Optimized to batch user lookups
@@ -188,17 +216,7 @@ export const getFullLeaderboard = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
-    // Get all participations
-    const allParticipations = await ctx.db
-      .query("userChallenges")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
-    const participations = allParticipations.filter((p) => !p.leftAt);
-
-    // Sort by denormalized totalPoints descending
-    const sorted = [...participations].sort(
-      (a, b) => b.totalPoints - a.totalPoints
-    );
+    const sorted = await rankedMembers(ctx, args.challengeId);
 
     // Fetch all userBadges for this challenge in one pass
     const allUserBadges = await ctx.db

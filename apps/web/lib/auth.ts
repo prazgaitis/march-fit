@@ -10,7 +10,7 @@ import { fetchAuthMutation, fetchAuthQuery, getToken } from "./server-auth";
  * Safe to call from multiple server components in the same render tree (layout + page)
  * without triggering redundant network round-trips.
  */
-export const getCurrentUser = cache(async function getCurrentUser(): Promise<Doc<"users"> | null> {
+export const getCurrentUser = cache(async function getCurrentUser(strict = false): Promise<Doc<"users"> | null> {
   const token = await getToken();
   if (!token) {
     return null;
@@ -29,6 +29,7 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Doc
       );
     }
   } catch (error) {
+    if (strict) throw error;
     console.error("[auth] getCurrentUser failed:", error);
   }
 

@@ -26,7 +26,8 @@ type FeedItem = {
 };
 
 export async function GET(request: Request) {
-  const viewer = await getCurrentUser();
+  const viewer = await getCurrentUser(true).catch(() => undefined);
+  if (viewer === undefined) return new Response(null, { status: 503 });
   if (!viewer) return new Response(null, { status: 401 });
   const params = new URL(request.url).searchParams;
   const context = await fetchAuthQuery<
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
   const leaderboard = params.has("leaderboard");
   let participant;
   let achievements;
-  if (leaderboard || profileId !== null) {
+  if (leaderboard) {
     const rows = await fetchAuthQuery<
       Array<{
         user: Pick<Doc<"users">, "name" | "username" | "avatarUrl"> & {
@@ -64,8 +65,12 @@ export async function GET(request: Request) {
         streak: currentStreak,
       }),
     );
-    if (leaderboard) return Response.json({ ...context, standings });
-    participant = standings.find((entry) => entry.id === profileId);
+    return Response.json({ ...context, standings });
+  }
+  if (profileId !== null) {
+    participant = await fetchAuthQuery<
+      FunctionReturnType<typeof api.queries.participations.getMemberSummary>
+    >(api.queries.participations.getMemberSummary, { challengeId, userId: profileId });
     if (!participant) return new Response(null, { status: 404 });
     if (!params.has("cursor")) {
       const awards = await fetchAuthQuery<
@@ -147,7 +152,9 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return new Response(null, { status: 415 });
   }
-  if (!(await getCurrentUser())) return new Response(null, { status: 401 });
+  const viewer = await getCurrentUser(true).catch(() => undefined);
+  if (viewer === undefined) return new Response(null, { status: 503 });
+  if (!viewer) return new Response(null, { status: 401 });
   try {
     const result = await fetchAuthMutation(
       api.mutations.activities.importHealthWorkout,

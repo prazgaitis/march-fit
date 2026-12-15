@@ -5,6 +5,8 @@ import SwiftUI
 final class Health: ObservableObject {
     private let store = HKHealthStore()
     private let type = HKObjectType.workoutType()
+    private var syncing = false
+    private var pending: Feed?
     private var observer: HKObserverQuery?
     @Published private(set) var account = UserDefaults.standard.string(forKey: "syncAccount")
     @Published var message = ""
@@ -70,6 +72,22 @@ final class Health: ObservableObject {
     @discardableResult
     func sync(_ feed: Feed) async -> Bool {
         guard feed.account == account, !feed.strava else { return false }
+        if syncing {
+            pending = feed
+            return false
+        }
+        syncing = true
+        defer { syncing = false }
+        var imported = await syncChallenges(feed)
+        while let next = pending {
+            pending = nil
+            imported = await syncChallenges(next) || imported
+        }
+        return imported
+    }
+
+    private func syncChallenges(_ feed: Feed) async -> Bool {
+        message = "Checking Apple Health…"
         var imported = false
         if let ended = feed.recentChallenge,
            let enabledDay = UserDefaults.standard.string(forKey: "healthEnabledDay"), enabledDay <= ended.end {
@@ -78,29 +96,33 @@ final class Health: ObservableObject {
         if let current = feed.challenge {
             imported = await sync(feed, challenge: current) || imported
         }
+        if message == "Checking Apple Health…" { message = "Health sync complete." }
         return imported
     }
 
     private func sync(_ feed: Feed, challenge: Feed.Challenge) async -> Bool {
         guard feed.account == account,
               let start = ISO8601DateFormatter().date(from: challenge.start + "T00:00:00Z") else { return false }
-        let range = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-86400), end: Date())
-        let query = HKSampleQueryDescriptor(predicates: [.workout(range)],
-                                            sortDescriptors: [SortDescriptor(\.startDate)])
-        let key = "synced.\(feed.account).\(challenge.id)"
+        let range = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-86400), end: nil)
+        let key = "anchor.\(feed.account).\(challenge.id).\(challenge.start).\(challenge.end)"
         var imported = false
         var failed = false
         do {
-            let workouts = try await query.result(for: store)
+            let anchor = UserDefaults.standard.data(forKey: key).flatMap {
+                try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0)
+            }
+            let query = HKAnchoredObjectQueryDescriptor(predicates: [.workout(range)], anchor: anchor)
+            let changes = try await query.result(for: store)
+            let workouts = changes.addedSamples
             for workout in workouts {
                 guard feed.account == account else { return imported }
                 let id = workout.uuid.uuidString
-                guard !(UserDefaults.standard.stringArray(forKey: key) ?? []).contains(id),
-                      let sport = sport(workout), workout.duration > 0,
+                guard let sport = sport(workout), workout.duration > 0,
                       !workout.sourceRevision.source.bundleIdentifier.lowercased().contains("strava") else { continue }
                 let zone = (workout.metadata?[HKMetadataKeyTimeZone] as? String).flatMap(TimeZone.init(identifier:))
                 let day = API.day(workout.startDate, zone: zone ?? .current)
-                guard day >= challenge.start, day <= challenge.end, day <= API.day() else { continue }
+                guard day >= challenge.start, day <= challenge.end else { continue }
+                guard day <= API.day() else { failed = true; continue }
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = zone ?? .current
                 let time = calendar.dateComponents([.hour, .minute], from: workout.startDate)
@@ -112,16 +134,23 @@ final class Health: ObservableObject {
                 do {
                     let data = try await API.request("api/ios", body: body)
                     let result = try JSONDecoder().decode([String:String].self, from: data)["result"]
-                    if result == "imported" || result == "duplicate" {
-                        var ids = UserDefaults.standard.stringArray(forKey: key) ?? []
-                        ids.append(id)
-                        UserDefaults.standard.set(ids, forKey: key)
-                        imported = true
+                    switch result {
+                    case "imported": imported = true
+                    case "duplicate", "unsupported": break
+                    default: failed = true
                     }
                 } catch { failed = true }
             }
-            message = failed ? "Some workouts failed. Pull to retry." :
-                (workouts.isEmpty ? "No workouts visible. Check Apple Health permissions." : "")
+            guard feed.account == account else { return imported }
+            // Replay partial batches safely using the server's workout UUID check.
+            if failed {
+                message = "Some workouts failed. Pull to retry."
+            } else if anchor == nil && workouts.isEmpty {
+                message = "No workouts visible. Check Apple Health permissions."
+            } else {
+                let data = try NSKeyedArchiver.archivedData(withRootObject: changes.newAnchor, requiringSecureCoding: true)
+                UserDefaults.standard.set(data, forKey: key)
+            }
         } catch { message = "Unlock your phone and pull to retry Health sync." }
         return imported
     }
