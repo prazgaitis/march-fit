@@ -83,7 +83,7 @@ export async function GET(request: Request) {
     !participant && filter === "for_you"
       ? await fetchAuthQuery<{ page: FeedItem[] }>(
           api.queries.algorithmicFeed.getAlgorithmicFeed,
-          { challengeId, candidateLimit: 30 },
+          { challengeId, resultLimit: 30 },
         )
       : await fetchAuthQuery<{
           page: FeedItem[];

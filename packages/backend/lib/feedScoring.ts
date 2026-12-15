@@ -160,9 +160,10 @@ export function computeDisplayScore(
 //
 // Quality decay: feedScore × 0.5^(ageHours / QUALITY_HALF_LIFE_HOURS)
 // Freshness bonus: FRESHNESS_BONUS × 0.5^(ageHours / FRESHNESS_HALF_LIFE_HOURS)
-// Final: (feedScore + freshnessBonus) × qualityDecay + social boosts
+// Final: (feedScore + freshnessBonus) × qualityDecay + social boosts × socialDecay
 
 export const QUALITY_HALF_LIFE_HOURS = 18;
+export const SOCIAL_HALF_LIFE_HOURS = 36;
 export const FRESHNESS_BONUS = 15;
 export const FRESHNESS_HALF_LIFE_HOURS = 6;
 
@@ -184,9 +185,54 @@ export function computeDecayedScore(
 
   const decayed = (feedScore + freshnessBonus) * qualityDecay;
 
-  return (
-    decayed +
-    (isFollowing ? FOLLOWING_BOOST : 0) +
-    computeAffinityBoost(affinityScore)
+  const social = (isFollowing ? FOLLOWING_BOOST : 0) + computeAffinityBoost(affinityScore);
+  return decayed + social * halfLifeDecay(ageHours, SOCIAL_HALF_LIFE_HOURS);
+}
+
+/**
+ * Keep the top pick, then space out repeat authors when a competitive
+ * alternative exists. Never discard posts or change an author's own order.
+ */
+export function orderForYou<
+  T extends {
+    activity: { userId: string; createdAt: number; flagged: boolean };
+    displayScore: number;
+  },
+>(candidates: readonly T[], now: number): T[] {
+  const remaining = [...candidates].sort(
+    (a, b) => b.displayScore - a.displayScore,
   );
+  const result: T[] = [];
+  const recent = (item: T) => now - item.activity.createdAt <= 3_600_000;
+  // Limit rearrangement to the first screenfuls. The tail stays in score order.
+  while (remaining.length && result.length < 30) {
+    const floor = remaining[0].displayScore * 0.6;
+    const previous = result.slice(-9);
+    const blocked = new Set(
+      previous.slice(-2).map((item) => item.activity.userId),
+    );
+    const seen = new Set<string>();
+    for (const { activity } of previous) {
+      if (seen.has(activity.userId)) blocked.add(activity.userId);
+      seen.add(activity.userId);
+    }
+    // Give a recent post a chance near the start of each half of the top ten.
+    const seekRecent =
+      (result.length === 2 || result.length === 7) &&
+      !result.slice(-4).some(recent);
+    let choice = -1;
+    for (const [index, item] of remaining.entries()) {
+      if (item.displayScore < floor) break;
+      const author = item.activity.userId;
+      if (blocked.has(author) || item.activity.flagged) continue;
+      if (choice === -1) choice = index;
+      if (!seekRecent || recent(item)) {
+        choice = index;
+        break;
+      }
+      blocked.add(author);
+    }
+    result.push(remaining.splice(Math.max(0, choice), 1)[0]);
+  }
+  return result.concat(remaining);
 }
