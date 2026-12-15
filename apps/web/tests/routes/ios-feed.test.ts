@@ -39,7 +39,7 @@ test("For You returns ranked activity summaries with web metrics", async () => {
   );
   expect(query.mock.calls[1]?.[1]).toEqual({
     challengeId: "active",
-    candidateLimit: 30,
+    resultLimit: 30,
   });
   expect(await response.json()).toMatchObject({
     cursor: null,

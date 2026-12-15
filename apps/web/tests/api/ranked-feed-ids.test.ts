@@ -188,6 +188,19 @@ describe("getRankedActivityIds", () => {
     expect(rankedIds).toEqual(fullFeedIds);
   });
 
+  it("limits hydrated cards after scoring the whole candidate pool", async () => {
+    const best = await makeActivity({ feedScore: 80 });
+    for (let i = 0; i < 11; i++) await makeActivity({ feedScore: 5 });
+    const feed = await authed().query(
+      api.queries.algorithmicFeed.getAlgorithmicFeed,
+      {
+        challengeId,
+        resultLimit: 1,
+      },
+    );
+    expect(feed.page.map((item) => item.activity._id)).toEqual([best]);
+  });
+
   it("only returns activities for the requested challenge", async () => {
     const now = Date.now();
     const otherChallengeId = await createTestChallenge(t, userId, {

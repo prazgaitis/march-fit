@@ -8,6 +8,7 @@ import {
   getRankInFeedBucket,
   computeDisplayScore,
   computeDecayedScore,
+  orderForYou,
   FOLLOWING_BOOST,
   FEED_RANK_BUCKET_SPAN,
   FEED_RANK_MAX_WITHIN_BUCKET,
@@ -309,13 +310,13 @@ describe("computeDecayedScore", () => {
     expect(bareAt6h).toBeLessThan(10);
   });
 
-  it("social boosts are added after decay (not decayed)", () => {
-    const withFollow = computeDecayedScore(60, hours(24), true, 0);
-    const without = computeDecayedScore(60, hours(24), false, 0);
-    expect(withFollow - without).toBeCloseTo(FOLLOWING_BOOST, 1);
+  it("social boosts halve every 36 hours", () => {
+    const withFollow = computeDecayedScore(60, hours(36), true, 0);
+    const without = computeDecayedScore(60, hours(36), false, 0);
+    expect(withFollow - without).toBeCloseTo(FOLLOWING_BOOST / 2, 1);
 
-    const withAffinity = computeDecayedScore(60, hours(24), false, 50);
-    expect(withAffinity - without).toBeCloseTo(computeAffinityBoost(50), 1);
+    const withAffinity = computeDecayedScore(60, hours(36), false, 50);
+    expect(withAffinity - without).toBeCloseTo(computeAffinityBoost(50) / 2, 1);
   });
 
   it("negative age is treated as zero", () => {
@@ -329,5 +330,59 @@ describe("computeDecayedScore", () => {
     // (60 + ~0) * 0.5^(48/18) ≈ 60 * 0.16 ≈ 9.6
     expect(at48h).toBeLessThan(15);
     expect(at48h).toBeGreaterThan(5);
+  });
+});
+
+describe("For You ordering", () => {
+  const now = Date.UTC(2026, 2, 8, 17);
+  const post = (userId: string, displayScore: number, ageHours = 2) => ({
+    activity: { userId, createdAt: now - ageHours * 3_600_000, flagged: false },
+    displayScore,
+  });
+
+  it("spaces comparable posts without dropping activity or changing the first pick", () => {
+    const posts = [
+      post("a", 80),
+      post("a", 79),
+      post("a", 78),
+      post("b", 70),
+      post("c", 68),
+    ];
+    expect(orderForYou(posts, now)).toEqual([
+      posts[0],
+      posts[3],
+      posts[4],
+      posts[1],
+      posts[2],
+    ]);
+  });
+
+  it("falls back to score order in sparse feeds", () => {
+    const posts = [post("a", 90), post("a", 85), post("b", 3, 0)];
+    expect(orderForYou(posts, now)).toEqual(posts);
+    expect(orderForYou([], now)).toEqual([]);
+  });
+
+  it("makes room for a competitive fresh post if the first two are older", () => {
+    const posts = [
+      post("a", 90),
+      post("b", 80),
+      post("c", 70),
+      post("d", 50, 0.25),
+    ];
+    expect(orderForYou(posts, now)[2]).toBe(posts[3]);
+    posts[0] = post("a", 90, 0.5);
+    expect(orderForYou(posts, now)).toEqual(posts);
+  });
+
+  it("never promotes a flagged post for freshness", () => {
+    const posts = [
+      post("a", 90),
+      post("b", 80),
+      post("c", 70),
+      post("d", 50, 0.25),
+    ];
+    posts[3].activity.flagged = true;
+    expect(orderForYou(posts, now)).toEqual(posts);
   });
 });
