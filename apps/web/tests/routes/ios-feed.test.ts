@@ -1,0 +1,134 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { GET } from "@/app/api/ios/route";
+import { fetchAuthQuery } from "@/lib/server-auth";
+
+vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => ({}) }));
+vi.mock("@/lib/server-auth", () => ({ fetchAuthQuery: vi.fn() }));
+
+const query = vi.mocked(fetchAuthQuery);
+beforeEach(() => {
+  query.mockReset().mockResolvedValueOnce({ challenge: { id: "active" } });
+});
+
+test("For You returns ranked activity summaries with web metrics", async () => {
+  query.mockResolvedValueOnce({
+    page: [
+      {
+        user: {
+          name: "Test Runner",
+          username: "runner",
+          avatarUrl: "https://example.org/avatar",
+        },
+        activity: {
+          _id: "run",
+          metrics: { miles: 3.25 },
+          loggedDate: Date.UTC(2027, 2, 7),
+          pointsEarned: 10,
+          createdAt: 1234,
+        },
+        activityType: { name: "Run", scoringConfig: { unit: "miles" } },
+        mediaUrls: [],
+        likes: 3,
+        comments: 1,
+        likedByUser: true,
+      },
+    ],
+  });
+  const response = await GET(
+    new Request("https://march.fit/api/ios?today=2027-03-08&filter=for_you"),
+  );
+  expect(query.mock.calls[1]?.[1]).toEqual({
+    challengeId: "active",
+    candidateLimit: 30,
+  });
+  expect(await response.json()).toMatchObject({
+    cursor: null,
+    posts: [
+      {
+        author: "Test Runner",
+        username: "runner",
+        day: "2027-03-07",
+        metric: "3.3 mi",
+        likes: 3,
+        comments: 1,
+        likedByUser: true,
+      },
+    ],
+  });
+});
+
+test.each(["following", "all"])(
+  "%s preserves the pagination cursor",
+  async (filter) => {
+    query.mockResolvedValueOnce({
+      page: [],
+      isDone: false,
+      continueCursor: "next",
+    });
+    const response = await GET(
+      new Request(
+        `https://march.fit/api/ios?today=2027-03-08&filter=${filter}&cursor=prev`,
+      ),
+    );
+    expect(query.mock.calls[1]?.[1]).toMatchObject({
+      followingOnly: filter === "following",
+      paginationOpts: { cursor: "prev" },
+    });
+    expect(await response.json()).toMatchObject({ cursor: "next" });
+  },
+);
+
+const entry = {
+  user: {
+    id: "runner",
+    username: "fast",
+    name: "Test Runner",
+    email: "private@example.org",
+  },
+  rank: 2,
+  totalPoints: 40.5,
+  currentStreak: 3,
+};
+
+test("leaderboard returns only public participant fields", async () => {
+  query.mockResolvedValueOnce([entry]);
+  const response = await GET(
+    new Request("https://march.fit/api/ios?leaderboard=1"),
+  );
+  expect((await response.json()).standings).toEqual([
+    {
+      id: "runner",
+      username: "fast",
+      name: "Test Runner",
+      rank: 2,
+      points: 40.5,
+      streak: 3,
+    },
+  ]);
+});
+
+test("profile scopes history and achievements to a current participant", async () => {
+  query
+    .mockResolvedValueOnce([entry])
+    .mockResolvedValueOnce([{ name: "First run", bonusPoints: 5 }])
+    .mockResolvedValueOnce({ page: [], isDone: true });
+  const response = await GET(
+    new Request("https://march.fit/api/ios?profile=runner&filter=for_you"),
+  );
+  expect(await response.json()).toMatchObject({
+    participant: { id: "runner" },
+    achievements: [{ name: "First run", bonus: 5 }],
+  });
+  for (const call of query.mock.calls.slice(2)) {
+    expect(call[1]).toMatchObject({ challengeId: "active", userId: "runner" });
+  }
+});
+
+test("profiles outside the active challenge are unavailable", async () => {
+  query.mockResolvedValueOnce([entry]);
+  const response = await GET(
+    new Request("https://march.fit/api/ios?profile=outsider"),
+  );
+  expect(response.status).toBe(404);
+  expect(query).toHaveBeenCalledTimes(2);
+});

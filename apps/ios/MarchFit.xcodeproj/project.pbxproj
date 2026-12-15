@@ -1,0 +1,373 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0985D348A37256774EC016A5 /* Health.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30000F74EFB5B77FF8A9B762 /* Health.swift */; };
+		1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C31800E206EEC50768B8F844 /* Assets.xcassets */; };
+		35BCF743A0213736E7708449 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4343B93E12A67986342C876 /* SignIn.swift */; };
+		A35C7E6630EDBCF1EADA5E8E /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6937B855151A4B1CA46E43 /* GoogleSignIn */; };
+		AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E2839006F87EFD55E82883 /* Participants.swift */; };
+		CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1944AE6837ED6BF114869F7D /* ActivityRow.swift */; };
+		E4D0FD97647B91106CCCB59D /* MarchFitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */; };
+		FBBA36C22DC5364426BBA431 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8AEBB1AE2298DAB748A2EE /* API.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1944AE6837ED6BF114869F7D /* ActivityRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRow.swift; sourceTree = "<group>"; };
+		1F8AEBB1AE2298DAB748A2EE /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		30000F74EFB5B77FF8A9B762 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
+		43A5AFBEA0A46CA3C16C814E /* MarchFit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MarchFit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarchFitApp.swift; sourceTree = "<group>"; };
+		7B716756DE15EBF90EACF993 /* MarchFit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MarchFit.entitlements; sourceTree = "<group>"; };
+		B3E2839006F87EFD55E82883 /* Participants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Participants.swift; sourceTree = "<group>"; };
+		B7EB8235025F81095B48EF9D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C31800E206EEC50768B8F844 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C4343B93E12A67986342C876 /* SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		38345BF293A2599EE1004AE9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A35C7E6630EDBCF1EADA5E8E /* GoogleSignIn in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		169DE05FBCA2694DEE3F00CA /* MarchFit */ = {
+			isa = PBXGroup;
+			children = (
+				1944AE6837ED6BF114869F7D /* ActivityRow.swift */,
+				1F8AEBB1AE2298DAB748A2EE /* API.swift */,
+				C31800E206EEC50768B8F844 /* Assets.xcassets */,
+				30000F74EFB5B77FF8A9B762 /* Health.swift */,
+				B7EB8235025F81095B48EF9D /* Info.plist */,
+				7B716756DE15EBF90EACF993 /* MarchFit.entitlements */,
+				6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */,
+				B3E2839006F87EFD55E82883 /* Participants.swift */,
+				C4343B93E12A67986342C876 /* SignIn.swift */,
+			);
+			path = MarchFit;
+			sourceTree = "<group>";
+		};
+		27398803D8EE1D8DA13950A7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				43A5AFBEA0A46CA3C16C814E /* MarchFit.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AB4B2C8911EC0CA706F0F570 = {
+			isa = PBXGroup;
+			children = (
+				169DE05FBCA2694DEE3F00CA /* MarchFit */,
+				27398803D8EE1D8DA13950A7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8E332BD19DBBF12296BCE602 /* MarchFit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 19B7867242539277732EDEB7 /* Build configuration list for PBXNativeTarget "MarchFit" */;
+			buildPhases = (
+				28EF7A03F74DAADCC529EAC9 /* Sources */,
+				EC5071DC8F918F6D0E0B5618 /* Resources */,
+				38345BF293A2599EE1004AE9 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MarchFit;
+			packageProductDependencies = (
+				6E6937B855151A4B1CA46E43 /* GoogleSignIn */,
+			);
+			productName = MarchFit;
+			productReference = 43A5AFBEA0A46CA3C16C814E /* MarchFit.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1CD8E110544D0F07852A6752 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 6B4C7C613DAD766EAE600C17 /* Build configuration list for PBXProject "MarchFit" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AB4B2C8911EC0CA706F0F570;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D47C43D0B3DE5C89238F5C05 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 27398803D8EE1D8DA13950A7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8E332BD19DBBF12296BCE602 /* MarchFit */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EC5071DC8F918F6D0E0B5618 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		28EF7A03F74DAADCC529EAC9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FBBA36C22DC5364426BBA431 /* API.swift in Sources */,
+				CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */,
+				0985D348A37256774EC016A5 /* Health.swift in Sources */,
+				E4D0FD97647B91106CCCB59D /* MarchFitApp.swift in Sources */,
+				AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */,
+				35BCF743A0213736E7708449 /* SignIn.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1F0E5C844DAD901B48824446 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		443003351A3FF1EF4D5F97AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_IOS_CLIENT_PREFIX = unconfigured;
+				GOOGLE_WEB_CLIENT_ID = unconfigured;
+				INFOPLIST_FILE = MarchFit/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fit.march.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F51A63E98F7F6E415262832C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_IOS_CLIENT_PREFIX = unconfigured;
+				GOOGLE_WEB_CLIENT_ID = unconfigured;
+				INFOPLIST_FILE = MarchFit/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fit.march.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FACFA8F6120C284280355A8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		19B7867242539277732EDEB7 /* Build configuration list for PBXNativeTarget "MarchFit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F51A63E98F7F6E415262832C /* Debug */,
+				443003351A3FF1EF4D5F97AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6B4C7C613DAD766EAE600C17 /* Build configuration list for PBXProject "MarchFit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FACFA8F6120C284280355A8C /* Debug */,
+				1F0E5C844DAD901B48824446 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D47C43D0B3DE5C89238F5C05 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6E6937B855151A4B1CA46E43 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D47C43D0B3DE5C89238F5C05 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 1CD8E110544D0F07852A6752 /* Project object */;
+}

@@ -1,3 +1,5 @@
+import { mobileContext, validDay } from "../lib/mobile";
+import { detectStravaActivityType, workoutMetrics } from "../lib/strava";
 import { internalMutation, mutation } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { ConvexError, v } from "convex/values";
@@ -719,5 +721,39 @@ export const remove = mutation({
         userId: resolvedUserId,
       });
     }
+  },
+});
+
+export const importHealthWorkout = mutation({
+  args: {
+    account: v.id("users"), challengeId: v.id("challenges"), today: v.string(),
+    uuid: v.string(), day: v.string(), sport: v.string(), seconds: v.number(),
+    meters: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { account, challenge, strava } = await mobileContext(ctx, args.today);
+    if (account !== args.account || strava || !challenge || challenge.id !== args.challengeId ||
+        !validDay(args.day) || args.day < challenge.start || args.day > args.today ||
+        !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(args.uuid) ||
+        !(args.seconds > 0 && args.seconds <= 604800) ||
+        (args.meters !== undefined && !(args.meters >= 0 && args.meters <= 2000000))) {
+      throw new ConvexError("Workout is not eligible for import");
+    }
+    const externalId = "health:" + args.uuid.toLowerCase();
+    const existing = await ctx.db.query("activities").withIndex("externalUnique", q =>
+      q.eq("userId", account).eq("challengeId", challenge.id).eq("externalId", externalId)
+    ).first();
+    if (existing) return "duplicate";
+    const match = await detectStravaActivityType(ctx, challenge.id,
+      { type: args.sport, sport_type: args.sport }, "apple_health");
+    if (!match) return "unsupported";
+    const metrics = workoutMetrics({
+      elapsed_time: args.seconds, moving_time: args.seconds, distance: args.meters,
+    }, match.metricMapping);
+    await logActivityWithLifecycle(ctx, {
+      userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,
+      loggedDate: args.day, source: "apple_health", externalId, metrics,
+    });
+    return "imported";
   },
 });

@@ -1,0 +1,160 @@
+import type { Doc } from "@repo/backend/_generated/dataModel";
+import { api } from "@repo/backend";
+import type { FunctionReturnType } from "convex/server";
+import { getCurrentUser } from "@/lib/auth";
+import { fetchAuthMutation, fetchAuthQuery } from "@/lib/server-auth";
+import { formatDateOnlyFromUtcMs } from "@/lib/date-only";
+
+import { formatMetricValue } from "@/lib/activity-metric";
+import {
+  getOptimizedMediaUrl,
+  resolveMediaIds,
+  isMediaOptimizationEnabled,
+} from "@/lib/media-optimizer";
+
+type FeedItem = {
+  activity: Doc<"activities">;
+  user: Pick<Doc<"users">, "name" | "username" | "avatarUrl"> | null;
+  activityType: {
+    name: string;
+    scoringConfig?: Record<string, unknown>;
+  } | null;
+  mediaUrls: string[];
+  likes: number;
+  comments: number;
+  likedByUser: boolean;
+};
+
+export async function GET(request: Request) {
+  const viewer = await getCurrentUser();
+  if (!viewer) return new Response(null, { status: 401 });
+  const params = new URL(request.url).searchParams;
+  const context = await fetchAuthQuery<
+    FunctionReturnType<typeof api.queries.activities.currentMobileChallenge>
+  >(api.queries.activities.currentMobileChallenge, {
+    today: params.get("today"),
+  });
+  if (!context.challenge || params.has("context"))
+    return Response.json(context);
+  const filter = params.get("filter");
+  const challengeId = context.challenge.id;
+  const profileId = params.get("profile");
+  const leaderboard = params.has("leaderboard");
+  let participant;
+  let achievements;
+  if (leaderboard || profileId !== null) {
+    const rows = await fetchAuthQuery<
+      Array<{
+        user: Pick<Doc<"users">, "name" | "username" | "avatarUrl"> & {
+          id: string;
+        };
+        rank: number;
+        totalPoints: number;
+        currentStreak: number;
+      }>
+    >(api.queries.participations.getFullLeaderboard, { challengeId });
+    const standings = rows.map(
+      ({ user, rank, totalPoints, currentStreak }) => ({
+        id: user.id,
+        username: user.username,
+        name: user.name || user.username,
+        avatar: user.avatarUrl,
+        rank,
+        points: totalPoints,
+        streak: currentStreak,
+      }),
+    );
+    if (leaderboard) return Response.json({ ...context, standings });
+    participant = standings.find((entry) => entry.id === profileId);
+    if (!participant) return new Response(null, { status: 404 });
+    if (!params.has("cursor")) {
+      const awards = await fetchAuthQuery<
+        Array<Pick<Doc<"achievements">, "name" | "bonusPoints"> | null>
+      >(api.queries.achievements.getEarnedByUser, {
+        challengeId,
+        userId: participant.id,
+      });
+      achievements = awards.flatMap((award) =>
+        award ? [{ name: award.name, bonus: award.bonusPoints }] : [],
+      );
+    }
+  }
+  const feed: { page: FeedItem[]; isDone?: boolean; continueCursor?: string } =
+    !participant && filter === "for_you"
+      ? await fetchAuthQuery<{ page: FeedItem[] }>(
+          api.queries.algorithmicFeed.getAlgorithmicFeed,
+          { challengeId, candidateLimit: 30 },
+        )
+      : await fetchAuthQuery<{
+          page: FeedItem[];
+          isDone: boolean;
+          continueCursor: string;
+        }>(api.queries.activities.getChallengeFeed, {
+          challengeId,
+          ...(participant
+            ? { userId: participant.id }
+            : { followingOnly: filter === "following" }),
+          paginationOpts: { numItems: 30, cursor: params.get("cursor") },
+        });
+  return Response.json({
+    ...context,
+    participant,
+    achievements,
+    cursor: feed.isDone ? null : (feed.continueCursor ?? null),
+    posts: feed.page.map(
+      ({
+        activity,
+        user,
+        activityType,
+        mediaUrls,
+        likes,
+        comments,
+        likedByUser,
+      }: FeedItem) => {
+        const mediaId = isMediaOptimizationEnabled(viewer.email)
+          ? resolveMediaIds(activity)[0]
+          : undefined;
+        return {
+          userId: activity.userId,
+          username: user?.username,
+          avatar: user?.avatarUrl,
+          createdAt: activity.createdAt,
+          metric: formatMetricValue(
+            activity.metrics,
+            activityType?.scoringConfig,
+          ),
+          bonus: !!activity.triggeredBonuses?.length,
+          likes,
+          comments,
+          likedByUser,
+          id: activity._id,
+          author: user?.name || user?.username || "Member",
+          sport: activityType?.name ?? "Workout",
+          points: activity.pointsEarned,
+          day: formatDateOnlyFromUtcMs(activity.loggedDate),
+          notes: activity.notes,
+          photo:
+            (mediaId && getOptimizedMediaUrl(mediaId)) ||
+            mediaUrls[0] ||
+            activity.imageUrl,
+        };
+      },
+    ),
+  });
+}
+
+export async function POST(request: Request) {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return new Response(null, { status: 415 });
+  }
+  if (!(await getCurrentUser())) return new Response(null, { status: 401 });
+  try {
+    const result = await fetchAuthMutation(
+      api.mutations.activities.importHealthWorkout,
+      await request.json(),
+    );
+    return Response.json({ result });
+  } catch {
+    return new Response(null, { status: 422 });
+  }
+}
