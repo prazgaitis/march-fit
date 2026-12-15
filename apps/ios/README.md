@@ -11,14 +11,14 @@ Feed, Leaderboard and Profile are available during an active challenge. Tap a na
 
 Select a development team and a unique bundle ID with HealthKit and background delivery enabled. Test on a physical iPhone. Choose Connect Apple Health and allow workout reads. The first sync includes eligible workouts since the challenge began. Sync continues for future active challenges on this device until stopped or signed out. HealthKit can delay background delivery. Opening the app or pulling to refresh retries missed workouts.
 
-The app sends a workout UUID, local start day, sport, duration and optional distance, plus the account and challenge identifiers and current local day. It uses the workout time zone when present and the phone time zone otherwise. No routes or heart rates are requested. Supported sports are running, walking, cycling, swimming, hiking, strength training, yoga, rowing and elliptical. Configure apple_health mappings with the sport strings from Health.swift if challenge names do not match the default rules.
+The app sends a workout UUID, local start day and minute, sport, duration and optional distance, plus the account and challenge identifiers and current local day. It uses the workout time zone when present and the phone time zone otherwise. No routes or heart rates are requested. Supported sports are running, walking, cycling, swimming, hiking, strength training, yoga, rowing and elliptical. Configure apple_health mappings with the sport strings from Health.swift if challenge names do not match the default rules.
 
 ## Device checks before release
 
 - Verify sign-in and pagination with an active challenge and the empty state without one.
 - Record a short workout with the app in the background. Confirm one scored post appears, then refresh twice and verify the score stays unchanged.
 - Deny workout access and verify the feed remains usable. Stop sync and verify new workouts stay private.
-- Connect Strava and confirm Health imports pause. Check existing entries before switching providers. Distinct provider IDs cannot identify the same workout reliably.
+- Connect Strava and confirm Health imports pause. Check existing entries before switching providers. Cross-provider matches require the same challenge, member, workout type, local day and start minute. Records missing a start minute need manual review.
 - Verify a second account does not inherit the first account's opt-in.
 
 Import is one-way. Editing or deleting a workout in Health does not update a published post.

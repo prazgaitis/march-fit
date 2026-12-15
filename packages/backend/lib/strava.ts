@@ -1,17 +1,5 @@
-import { QueryCtx, MutationCtx } from "../_generated/server";
+import { workoutMetrics, type MetricMappingConfig } from "./importedWorkout";
 import { Id } from "../_generated/dataModel";
-
-/**
- * Metric mapping configuration for Strava integrations
- */
-export interface MetricMappingConfig {
-  // Which Strava metric to use as the primary scoring metric
-  primaryMetric: "distance_km" | "distance_miles" | "minutes" | "moving_minutes";
-  // Optional conversion to apply (e.g., km to miles = 0.621371)
-  conversionFactor?: number;
-  // Target metric name in the activity (defaults to primaryMetric)
-  targetMetric?: string;
-}
 
 // Available Strava metrics that can be mapped
 export const STRAVA_METRICS = [
@@ -75,22 +63,6 @@ export interface MappedActivityData {
   externalId: string;
   externalData: Record<string, unknown>;
 }
-
-// Maps activity type name keywords → Strava sport_type/type values.
-// Multiple keys can map to the same Strava types to handle different naming
-// conventions (e.g. "Running" vs "Outdoor Run" vs "Run").
-const SPORT_TYPE_MAPPING: Record<string, string[]> = {
-  Run: ["Run", "TrailRun", "VirtualRun"],
-  Running: ["Run", "TrailRun", "VirtualRun"],
-  Cycling: ["Ride", "VirtualRide", "EBikeRide"],
-  Swimming: ["Swim"],
-  "Strength Training": ["WeightTraining", "Workout"],
-  Walking: ["Walk", "Hike"],
-  Yoga: ["Yoga"],
-  Rowing: ["Rowing"],
-  "Hi-Intensity Cardio": ["CrossFit", "Elliptical", "Workout"],
-  "Lo-Intensity Cardio": ["Elliptical", "Walk", "Hike", "Golf", "WeightTraining"],
-};
 
 /**
  * Maps a Strava activity to our activity format
@@ -183,6 +155,26 @@ export function mapStravaActivity(
   const loggedDate = (stravaActivity.start_date_local ?? stravaActivity.start_date).split("T")[0];
 
   const metrics = workoutMetrics(stravaActivity, metricMapping);
+  // Add heart rate data if available
+  if (stravaActivity.average_heartrate) {
+    metrics.average_heartrate = stravaActivity.average_heartrate;
+  }
+  if (stravaActivity.max_heartrate) {
+    metrics.max_heartrate = stravaActivity.max_heartrate;
+  }
+  // Add elevation if available
+  if (stravaActivity.total_elevation_gain) {
+    metrics.elevation_gain_m = stravaActivity.total_elevation_gain;
+  }
+  // Activity-specific metrics
+  if (isRunningActivity(stravaActivity)) {
+    addRunningMetrics(metrics, stravaActivity);
+  } else if (isCyclingActivity(stravaActivity)) {
+    addCyclingMetrics(metrics, stravaActivity);
+  } else if (isSwimmingActivity(stravaActivity)) {
+    addSwimmingMetrics(metrics, stravaActivity);
+  }
+
 
   // Extract photo URLs from Strava activity
   const { primaryUrl, allUrls } = extractStravaPhotos(stravaActivity);
@@ -213,145 +205,6 @@ export function mapStravaActivity(
       stravaActivity as unknown as Record<string, unknown>,
     ),
   };
-}
-
-export interface StravaActivityTypeResult {
-  activityTypeId: Id<"activityTypes">;
-  metricMapping?: MetricMappingConfig;
-}
-
-/**
- * Detects the activity type ID based on Strava sport_type/type
- * Returns both the activity type ID and any configured metric mapping
- */
-export async function detectStravaActivityType(
-  ctx: QueryCtx | MutationCtx,
-  challengeId: Id<"challenges">,
-  stravaActivity: Pick<StravaActivity, "type" | "sport_type">,
-  service: "strava" | "apple_health" = "strava"
-): Promise<StravaActivityTypeResult | null> {
-  // First check integration mappings
-  const mapping = await ctx.db
-    .query("integrationMappings")
-    .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
-    .filter((q) =>
-      q.and(
-        q.eq(q.field("service"), service),
-        q.or(
-          q.eq(q.field("externalType"), stravaActivity.sport_type),
-          q.eq(q.field("externalType"), stravaActivity.type)
-        )
-      )
-    )
-    .first();
-
-  if (mapping) {
-    return {
-      activityTypeId: mapping.activityTypeId,
-      metricMapping: mapping.metricMapping as MetricMappingConfig | undefined,
-    };
-  }
-
-  // Fall back to name matching
-  for (const [activityName, stravaTypes] of Object.entries(SPORT_TYPE_MAPPING)) {
-    if (
-      stravaTypes.includes(stravaActivity.sport_type) ||
-      stravaTypes.includes(stravaActivity.type)
-    ) {
-      const activityTypes = await ctx.db
-        .query("activityTypes")
-        .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
-        .collect();
-
-      const keyLower = activityName.toLowerCase();
-      const matchingType = activityTypes.find((type) => {
-        const nameLower = type.name.toLowerCase();
-        // Bidirectional: "outdoor run" includes "run", OR "running" includes "run"
-        return nameLower.includes(keyLower) || keyLower.includes(nameLower);
-      });
-
-      if (matchingType) {
-        return { activityTypeId: matchingType._id };
-      }
-    }
-  }
-
-  return null;
-}
-
-export function workoutMetrics(
-  stravaActivity: StravaActivity | Pick<StravaActivity, "elapsed_time" | "moving_time" | "distance">,
-  metricMapping?: MetricMappingConfig
-): Record<string, unknown> {
-  const metrics: Record<string, unknown> = {};
-  // Always include duration in minutes (both elapsed and moving)
-  metrics.minutes = Math.round(stravaActivity.elapsed_time / 60);
-  metrics.moving_minutes = Math.round(stravaActivity.moving_time / 60);
-
-  // Add distance if available (both km and miles, plus canonical scoring keys)
-  if (stravaActivity.distance) {
-    const km = stravaActivity.distance / 1000;
-    const miles = stravaActivity.distance / 1609.344;
-    metrics.distance_km = km;
-    metrics.distance_miles = miles;
-    // Canonical keys for scoring compatibility (scoring configs use "miles"/"kilometers")
-    metrics.miles = miles;
-    metrics.kilometers = km;
-  }
-
-  if ("sport_type" in stravaActivity) {
-    // Add heart rate data if available
-    if (stravaActivity.average_heartrate) {
-      metrics.average_heartrate = stravaActivity.average_heartrate;
-    }
-    if (stravaActivity.max_heartrate) {
-      metrics.max_heartrate = stravaActivity.max_heartrate;
-    }
-
-    // Add elevation if available
-    if (stravaActivity.total_elevation_gain) {
-      metrics.elevation_gain_m = stravaActivity.total_elevation_gain;
-    }
-
-    // Activity-specific metrics
-    if (isRunningActivity(stravaActivity)) {
-      addRunningMetrics(metrics, stravaActivity);
-    } else if (isCyclingActivity(stravaActivity)) {
-      addCyclingMetrics(metrics, stravaActivity);
-    } else if (isSwimmingActivity(stravaActivity)) {
-      addSwimmingMetrics(metrics, stravaActivity);
-    }
-  }
-
-  // Apply metric mapping if configured
-  if (metricMapping) {
-    const { primaryMetric, conversionFactor, targetMetric } = metricMapping;
-    const sourceValue = metrics[primaryMetric] as number | undefined;
-
-    if (sourceValue !== undefined) {
-      const convertedValue = conversionFactor
-        ? sourceValue * conversionFactor
-        : sourceValue;
-
-      // Set the target metric (defaults to the primary metric name)
-      const targetKey = targetMetric || primaryMetric;
-      metrics[targetKey] = convertedValue;
-
-      // Also set common aliases for scoring compatibility
-      if (targetKey === "miles" || targetKey === "distance_miles") {
-        metrics.miles = convertedValue;
-        metrics.distance_miles = convertedValue;
-      } else if (targetKey === "kilometers" || targetKey === "distance_km") {
-        metrics.kilometers = convertedValue;
-        metrics.distance_km = convertedValue;
-      } else if (targetKey === "minutes" || targetKey === "duration_minutes") {
-        metrics.minutes = convertedValue;
-        metrics.duration_minutes = convertedValue;
-      }
-    }
-  }
-
-  return metrics;
 }
 
 function isRunningActivity(activity: StravaActivity): boolean {

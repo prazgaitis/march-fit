@@ -87,7 +87,7 @@ struct Home: View {
                     }
                 }
             } message: {
-                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
             }
         .tint(.marchLink)
         .task { await refresh() }
