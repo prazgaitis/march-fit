@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { api } from "@repo/backend";
+import { api, internal } from "@repo/backend";
 import {
   createTestActivityType,
   createTestChallenge,
@@ -37,6 +37,7 @@ it("imports once on the workout's local day and stops when Strava connects", asy
       day: "2027-03-11",
       uuid: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
       sport: "Run",
+      localTime: "08:30",
       seconds: 1800,
       meters: 5000,
     };
@@ -72,6 +73,63 @@ it("imports once on the workout's local day and stops when Strava connects", asy
     await expect(
       client.mutation(run, { ...args, day: "2027-02-28" }),
     ).rejects.toThrow();
+    const strava = (id: number, time: string) =>
+      t.mutation(internal.mutations.stravaWebhook.createFromStrava, {
+        userId: account,
+        challengeId,
+        stravaActivity: {
+          id,
+          type: "Run",
+          sport_type: "Run",
+          name: "Run",
+          start_date_local: "2027-03-11T" + time + ":00",
+          start_date: "2027-03-11T14:30:00Z",
+          elapsed_time: 1800,
+          moving_time: 1800,
+          distance: 5000,
+          photo_count: 0,
+        },
+      });
+    expect(await strava(10001, "08:30")).toBeNull();
+    expect(await strava(10002, "12:30")).toBeTruthy();
+    const otherWorkout = {
+      ...args,
+      localTime: "12:30",
+      uuid: "00000000-aaaa-bbbb-cccc-111111111111",
+    };
+    expect(await client.mutation(run, otherWorkout)).toBe("duplicate");
+    expect(
+      (await t.run((ctx) => ctx.db.query("userChallenges").first()))
+        ?.totalPoints,
+    ).toBe(61); // two 30-point runs and one streak point
+    vi.setSystemTime(new Date("2027-03-11T02:00:00Z"));
+    await expect(
+      client.mutation(run, {
+        ...otherWorkout,
+        today: "2027-03-12",
+        day: "2027-03-12",
+      }),
+    ).rejects.toThrow("Invalid local day");
+    vi.setSystemTime(new Date("2027-04-01T08:00:00Z"));
+    expect(
+      await client.mutation(run, {
+        ...otherWorkout,
+        today: "2027-04-01",
+        day: "2027-03-31",
+      }),
+    ).toBe("imported");
+    await expect(
+      client.mutation(run, {
+        ...otherWorkout,
+        today: "2027-04-01",
+        day: "2027-04-01",
+      }),
+    ).rejects.toThrow();
+    vi.setSystemTime(new Date("2027-04-03T08:00:00Z"));
+    await expect(
+      client.mutation(run, { ...args, today: "2027-04-03", day: "2027-03-31" }),
+    ).rejects.toThrow();
+    vi.setSystemTime(new Date("2027-03-12T02:00:00Z"));
     await t.run((ctx) =>
       ctx.db.insert("userIntegrations", {
         userId: account,

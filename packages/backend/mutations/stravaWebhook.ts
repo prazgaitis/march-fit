@@ -1,7 +1,6 @@
 import { internalMutation, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import {
-  detectStravaActivityType,
   mapStravaActivity,
   type StravaActivity,
 } from "../lib/strava";
@@ -11,7 +10,9 @@ import { notDeleted } from "../lib/activityFilters";
 import { reportLatencyIfExceeded } from "../lib/latencyMonitoring";
 import { applyParticipationScoreDeltaAndRecomputeStreak } from "../lib/participationScoring";
 import { dateOnlyToUtcMs } from "../lib/dateOnly";
-import { insertActivity, patchActivity } from "../lib/activityWrites";
+import { otherProviderMatch, detectWorkoutType } from "../lib/importedWorkout";
+import { logActivityWithLifecycle } from "../lib/activityLifecycle";
+import { patchActivity } from "../lib/activityWrites";
 import { applyCategoryPointsDelta } from "../lib/categoryPoints";
 import { applyWeeklyCategoryPointsDeltaFromDate } from "../lib/weeklyCategoryPoints";
 import { insertNotification } from "../lib/notifications";
@@ -81,7 +82,7 @@ export const createFromStrava = internalMutation({
     try {
       const stravaActivity = args.stravaActivity as StravaActivity;
       const challenge = await ctx.db.get(args.challengeId);
-      if (!challenge) {
+      if (!challenge || !stravaActivity.start_date_local) {
         return null;
       }
 
@@ -91,7 +92,7 @@ export const createFromStrava = internalMutation({
         q.eq("userId", args.userId).eq("challengeId", args.challengeId)
       )
       .first();
-    if (!userChallenge) {
+    if (!userChallenge || userChallenge.leftAt) {
       return null;
     }
 
@@ -108,7 +109,7 @@ export const createFromStrava = internalMutation({
     }
 
     // Detect the activity type and get metric mapping config
-    const detectionResult = await detectStravaActivityType(
+    const detectionResult = await detectWorkoutType(
       ctx,
       args.challengeId,
       stravaActivity
@@ -140,22 +141,6 @@ export const createFromStrava = internalMutation({
     // Track photos that Strava reported but hasn't made available yet
     const expectedPhotos = (stravaActivity as any).total_photo_count ?? stravaActivity.photo_count ?? 0;
     const pendingMediaCount = !hasMedia && expectedPhotos > 0 ? expectedPhotos : undefined;
-    const score = await calculateFinalActivityScore(
-      activityType,
-      {
-        ctx,
-        metrics: mappedActivity.metrics,
-        userId: args.userId,
-        challengeId: args.challengeId,
-        loggedDate: new Date(loggedDateTs),
-      },
-      {
-        includeMediaBonus: hasMedia,
-      }
-    );
-    const pointsEarned = score.pointsEarned;
-    const triggeredBonuses = score.triggeredBonuses;
-
     // Check for existing activity
     const existing = await ctx.db
       .query("activities")
@@ -168,6 +153,22 @@ export const createFromStrava = internalMutation({
       .first();
 
     if (existing) {
+      const score = await calculateFinalActivityScore(
+        activityType,
+        {
+          ctx,
+          metrics: mappedActivity.metrics,
+          userId: args.userId,
+          challengeId: args.challengeId,
+          loggedDate: new Date(loggedDateTs),
+        },
+        {
+          includeMediaBonus: hasMedia,
+        }
+      );
+      const pointsEarned = score.pointsEarned;
+      const triggeredBonuses = score.triggeredBonuses;
+
       // Respect user's decision to remove Strava-imported media
       const mediaDismissed = existing.stravaMediaDismissed === true;
       const effectiveImageUrl = mediaDismissed
@@ -345,44 +346,28 @@ export const createFromStrava = internalMutation({
       return existing._id;
     }
 
-    // Create new activity (include Strava photo URL and location data if available)
-    const activityId = await insertActivity(ctx, {
+    const workout = {
       userId: args.userId,
       challengeId: args.challengeId,
       activityTypeId,
-      loggedDate: loggedDateTs,
+      loggedDate: mappedActivity.loggedDate,
+      localTime: mappedActivity.localTime ?? undefined,
+      source: "strava" as const,
+    };
+    if (await otherProviderMatch(ctx, workout)) return null;
+    const { id: activityId, pointsEarned } = await logActivityWithLifecycle(ctx, {
+      ...workout,
       metrics: mappedActivity.metrics,
       notes: mappedActivity.notes ?? undefined,
       imageUrl: mappedActivity.imageUrl ?? undefined,
       pendingMediaCount,
-      localTime: mappedActivity.localTime ?? undefined,
       timezone: mappedActivity.timezone ?? undefined,
       locationCity: mappedActivity.locationCity ?? undefined,
       locationState: mappedActivity.locationState ?? undefined,
       locationCountry: mappedActivity.locationCountry ?? undefined,
       startLatlng: mappedActivity.startLatlng ?? undefined,
-      source: "strava",
       externalId: mappedActivity.externalId,
       externalData: mappedActivity.externalData,
-      pointsEarned,
-      triggeredBonuses: triggeredBonuses.length > 0 ? triggeredBonuses : undefined,
-      flagged: false,
-      adminCommentVisibility: "internal",
-      resolutionStatus: "pending",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    const newActivityMetricValue = extractActivityMetricValue(activityType, mappedActivity.metrics as Record<string, unknown>);
-    await applyParticipationScoreDeltaAndRecomputeStreak(ctx, {
-      userId: args.userId,
-      challengeId: args.challengeId,
-      pointsDelta: pointsEarned,
-      streakMinPoints: challenge.streakMinPoints,
-      categoryId: activityType.categoryId,
-      metricDelta: newActivityMetricValue,
-      loggedDate: loggedDateTs,
-      challengeStartDate: challenge.startDate,
     });
 
     // Notify user their Strava activity was imported

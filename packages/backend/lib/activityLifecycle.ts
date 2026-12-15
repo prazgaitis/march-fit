@@ -28,6 +28,7 @@ type LogActivityWithLifecycleArgs = {
   metrics?: any;
   notes?: string;
   imageUrl?: string;
+  pendingMediaCount?: number;
   mediaIds?: Id<"_storage">[];
   cloudinaryPublicIds?: string[];
   optimizedMediaIds?: string[];
@@ -55,7 +56,7 @@ export async function logActivityWithLifecycle(
     )
     .first();
 
-  if (!participation) {
+  if (!participation || participation.leftAt) {
     throw new ConvexError("You are not part of this challenge.");
   }
 
@@ -207,6 +208,7 @@ export async function logActivityWithLifecycle(
     metrics: metricsObj,
     notes: args.notes,
     imageUrl: args.imageUrl,
+    pendingMediaCount: args.pendingMediaCount,
     mediaIds: args.mediaIds,
     cloudinaryPublicIds: args.cloudinaryPublicIds,
     optimizedMediaIds: args.optimizedMediaIds,

@@ -34,7 +34,7 @@ struct Feed: Decodable {
         let likedByUser, bonus: Bool?
     }
     let account: String
-    let challenge: Challenge?
+    let challenge, recentChallenge: Challenge?
     let strava: Bool
     var posts: [Post]?
     let cursor: String?

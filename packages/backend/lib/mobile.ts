@@ -12,10 +12,9 @@ export function validDay(day: string) {
 
 export async function mobileContext(ctx: QueryCtx, today: string) {
   const user = await requireCurrentUser(ctx);
-  if (
-    !validDay(today) ||
-    Math.abs(Date.now() - dateOnlyToUtcMs(today)) > 36 * 3600000
-  ) {
+  // A local day can begin at UTC+14 and end at UTC-12.
+  const hours = (Date.now() - dateOnlyToUtcMs(today)) / 3_600_000;
+  if (!validDay(today) || hours < -14 || hours >= 36) {
     throw new Error("Invalid local day");
   }
   const memberships = await ctx.db
@@ -30,7 +29,8 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
       if (!c || c.finishedAt) return [];
       const start = normalizeDateOnlyInput(c.startDate);
       const end = normalizeDateOnlyInput(c.endDate);
-      return start <= today && today <= end
+      return start <= today &&
+        dateOnlyToUtcMs(today) - dateOnlyToUtcMs(end) <= 2 * 86400000
         ? [{ id: c._id, name: c.name, start, end }]
         : [];
     })
@@ -41,7 +41,12 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
     .collect();
   return {
     account: user._id,
-    challenge: active[0] ?? null,
+    challenge: active.find((c) => today <= c.end) ?? null,
+    // Only backfill the most recently ended challenge during a two-day grace period.
+    recentChallenge:
+      active
+        .filter((c) => c.end < today)
+        .sort((a, b) => b.end.localeCompare(a.end))[0] ?? null,
     strava: integrations.some((i) => i.service === "strava" && !i.revoked),
   };
 }
