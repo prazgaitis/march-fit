@@ -71,7 +71,7 @@ struct Leaderboard: View {
 
     private func load() async {
         do {
-            let page = try await API.feed(leaderboard: true)
+            let page = try await API.feed(leaderboard: true, archive: feed.archive)
             guard page.challenge?.id == feed.challenge?.id, page.account == feed.account,
                   let standings = page.standings else { throw API.Failure.rejected }
             entries = standings
@@ -107,7 +107,7 @@ struct MemberProfile: View {
                         stat("Day streak", String(person.streak))
                     }.padding(.vertical, 22)
                 }
-                if userID == feed.account {
+                if userID == feed.account && feed.archive == nil {
                     VStack(alignment: .leading, spacing: 14) {
                         if health.account == userID {
                             Button("Stop Apple Health sync", systemImage: "heart.fill") { health.disable() }
@@ -177,7 +177,7 @@ struct MemberProfile: View {
         loading = true
         defer { loading = false }
         do {
-            let page = try await API.feed(cursor: more ? cursor : nil, profile: userID)
+            let page = try await API.feed(cursor: more ? cursor : nil, profile: userID, archive: feed.archive)
             guard page.challenge?.id == feed.challenge?.id, page.account == feed.account,
                   page.participant?.id == userID else { throw API.Failure.rejected }
             if !more { profile = page }

@@ -35,7 +35,12 @@ struct Feed: Decodable {
         let likedByUser, bonus: Bool?
     }
     let account: String
-    let challenge, recentChallenge: Challenge?
+    struct Identity: Decodable { let name, username: String; let avatar: URL? }
+    let identity: Identity?
+    let history: [Challenge]?
+    var challenge: Challenge?
+    let recentChallenge: Challenge?
+    var archive: String? { history?.first { $0.id == challenge?.id }?.id }
     let strava: Bool
     var posts: [Post]?
     let cursor: String?
@@ -85,11 +90,12 @@ enum API {
         return data
     }
 
-    static func feed(filter: FeedFilter = .forYou, cursor: String? = nil, context: Bool = false, leaderboard: Bool = false, profile: String? = nil) async throws -> Feed {
+    static func feed(filter: FeedFilter = .forYou, cursor: String? = nil, context: Bool = false, leaderboard: Bool = false, profile: String? = nil, archive: String? = nil) async throws -> Feed {
         var query = [URLQueryItem(name: "today", value: day())]
         query.append(.init(name: "filter", value: filter.rawValue))
         if let cursor { query.append(.init(name: "cursor", value: cursor)) }
         if leaderboard { query.append(.init(name: "leaderboard", value: "1")) }
+        if let archive { query.append(.init(name: "archive", value: archive)) }
         if let profile { query.append(.init(name: "profile", value: profile)) }
         if context { query.append(.init(name: "context", value: "1")) }
         let data = try await request("api/ios", query: query)

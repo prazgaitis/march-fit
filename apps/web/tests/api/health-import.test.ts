@@ -144,3 +144,22 @@ it("imports once on the workout's local day and stops when Strava connects", asy
     vi.useRealTimers();
   }
 });
+
+it("keeps completed memberships separate from the import target in the off-season", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2027-06-12T12:00:00Z"));
+    const t = createTestContext();
+    const email = "archive@example.com";
+    const account = await createTestUser(t, { email, username: "archive" });
+    const past = await createTestChallenge(t, account, {
+      startDate: "2027-03-01", endDate: "2027-03-31",
+    });
+    await createTestParticipation(t, account, past);
+    const client = t.withIdentity({ subject: "archive", email });
+    expect(await client.query(api.queries.activities.currentMobileChallenge, { today: "2027-06-12" }))
+      .toMatchObject({ identity: { username: "archive" }, challenge: null, recentChallenge: null, history: [{ id: past }] });
+  } finally {
+    vi.useRealTimers();
+  }
+});

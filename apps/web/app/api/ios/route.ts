@@ -64,11 +64,15 @@ async function loadAccount(
   onFeed: () => void,
 ) {
   const params = new URL(request.url).searchParams;
-  const context = await fetchAuthQuery<
+  const current = await fetchAuthQuery<
     FunctionReturnType<typeof api.queries.activities.currentMobileChallenge>
   >(api.queries.activities.currentMobileChallenge, {
     today: params.get("today"),
   });
+  const archive = params.get("archive");
+  const past = current.history?.find((item: { id: string }) => item.id === archive);
+  if (archive !== null && !past) return new Response(null, { status: 404 });
+  const context = past ? { ...current, challenge: past } : current;
   if (!context.challenge || params.has("context"))
     return mobileJson(context);
   onFeed();

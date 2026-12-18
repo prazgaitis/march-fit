@@ -41,27 +41,29 @@ struct Home: View {
         Group {
             if let feed {
                 TabView(selection: $tab) {
-                    NavigationStack {
-                        timeline(feed)
-                            .navigationTitle(feed.challenge?.name ?? "March Fit")
-                            .navigationBarTitleDisplayMode(.inline)
-                            .navigationDestination(for: String.self) { id in profile(id, in: feed) }
-                            .toolbar {
-                                if busy { ProgressView() }
-                                if feed.challenge == nil {
-                                    Button("Sign out") { Task { await logout() } }.disabled(busy)
-                                }
-                            }
-                    }.tabItem { Label("Feed", systemImage: "rectangle.stack") }.tag(0)
                     if feed.challenge != nil {
+                        NavigationStack {
+                            timeline(feed)
+                                .navigationTitle(feed.challenge?.name ?? "March Fit")
+                                .navigationBarTitleDisplayMode(.inline)
+                                .navigationDestination(for: String.self) { id in profile(id, in: feed) }
+                                .toolbar { if busy { ProgressView() } }
+                        }.tabItem { Label("Feed", systemImage: "rectangle.stack") }.tag(0)
                         NavigationStack {
                             Leaderboard(feed: feed)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
                         }.tabItem { Label("Leaderboard", systemImage: "trophy") }.tag(1)
-                        NavigationStack {
-                            profile(feed.account, in: feed)
-                        }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
                     }
+                    NavigationStack {
+                        history(feed, personal: false)
+                    }.tabItem { Label("Challenges", systemImage: "calendar") }.tag(3)
+                    NavigationStack {
+                        if feed.challenge != nil {
+                            profile(feed.account, in: feed)
+                        } else {
+                            history(feed, personal: true)
+                        }
+                    }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
                 }.id(feed.challenge?.id)
             } else if signedOut {
                 SignIn(email: $email, password: $password, busy: busy,
@@ -152,14 +154,62 @@ struct Home: View {
                         }
                     }
                 }.id(filter).refreshable { await refresh() }
-            } else {
-                ScrollView {
-                    ContentUnavailableView("No active challenge", systemImage: "calendar",
-                        description: Text("Your feed will appear when your challenge is active. Pull down to refresh."))
-                    PrivacyButton()
-                }.refreshable { await refresh() }
             }
         }
+    }
+
+    private func history(_ feed: Feed, personal: Bool) -> some View {
+        List {
+            if personal, let person = feed.identity {
+                VStack(spacing: 8) {
+                    MemberAvatar(name: person.name, url: person.avatar, size: 80)
+                    Text(person.name).font(.title2.bold())
+                    Text("@\(person.username)").foregroundStyle(.secondary)
+                    Text("\(feed.history?.count ?? 0) completed challenges").font(.subheadline)
+                }.frame(maxWidth: .infinity).padding(.vertical).listRowBackground(Color.clear)
+            }
+            Section(personal ? "My results and activities" : "Past challenges") {
+                if feed.history == nil {
+                    Text("History is unavailable. Pull down to refresh.").foregroundStyle(.secondary)
+                } else if feed.history?.isEmpty == true {
+                    Text("No completed challenges yet.").foregroundStyle(.secondary)
+                }
+                ForEach(feed.history ?? [], id: \.id) { challenge in
+                    NavigationLink {
+                        archived(feed, challenge, personal: personal)
+                    } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: personal ? "medal" : "trophy").foregroundStyle(Color.marchLink)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(challenge.name).font(.headline)
+                                Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }.padding(.vertical, 8)
+                    }
+                }
+            }
+            if personal {
+                Section {
+                    PrivacyButton()
+                    Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
+                }
+            }
+        }.navigationTitle(personal ? "Profile" : "Challenges")
+            .refreshable { await refresh() }
+    }
+
+    private func archived(_ feed: Feed, _ challenge: Feed.Challenge, personal: Bool) -> some View {
+        var snapshot = feed
+        snapshot.challenge = challenge
+        let past = snapshot
+        return Group {
+            if personal {
+                profile(past.account, in: past)
+            } else {
+                Leaderboard(feed: past)
+                    .navigationDestination(for: String.self) { id in profile(id, in: past) }
+            }
+        }.navigationTitle(challenge.name)
     }
 
     @MainActor private func refresh(afterLogin: Bool = false, cursor: String? = nil, selecting: FeedFilter? = nil) async {
@@ -175,7 +225,8 @@ struct Home: View {
             if cursor != nil, page.challenge?.id == feed?.challenge?.id, page.account == feed?.account {
                 page.posts = (feed?.posts ?? []) + (page.posts ?? [])
             }
-            if page.challenge == nil { tab = 0 }
+            if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
+            if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
             if cursor == nil, selecting == nil {
                 let snapshot = page
