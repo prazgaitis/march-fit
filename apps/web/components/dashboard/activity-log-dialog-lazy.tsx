@@ -12,7 +12,6 @@ const ActivityLogDialog = dynamic(
 );
 
 interface ActivityLogDialogLazyProps {
-  storyTrigger?: boolean;
   challengeId: string;
   challengeStartDate?: string;
   trigger?: ReactNode;

@@ -29,6 +29,9 @@ struct SignIn: View {
     let google: () -> Void
     let submit: () -> Void
     @State private var visible = false
+    @State private var requestingReset = false
+    @State private var resetMessage = ""
+    @State private var showReset = false
     @FocusState private var field: Field?
     private enum Field { case email, password }
 
@@ -89,7 +92,31 @@ struct SignIn: View {
                             HStack {
                                 Text("Password").fontWeight(.medium)
                                 Spacer()
-                                Link("Forgot?", destination: API.site.appending(path: "forgot-password"))
+                                Button("Forgot?") {
+                                    let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    guard !address.isEmpty else {
+                                        field = .email
+                                        resetMessage = "Enter your email address first."
+                                        showReset = true
+                                        return
+                                    }
+                                    requestingReset = true
+                                    Task {
+                                        defer { requestingReset = false; showReset = true }
+                                        do {
+                                            // TODO: Handle the emailed link in a native reset screen via universal links.
+                                            try await API.request("api/auth/request-password-reset", body: [
+                                                "email": address, "redirectTo": "/reset-password"
+                                            ])
+                                            resetMessage = "If you have an account, check your email for a reset link."
+                                        } catch {
+                                            resetMessage = "Couldn’t request a reset link. Try again."
+                                        }
+                                    }
+                                }.disabled(busy || requestingReset)
+                                    .alert("Reset password", isPresented: $showReset) {
+                                        Button("OK", role: .cancel) {}
+                                    } message: { Text(resetMessage) }
                             }.font(.footnote)
                             HStack {
                                 Group {

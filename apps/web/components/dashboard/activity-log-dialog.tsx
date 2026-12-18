@@ -58,7 +58,6 @@ import { format, isToday, isSameDay, subDays } from "date-fns";
 import { formatDateOnlyFromLocalDate, formatDateShortFromDateOnly, parseDateOnlyToUtcMs } from "@/lib/date-only";
 
 interface ActivityLogDialogProps {
-  storyTrigger?: boolean;
   challengeId: string;
   challengeStartDate?: string;
   trigger?: React.ReactNode;
@@ -308,8 +307,8 @@ interface SuccessState {
   isNegative: boolean;
 }
 
-export function ActivityLogDialog({ challengeId, challengeStartDate, trigger, storyTrigger }: ActivityLogDialogProps) {
-  const [open, setOpen] = useState(() => !!storyTrigger && window.location.hash === "#add-story");
+export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: ActivityLogDialogProps) {
+  const [open, setOpen] = useState(false);
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [popoverContainer, setPopoverContainer] = useState<HTMLElement | null>(null);
   const [form, setForm] = useState<FormState>(() => createInitialFormState());

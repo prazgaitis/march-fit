@@ -82,7 +82,6 @@ export function StoriesRow({
           ) : challengeId ? (
             // No story — tap to log activity
             <ActivityLogDialog
-              storyTrigger
               challengeId={challengeId}
               challengeStartDate={challengeStartDate}
               trigger={

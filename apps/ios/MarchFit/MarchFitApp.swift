@@ -156,9 +156,7 @@ struct Home: View {
         List {
             Section("Workout imports") {
                 LabeledContent("Strava", value: feed.strava ? "Connected" : "Not connected")
-                if let id = feed.challenge?.id ?? feed.history?.first?.id {
-                    Link("Manage Strava on the web", destination: API.site.appending(path: "challenges/\(id)/settings"))
-                }
+                // TODO: Route to native Strava connection management when available.
                 if health.account == feed.account {
                     LabeledContent("Apple Health", value: feed.strava ? "Paused" : "Enabled")
                     Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)

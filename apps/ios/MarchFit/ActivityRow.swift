@@ -67,13 +67,13 @@ struct ActivityRow: View {
                 Label("\(post.likes ?? 0)", systemImage: post.likedByUser == true ? "heart.fill" : "heart")
                     .foregroundStyle(post.likedByUser == true ? Color.red : .marchMuted)
                     .accessibilityLabel("\(post.likes ?? 0) likes")
-                Link(destination: detail) {
-                    Label("\(post.comments ?? 0)", systemImage: "bubble.right")
-                }.accessibilityLabel("\(post.comments ?? 0) comments, open on web")
+                // TODO: Open the native comment thread when activity details are available.
+                Label("\(post.comments ?? 0)", systemImage: "bubble.right")
+                    .accessibilityLabel("\(post.comments ?? 0) comments")
+                Spacer()
                 ShareLink(item: detail) { Image(systemName: "square.and.arrow.up").frame(width: 32, height: 40) }
                     .foregroundStyle(Color.marchMuted)
-                Spacer()
-                Link(destination: detail) { Image(systemName: "ellipsis").frame(width: 40, height: 40) }.accessibilityLabel("Open activity on web")
+                // TODO: Add the activity menu when native detail and reporting screens exist.
             }.foregroundStyle(Color.marchMuted).font(.subheadline).labelStyle(.titleAndIcon)
         }.font(.subheadline).padding(.horizontal, 16).padding(.vertical, 15)
         Divider()
@@ -88,16 +88,10 @@ struct StoryStrip: View {
     @State private var selected: Feed.Story?
     @State private var failed = false
 
-    private func portrait(_ name: String, _ url: URL?, mine: Bool, available: Bool) -> some View {
+    private func portrait(_ name: String, _ url: URL?, mine: Bool) -> some View {
         VStack(spacing: 7) {
             MemberAvatar(name: name, url: url, size: 62).padding(4)
-                .overlay(Circle().stroke(LinearGradient(colors: available ? [.indigo, .pink, .orange] : [.secondary.opacity(0.4)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
-                .overlay(alignment: .bottomTrailing) {
-                    if !available && feed.archive == nil {
-                        Image(systemName: "plus").font(.caption.bold()).foregroundStyle(.white)
-                            .frame(width: 22, height: 22).background(.indigo, in: Circle())
-                    }
-                }
+                .overlay(Circle().stroke(LinearGradient(colors: [.indigo, .pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             Text(mine ? "Your story" : name).font(.caption).lineLimit(1).foregroundStyle(.secondary)
         }.frame(width: 76)
     }
@@ -106,24 +100,19 @@ struct StoryStrip: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 if let own = stories.first(where: { $0.id == feed.account }) {
-                    Button { selected = own } label: { portrait(own.user.username, own.user.avatarUrl, mine: true, available: true) }
+                    Button { selected = own } label: { portrait(own.user.username, own.user.avatarUrl, mine: true) }
                 } else if let person = feed.identity {
-                    if feed.archive == nil {
-                        Link(destination: URL(string: "challenges/\(challenge.id)/dashboard#add-story", relativeTo: API.site)!) {
-                            portrait(person.name, person.avatar, mine: true, available: false)
-                        }.accessibilityLabel("Add a story on the web")
-                    } else {
-                        NavigationLink(value: feed.account) {
-                            VStack(spacing: 6) {
-                                MemberAvatar(name: person.name, url: person.avatar, size: 64)
-                                Text("My results").font(.caption)
-                            }
+                    // TODO: Offer Add Story for active challenges once the native workout composer supports media.
+                    NavigationLink(value: feed.account) {
+                        VStack(spacing: 6) {
+                            MemberAvatar(name: person.name, url: person.avatar, size: 64)
+                            Text("My results").font(.caption)
                         }
                     }
                 }
                 ForEach(stories.filter { $0.id != feed.account }) { story in
                     Button { selected = story } label: {
-                        portrait(story.user.username, story.user.avatarUrl, mine: false, available: true)
+                        portrait(story.user.username, story.user.avatarUrl, mine: false)
                     }
                 }
                 if failed { Button("Retry stories") { Task { await load() } } }
@@ -168,7 +157,7 @@ private struct StoryReader: View {
                     VStack {
                         AsyncImage(url: slide.mediaUrl) { phase in
                             if let image = phase.image { image.resizable().scaledToFit() }
-                            else if phase.error != nil { Link("Open media", destination: slide.mediaUrl) }
+                            else if phase.error != nil { ContentUnavailableView("Media unavailable", systemImage: "photo") }
                             else { ProgressView() }
                         }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
