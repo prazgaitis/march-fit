@@ -1,3 +1,4 @@
+import Observation
 import OSLog
 import Foundation
 
@@ -51,7 +52,7 @@ struct Feed: Decodable {
     var archive: String? { history?.first { $0.id == challenge?.id }?.id }
     let strava: Bool
     var posts: [Post]?
-    let cursor: String?
+    var cursor: String?
 }
 
 enum API {
@@ -114,6 +115,97 @@ enum API {
         } catch {
             log.error("Invalid account or feed response")
             throw error
+        }
+    }
+}
+
+@MainActor @Observable
+final class FeedTabs {
+    typealias Loader = (FeedFilter, String?) async throws -> Feed
+    private let load: Loader
+    private(set) var selected = FeedFilter.forYou
+    private(set) var pages: [FeedFilter: Feed] = [:]
+    private(set) var failures: Set<FeedFilter> = []
+    private(set) var requests: [FeedFilter: Task<Void, Never>] = [:]
+    private var firstPageIDs: [FeedFilter: Set<String>] = [:]
+    private let now: () -> Date
+    private var updated: [FeedFilter: Date] = [:]
+
+    init(now: @escaping () -> Date = Date.init, load: @escaping Loader = { try await API.feed(filter: $0, cursor: $1, home: true) }) {
+        self.now = now
+        self.load = load
+    }
+
+    func reset() {
+        for task in requests.values { task.cancel() }
+        requests = [:]
+        pages = [:]
+        updated = [:]
+        firstPageIDs = [:]
+        failures = []
+        selected = .forYou
+    }
+
+    func seed(_ page: Feed, for key: FeedFilter) {
+        if let previous = pages.values.first,
+           previous.account != page.account || previous.challenge?.id != page.challenge?.id {
+            reset()
+            selected = key
+        }
+        requests.removeValue(forKey: key)?.cancel()
+        storeFirstPage(page, for: key)
+        failures.remove(key)
+        guard page.challenge != nil else { return }
+        for other in FeedFilter.allCases where other != key {
+            request(other, context: page)
+        }
+    }
+
+    private func storeFirstPage(_ page: Feed, for key: FeedFilter) {
+        var refreshed = page
+        let ids = Set((page.posts ?? []).map(\.id))
+        // Keep the paginated tail when the refreshed first page still overlaps it.
+        if let prior = pages[key], let oldIDs = firstPageIDs[key],
+           let posts = prior.posts, posts.count > oldIDs.count,
+           page.cursor != nil, !ids.isDisjoint(with: oldIDs),
+           let boundary = posts.lastIndex(where: { ids.contains($0.id) }) {
+            refreshed.posts = (page.posts ?? []) + posts.dropFirst(boundary + 1)
+            refreshed.cursor = prior.cursor
+        }
+        pages[key] = refreshed
+        firstPageIDs[key] = ids
+        updated[key] = now()
+    }
+
+    func select(_ key: FeedFilter, context: Feed) {
+        selected = key
+        request(key, context: context)
+    }
+
+    func request(_ key: FeedFilter, context: Feed, cursor: String? = nil) {
+        guard requests[key] == nil else { return }
+        if cursor == nil, let date = updated[key], now().timeIntervalSince(date) < 60,
+           !failures.contains(key) { return }
+        failures.remove(key)
+        requests[key] = Task {
+            defer { if !Task.isCancelled { requests[key] = nil } }
+            do {
+                var result = try await load(key, cursor)
+                guard !Task.isCancelled else { return }
+                guard result.account == context.account, result.challenge?.id == context.challenge?.id else {
+                    failures.insert(key)
+                    return
+                }
+                if cursor != nil {
+                    result.posts = (pages[key]?.posts ?? []) + (result.posts ?? [])
+                } else {
+                    storeFirstPage(result, for: key)
+                    return
+                }
+                pages[key] = result
+            } catch {
+                if !Task.isCancelled { failures.insert(key) }
+            }
         }
     }
 }

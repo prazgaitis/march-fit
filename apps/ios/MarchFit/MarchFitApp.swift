@@ -28,7 +28,7 @@ struct Home: View {
     @State private var busy = false
     @State private var signedOut = false
     @State private var error = ""
-    @State private var filter = FeedFilter.forYou
+    @State private var tabs = FeedTabs()
     @State private var confirm = false
 
     @State private var tab = 0
@@ -117,37 +117,57 @@ struct Home: View {
                 HStack(spacing: 0) {
                     ForEach(FeedFilter.allCases, id: \.self) { tab in
                         Button {
-                            Task { await refresh(selecting: tab) }
+                            tabs.select(tab, context: feed)
                         } label: {
                             Text(tab.title).font(.subheadline.weight(.semibold))
-                                .foregroundStyle(filter == tab ? Color.primary : .marchMuted)
+                                .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .overlay(alignment: .bottom) {
-                                    if filter == tab { Capsule().fill(Color.indigo).frame(width: 60, height: 4) }
+                                    if tabs.selected == tab { Capsule().fill(Color.indigo).frame(width: 60, height: 4) }
                                 }
-                        }.disabled(busy).accessibilityAddTraits(filter == tab ? .isSelected : [])
+                        }.accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
                     }
                 }
                 Divider()
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        if feed.posts?.isEmpty == true {
-                            ContentUnavailableView(filter == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
-                        }
-                        ForEach(feed.posts ?? []) { post in
-                            ActivityRow(post: post, challengeID: challenge.id)
-                        }
-                        if let cursor = feed.cursor {
-                            Button("Older activities") { Task { await refresh(cursor: cursor) } }
-                                .disabled(busy).frame(maxWidth: .infinity).padding()
-                        } else if filter == .forYou && feed.posts?.isEmpty == false {
-                            Button("See all activities") { Task { await refresh(selecting: .all) } }
-                                .disabled(busy).frame(maxWidth: .infinity).padding()
-                        }
+                // Retain each scroll view so a tab switch preserves its offset.
+                ZStack {
+                    ForEach(FeedFilter.allCases, id: \.self) { key in
+                        feedList(key, context: feed, challengeID: challenge.id)
+                            .opacity(tabs.selected == key ? 1 : 0)
+                            .allowsHitTesting(tabs.selected == key)
+                            .accessibilityHidden(tabs.selected != key)
                     }
-                }.id(filter).refreshable { await refresh() }
+                }
             }
         }
+    }
+
+    private func feedList(_ key: FeedFilter, context: Feed, challengeID: String) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let page = tabs.pages[key] {
+                    if page.posts?.isEmpty == true {
+                        ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
+                    }
+                    ForEach(page.posts ?? []) { post in
+                        ActivityRow(post: post, challengeID: challengeID)
+                    }
+                    if let cursor = page.cursor {
+                        Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
+                            .disabled(tabs.requests[key] != nil).frame(maxWidth: .infinity).padding()
+                    } else if key == .forYou && page.posts?.isEmpty == false {
+                        Button("See all activities") { tabs.select(.all, context: context) }
+                            .frame(maxWidth: .infinity).padding()
+                    }
+                }
+                if tabs.failures.contains(key) {
+                    Button("Couldn’t update feed. Retry") { Task { await refresh() } }
+                        .frame(maxWidth: .infinity).padding()
+                } else if tabs.requests[key] != nil {
+                    ProgressView().frame(maxWidth: .infinity).padding()
+                }
+            }
+        }.refreshable { await refresh() }
     }
 
     @AppStorage("appearance") private var appearance = "System"
@@ -232,35 +252,33 @@ struct Home: View {
         }.navigationTitle(challenge.name)
     }
 
-    @MainActor private func refresh(afterLogin: Bool = false, cursor: String? = nil, selecting: FeedFilter? = nil) async {
+    @MainActor private func refresh(afterLogin: Bool = false, syncHealth: Bool = true) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
         error = ""
         do {
-            let requested = selecting ?? filter
-            var page = try await API.feed(filter: requested, cursor: cursor, home: true)
-            filter = requested
+            let requested = tabs.selected
+            let page = try await API.feed(filter: requested, home: true)
+            tabs.seed(page, for: requested)
             signedOut = false
-            if cursor != nil, page.challenge?.id == feed?.challenge?.id, page.account == feed?.account {
-                page.posts = (feed?.posts ?? []) + (page.posts ?? [])
-            }
             if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
             if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
-            if cursor == nil, selecting == nil {
+            if syncHealth {
                 storyRevision += 1
                 var snapshot = page
                 // Browsing an archive never turns it into an active import target.
                 if snapshot.archive != nil { snapshot.challenge = nil }
                 Task { @MainActor in
                     guard await health.sync(snapshot), feed?.account == snapshot.account,
-                          feed?.challenge?.id == page.challenge?.id, filter == requested,
+                          feed?.challenge?.id == page.challenge?.id, tabs.selected == requested,
                           feed?.cursor == snapshot.cursor else { return }
-                    await refresh(selecting: requested)
+                    await refresh(syncHealth: false)
                 }
             }
         } catch API.Failure.expired {
+            tabs.reset()
             feed = nil
             signedOut = true
             if afterLogin { error = "Your session didn’t start. Please sign in again." }
@@ -339,7 +357,7 @@ struct Home: View {
     @MainActor private func logout() async {
         busy = true
         tab = 0
-        filter = .forYou
+        tabs.reset()
         health.disable()
         GIDSignIn.sharedInstance.signOut()
         _ = try? await API.request("api/auth/sign-out", body: [:])
