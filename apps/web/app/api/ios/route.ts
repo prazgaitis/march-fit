@@ -25,10 +25,44 @@ type FeedItem = {
   likedByUser: boolean;
 };
 
+// Construct the runtime's Response explicitly, as in lib/rebuild-response.
+// A mismatched Response prototype can produce an empty 500 on Vercel.
+function mobileJson(value: unknown) {
+  return new Response(JSON.stringify(value), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
+  });
+}
+
 export async function GET(request: Request) {
-  const viewer = await getCurrentUser(true).catch(() => undefined);
-  if (viewer === undefined) return new Response(null, { status: 503 });
-  if (!viewer) return new Response(null, { status: 401 });
+  const reference = request.headers.get("x-march-request");
+  const trace = {
+    reference: reference && /^[A-F0-9]{8}$/.test(reference) ? reference : null,
+    requestId: request.headers.get("x-vercel-id"),
+  };
+  let stage = "session";
+  try {
+    const viewer = await getCurrentUser(true);
+    if (!viewer) return new Response(null, { status: 401 });
+    stage = "challenge";
+    const response = await loadAccount(request, viewer, () => { stage = "feed"; });
+    // A runtime failure can occur after this handler returns a valid response.
+    if (trace.reference) console.info("[ios] response ready", { ...trace, stage, status: response.status });
+    return response;
+  } catch (error) {
+    console.error("[ios] account request failed", {
+      ...trace,
+      stage,
+      errorType: error instanceof Error ? error.name : "unknown",
+    });
+    return new Response(null, { status: 503 });
+  }
+}
+
+async function loadAccount(
+  request: Request,
+  viewer: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>,
+  onFeed: () => void,
+) {
   const params = new URL(request.url).searchParams;
   const context = await fetchAuthQuery<
     FunctionReturnType<typeof api.queries.activities.currentMobileChallenge>
@@ -36,7 +70,8 @@ export async function GET(request: Request) {
     today: params.get("today"),
   });
   if (!context.challenge || params.has("context"))
-    return Response.json(context);
+    return mobileJson(context);
+  onFeed();
   const filter = params.get("filter");
   const challengeId = context.challenge.id;
   const profileId = params.get("profile");
@@ -65,7 +100,7 @@ export async function GET(request: Request) {
         streak: currentStreak,
       }),
     );
-    return Response.json({ ...context, standings });
+    return mobileJson({ ...context, standings });
   }
   if (profileId !== null) {
     participant = await fetchAuthQuery<
@@ -101,7 +136,7 @@ export async function GET(request: Request) {
             : { followingOnly: filter === "following" }),
           paginationOpts: { numItems: 30, cursor: params.get("cursor") },
         });
-  return Response.json({
+  return mobileJson({
     ...context,
     participant,
     achievements,
@@ -160,7 +195,7 @@ export async function POST(request: Request) {
       api.mutations.activities.importHealthWorkout,
       await request.json(),
     );
-    return Response.json({ result });
+    return mobileJson({ result });
   } catch {
     return new Response(null, { status: 422 });
   }

@@ -14,6 +14,7 @@ targets:
     info:
       path: MarchFit/Info.plist
       properties:
+        UIAppFonts: [AlfaSlabOne-Regular.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         GIDClientID: "$(GOOGLE_IOS_CLIENT_PREFIX).apps.googleusercontent.com"
@@ -24,9 +25,9 @@ targets:
     settings:
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       MARKETING_VERSION: "1.0"
-      CURRENT_PROJECT_VERSION: "2"
-      GOOGLE_IOS_CLIENT_PREFIX: unconfigured
-      GOOGLE_WEB_CLIENT_ID: unconfigured
+      CURRENT_PROJECT_VERSION: "3"
+      GOOGLE_IOS_CLIENT_PREFIX: 59361586155-kar1eer506pcqr9jpilmvrses1pg4qvl
+      GOOGLE_WEB_CLIENT_ID: 59361586155-udijjr5nomrfetcq95m9jg5saflc2ut4.apps.googleusercontent.com
       PRODUCT_BUNDLE_IDENTIFIER: fit.march.ios
       CODE_SIGN_STYLE: Automatic
       DEVELOPMENT_TEAM: J8MZA8BZNS

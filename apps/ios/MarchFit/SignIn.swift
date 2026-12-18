@@ -25,6 +25,7 @@ struct SignIn: View {
     let busy: Bool
     let apple: (String?, String?) -> Void
     @State private var nonce: String?
+    @Environment(\.accessibilityReduceMotion) private var reduced
     let google: () -> Void
     let submit: () -> Void
     @State private var visible = false
@@ -35,7 +36,9 @@ struct SignIn: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 26) {
-                    Text("MARCH FITNESS").tracking(4).font(.caption2.bold()).foregroundStyle(Color.marchMuted)
+                    FlipBoard(header: true)
+                        .frame(height: reduced ? 110 : 54)
+                        .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Welcome back").font(.title2.bold())

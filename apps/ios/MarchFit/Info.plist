@@ -31,5 +31,9 @@
 	<string>$(GOOGLE_IOS_CLIENT_PREFIX).apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
 	<string>$(GOOGLE_WEB_CLIENT_ID)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AlfaSlabOne-Regular.ttf</string>
+	</array>
 </dict>
 </plist>
