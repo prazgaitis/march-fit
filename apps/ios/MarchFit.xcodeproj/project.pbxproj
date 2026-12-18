@@ -10,9 +10,12 @@
 		0985D348A37256774EC016A5 /* Health.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30000F74EFB5B77FF8A9B762 /* Health.swift */; };
 		1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C31800E206EEC50768B8F844 /* Assets.xcassets */; };
 		35BCF743A0213736E7708449 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4343B93E12A67986342C876 /* SignIn.swift */; };
+		5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */; };
+		77FC3CFD99F9D95DCE3C1C3B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */; };
 		A35C7E6630EDBCF1EADA5E8E /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6937B855151A4B1CA46E43 /* GoogleSignIn */; };
 		AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E2839006F87EFD55E82883 /* Participants.swift */; };
 		CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1944AE6837ED6BF114869F7D /* ActivityRow.swift */; };
+		DE7C4D882F59A65976F6E76E /* FlipBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6933CE76AD14A3E4FE0475A9 /* FlipBoard.swift */; };
 		E4D0FD97647B91106CCCB59D /* MarchFitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */; };
 		FBBA36C22DC5364426BBA431 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8AEBB1AE2298DAB748A2EE /* API.swift */; };
 /* End PBXBuildFile section */
@@ -22,12 +25,15 @@
 		1F8AEBB1AE2298DAB748A2EE /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
 		30000F74EFB5B77FF8A9B762 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
 		43A5AFBEA0A46CA3C16C814E /* MarchFit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MarchFit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6933CE76AD14A3E4FE0475A9 /* FlipBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlipBoard.swift; sourceTree = "<group>"; };
 		6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarchFitApp.swift; sourceTree = "<group>"; };
 		7B716756DE15EBF90EACF993 /* MarchFit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MarchFit.entitlements; sourceTree = "<group>"; };
 		B3E2839006F87EFD55E82883 /* Participants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Participants.swift; sourceTree = "<group>"; };
 		B7EB8235025F81095B48EF9D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C31800E206EEC50768B8F844 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C4343B93E12A67986342C876 /* SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
+		D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyButton.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,11 +54,14 @@
 				1944AE6837ED6BF114869F7D /* ActivityRow.swift */,
 				1F8AEBB1AE2298DAB748A2EE /* API.swift */,
 				C31800E206EEC50768B8F844 /* Assets.xcassets */,
+				6933CE76AD14A3E4FE0475A9 /* FlipBoard.swift */,
 				30000F74EFB5B77FF8A9B762 /* Health.swift */,
 				B7EB8235025F81095B48EF9D /* Info.plist */,
 				7B716756DE15EBF90EACF993 /* MarchFit.entitlements */,
 				6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */,
 				B3E2839006F87EFD55E82883 /* Participants.swift */,
+				E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */,
+				D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */,
 				C4343B93E12A67986342C876 /* SignIn.swift */,
 			);
 			path = MarchFit;
@@ -106,6 +115,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					8E332BD19DBBF12296BCE602 = {
+						DevelopmentTeam = J8MZA8BZNS;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 6B4C7C613DAD766EAE600C17 /* Build configuration list for PBXProject "MarchFit" */;
@@ -136,6 +149,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */,
+				77FC3CFD99F9D95DCE3C1C3B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -148,9 +162,11 @@
 			files = (
 				FBBA36C22DC5364426BBA431 /* API.swift in Sources */,
 				CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */,
+				DE7C4D882F59A65976F6E76E /* FlipBoard.swift in Sources */,
 				0985D348A37256774EC016A5 /* Health.swift in Sources */,
 				E4D0FD97647B91106CCCB59D /* MarchFitApp.swift in Sources */,
 				AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */,
+				5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */,
 				35BCF743A0213736E7708449 /* SignIn.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -216,15 +232,19 @@
 		443003351A3FF1EF4D5F97AC /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = unconfigured;
 				GOOGLE_WEB_CLIENT_ID = unconfigured;
 				INFOPLIST_FILE = MarchFit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "March Fit only reads workouts to score your challenge. It does not write or change any data in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -232,6 +252,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fit.march.ios;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -242,15 +263,19 @@
 		F51A63E98F7F6E415262832C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = unconfigured;
 				GOOGLE_WEB_CLIENT_ID = unconfigured;
 				INFOPLIST_FILE = MarchFit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "March Fit only reads workouts to score your challenge. It does not write or change any data in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -258,6 +283,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = fit.march.ios;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;

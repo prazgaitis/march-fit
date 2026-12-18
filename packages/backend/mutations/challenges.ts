@@ -1,3 +1,4 @@
+import { logActivityWithLifecycle } from "../lib/activityLifecycle";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
@@ -304,5 +305,67 @@ export const setFinalDaysStart = internalMutation({
       finalDaysStart: args.finalDaysStart,
       updatedAt: Date.now(),
     });
+  },
+});
+
+// Operator-only. Provision a dedicated, non-admin login through Better Auth first.
+export const seedReviewChallenge = internalMutation({
+  args: { reviewerId: v.id("users"), today: v.string() },
+  handler: async (ctx, { reviewerId, today }) => {
+    const reviewer = await ctx.db.get(reviewerId);
+    if (reviewer?.role !== "user") throw new Error("Expected a dedicated reviewer");
+    const memberships = await ctx.db.query("userChallenges")
+      .withIndex("userId", q => q.eq("userId", reviewerId)).collect();
+    const name = "March Fit Demo";
+    if (memberships.length) {
+      const existing = await ctx.db.get(memberships[0].challengeId);
+      if (memberships.length === 1 && existing?.name === name && existing.visibility === "private")
+        return existing._id;
+      throw new Error("Reviewer must have no other memberships");
+    }
+    const now = Date.now();
+    const day = dateOnlyToUtcMs(today);
+    if (!Number.isFinite(day) || Math.abs(now - day) > 36 * 3600000) throw new Error("Supply today's local date");
+    const timestamps = { createdAt: now, updatedAt: now };
+    const members = [reviewerId];
+    for (const first of ["Maya", "Kai", "Sam"]) {
+      const username = "demo_" + first.toLowerCase() + "_" + reviewerId.slice(-6);
+      members.push(await ctx.db.insert("users", {
+        username, name: first + " · Demo", email: username + "@example.invalid",
+        role: "user", ...timestamps,
+      }));
+    }
+    const challengeId = await ctx.db.insert("challenges", {
+      name, creatorId: members[1], visibility: "private", startDate: day,
+      endDate: day + 59 * 86400000, durationDays: 60, streakMinPoints: 5,
+      weekCalcMethod: "from_start", ...timestamps,
+    });
+    for (const userId of members) {
+      await ctx.db.insert("userChallenges", {
+        challengeId, userId, role: "member", joinedAt: now, updatedAt: now,
+        totalPoints: 0, currentStreak: 0, modifierFactor: 1, paymentStatus: "unpaid",
+      });
+    }
+    const types = [];
+    for (const sport of ["Walking", "Running", "Cycling", "Yoga", "Strength Training", "Swimming", "Rowing", "Elliptical"]) {
+      types.push(await ctx.db.insert("activityTypes", {
+        challengeId, name: sport, contributesToStreak: true, isNegative: false,
+        scoringConfig: { type: "unit_based", unit: "minutes", pointsPerUnit: 1 },
+        ...timestamps,
+      }));
+    }
+    await ctx.db.insert("achievements", {
+      challengeId, name: "First steps", description: "Walk for 15 minutes.",
+      criteria: { activityTypeIds: [types[0]], metric: "minutes", threshold: 15, requiredCount: 1 },
+      frequency: "once_per_challenge", bonusPoints: 5, ...timestamps,
+    });
+    const notes = ["A walk around the lake", "Easy run through the park", "Bike ride to the market", "Evening yoga"];
+    for (const [index, minutes] of [25, 32, 48, 18].entries()) {
+      await logActivityWithLifecycle(ctx, {
+        challengeId, userId: members[index], activityTypeId: types[index], loggedDate: today,
+        source: "manual", metrics: { minutes }, notes: notes[index],
+      });
+    }
+    return challengeId;
   },
 });

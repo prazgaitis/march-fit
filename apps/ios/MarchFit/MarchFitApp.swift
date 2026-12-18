@@ -30,6 +30,7 @@ struct Home: View {
     @State private var confirm = false
 
     @State private var tab = 0
+    @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
         MemberProfile(feed: feed, userID: id, connect: { if !busy { confirm = true } },
@@ -64,10 +65,11 @@ struct Home: View {
                 }.id(feed.challenge?.id)
             } else if signedOut {
                 SignIn(email: $email, password: $password, busy: busy,
+                       apple: { token, nonce in Task { await signInWithApple(token, nonce) } },
                        google: { Task { await signInWithGoogle() } },
                        submit: { Task { await refresh(login: true) } })
-            } else if busy {
-                ProgressView()
+            } else if starting || busy {
+                FlipBoard()
             } else {
                 Button("Try again") { Task { await refresh() } }
             }
@@ -90,7 +92,7 @@ struct Home: View {
                 Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
             }
         .tint(.marchLink)
-        .task { await refresh() }
+        .task { await refresh(); starting = false }
         .onChange(of: phase) { _, next in
             if next == .active && !signedOut { Task { await refresh() } }
         }
@@ -153,8 +155,8 @@ struct Home: View {
             } else {
                 ScrollView {
                     ContentUnavailableView("No active challenge", systemImage: "calendar",
-                        description: Text("Join a challenge on march.fit to see its feed here."))
-                    Link("Browse challenges", destination: API.site.appending(path: "challenges"))
+                        description: Text("Your feed will appear when your challenge is active. Pull down to refresh."))
+                    PrivacyButton()
                 }.refreshable { await refresh() }
             }
         }
@@ -194,6 +196,27 @@ struct Home: View {
             if login { error = "Check your email and password." }
         } catch {
             self.error = "Couldn’t load March Fit. Please try again."
+        }
+    }
+
+    @MainActor private func signInWithApple(_ token: String?, _ nonce: String?) async {
+        guard !busy else { return }
+        guard let token, let nonce else {
+            error = "Apple sign-in failed. Try again."
+            return
+        }
+        busy = true
+        error = ""
+        do {
+            try await API.request("api/auth/sign-in/social", body: [
+                "provider": "apple", "idToken": ["token": token, "nonce": nonce]
+            ])
+            password = ""
+            busy = false
+            await refresh()
+        } catch {
+            busy = false
+            self.error = "Apple sign-in requires an existing March Fit account with the same email. Try your usual sign-in method."
         }
     }
 
