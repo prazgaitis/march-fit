@@ -1,4 +1,4 @@
-import type { StoryItem, StorySlide } from "@/components/dashboard/stories-row";
+import type { StoryItem, StorySlide } from "@/lib/home/contract";
 import { getOptimizedMediaUrl, resolveMediaIds } from "@/lib/media-optimizer";
 
 /** Minimal activity shape needed to build story slides */
@@ -120,4 +120,8 @@ export function buildStoriesFromFeed(
     .slice(0, maxUsers)
     .map(({ user, activities }) => buildUserStory(user, challengeId, activities, useOptimized)!)
     .filter(Boolean);
+}
+
+export function homeStories(items: Parameters<typeof buildStoriesFromFeed>[0], challengeId: string, optimized: boolean) {
+  return buildStoriesFromFeed(items, challengeId, 48 * 60 * 60 * 1000, 20, optimized);
 }

@@ -5,29 +5,8 @@ import { Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ActivityLogDialogLazy as ActivityLogDialog } from "./activity-log-dialog-lazy";
 
-/** A single slide within a story — one media item from one activity */
-export interface StorySlide {
-  activityId: string;
-  mediaUrl: string;
-  activityType: string | null;
-  createdAt: number;
-  pointsEarned: number;
-  likes: number;
-  comments: number;
-  likedByUser: boolean;
-}
-
-/** One story per user, containing all their recent media slides */
-export interface StoryItem {
-  user: {
-    id: string;
-    name: string | null;
-    username: string;
-    avatarUrl: string | null;
-  };
-  challengeId: string;
-  slides: StorySlide[];
-}
+import type { StoryItem } from "@/lib/home/contract";
+export type { StoryItem, StorySlide } from "@/lib/home/contract";
 
 interface StoriesRowProps {
   stories: StoryItem[];

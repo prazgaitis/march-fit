@@ -204,3 +204,25 @@ test("archive standings use only a past membership", async () => {
   expect((await GET(new Request("https://march.fit/api/ios?archive=other&leaderboard=1"))).status).toBe(404);
   expect(query).toHaveBeenCalledTimes(1);
 });
+
+test("v1 home opens the last season without changing the sync context", async () => {
+  const { GET: home } = await import("@/app/api/v1/home/route");
+  const past = { id: "last" };
+  const account = { challenge: null, history: [past] };
+  query.mockReset().mockResolvedValueOnce(account).mockResolvedValueOnce({ page: [] }).mockResolvedValueOnce(account);
+  const url = "https://march.fit/api/v1/home?home=1&filter=for_you";
+  expect(await (await home(new Request(url))).json()).toMatchObject({ challenge: past, posts: [] });
+  expect(await (await home(new Request(url + "&context=1"))).json()).toEqual(account);
+});
+
+test("v1 stories group recent workout photos and exclude expired media", async () => {
+  const { GET: home } = await import("@/app/api/v1/home/route");
+  const item = (createdAt: number) => ({
+    activity: { _id: "run", createdAt, pointsEarned: 5 },
+    user: { id: "runner", username: "runner" },
+    activityType: { name: "Run" }, mediaUrls: ["https://example.org/photo.jpg"],
+  });
+  query.mockResolvedValueOnce({ page: [item(Date.now()), item(Date.now() - 49 * 3600000)] });
+  const result = await home(new Request("https://march.fit/api/v1/home?stories=1"));
+  expect(await result.json()).toMatchObject({ stories: [{ user: { id: "runner" }, slides: [{ activityId: "run" }] }] });
+});
