@@ -1,16 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQuery } from "convex/react";
-import { api } from "@repo/backend";
-import type { Id } from "@repo/backend/_generated/dataModel";
-
+import { useState } from "react";
+import { useHomeStories } from "@/lib/home/use-home-stories";
 import { StoriesRow } from "./stories-row";
 import { StoryViewer } from "./story-viewer";
-import { buildStoriesFromFeed } from "@/lib/story-utils";
 import { useOptimizedMedia } from "@/hooks/use-optimized-media";
-
-const STORIES_MAX_AGE_MS = 48 * 60 * 60 * 1000; // 48 hours
 
 interface StoriesSectionProps {
   challengeId: string;
@@ -32,27 +26,7 @@ export function StoriesSection({
   const [viewerIndex, setViewerIndex] = useState(0);
   const showOptimized = useOptimizedMedia();
 
-  const algoFeedResult = useQuery(
-    api.queries.algorithmicFeed.getAlgorithmicFeed,
-    {
-      challengeId: challengeId as Id<"challenges">,
-      includeEngagementCounts: true,
-      includeMediaUrls: true,
-      candidateLimit: 100,
-    },
-  );
-
-  const stories = useMemo(
-    () =>
-      buildStoriesFromFeed(
-        (algoFeedResult?.page ?? []) as any[],
-        challengeId,
-        STORIES_MAX_AGE_MS,
-        20,
-        showOptimized,
-      ),
-    [algoFeedResult, challengeId, showOptimized],
-  );
+  const stories = useHomeStories(challengeId, showOptimized);
 
   const handleStoryPress = (index: number) => {
     setViewerIndex(index);

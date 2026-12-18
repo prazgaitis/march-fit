@@ -32,6 +32,7 @@ struct Home: View {
     @State private var confirm = false
 
     @State private var tab = 0
+    @State private var storyRevision = 0
     @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
@@ -49,7 +50,7 @@ struct Home: View {
                                 .navigationBarTitleDisplayMode(.inline)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
                                 .toolbar { if busy { ProgressView() } }
-                        }.tabItem { Label("Feed", systemImage: "rectangle.stack") }.tag(0)
+                        }.tabItem { Label("Home", systemImage: "house") }.tag(0)
                         NavigationStack {
                             Leaderboard(feed: feed)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
@@ -112,6 +113,7 @@ struct Home: View {
     private func timeline(_ feed: Feed) -> some View {
         VStack(spacing: 0) {
             if let challenge = feed.challenge {
+                StoryStrip(feed: feed, challenge: challenge, revision: storyRevision).id(challenge.id)
                 HStack(spacing: 0) {
                     ForEach(FeedFilter.allCases, id: \.self) { tab in
                         Button {
@@ -129,25 +131,6 @@ struct Home: View {
                 Divider()
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            if feed.strava {
-                                Label("Strava connected · Health sync paused", systemImage: "link")
-                            } else if health.account == feed.account {
-                                Label("Apple Health sync on", systemImage: "heart.fill")
-                            } else {
-                                Button { confirm = true } label: {
-                                    HStack {
-                                        Label("Connect Apple Health", systemImage: "heart.fill")
-                                        Spacer()
-                                        Image(systemName: "chevron.right").font(.caption.bold())
-                                    }.contentShape(Rectangle())
-                                }.disabled(busy)
-                            }
-                        }.font(.footnote.weight(.semibold)).foregroundStyle(Color.marchLink)
-                            .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-                            .background(Color.marchLink.opacity(0.08))
-                        if !feed.strava && !health.message.isEmpty { Text(health.message).font(.footnote).padding() }
-                        Divider()
                         if feed.posts?.isEmpty == true {
                             ContentUnavailableView(filter == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
                         }
@@ -258,7 +241,7 @@ struct Home: View {
         error = ""
         do {
             let requested = selecting ?? filter
-            var page = try await API.feed(filter: requested, cursor: cursor)
+            var page = try await API.feed(filter: requested, cursor: cursor, home: true)
             filter = requested
             signedOut = false
             if cursor != nil, page.challenge?.id == feed?.challenge?.id, page.account == feed?.account {
@@ -268,10 +251,13 @@ struct Home: View {
             if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
             if cursor == nil, selecting == nil {
-                let snapshot = page
+                storyRevision += 1
+                var snapshot = page
+                // Browsing an archive never turns it into an active import target.
+                if snapshot.archive != nil { snapshot.challenge = nil }
                 Task { @MainActor in
                     guard await health.sync(snapshot), feed?.account == snapshot.account,
-                          feed?.challenge?.id == snapshot.challenge?.id, filter == requested,
+                          feed?.challenge?.id == page.challenge?.id, filter == requested,
                           feed?.cursor == snapshot.cursor else { return }
                     await refresh(selecting: requested)
                 }
