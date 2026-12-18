@@ -83,9 +83,6 @@ struct Leaderboard: View {
 struct MemberProfile: View {
     let feed: Feed
     let userID: String
-    let connect: () -> Void
-    let logout: () -> Void
-    @EnvironmentObject private var health: Health
     @State private var profile: Feed?
     @State private var posts: [Feed.Post] = []
     @State private var cursor: String?
@@ -106,22 +103,6 @@ struct MemberProfile: View {
                         Divider()
                         stat("Day streak", String(person.streak))
                     }.padding(.vertical, 22)
-                }
-                if userID == feed.account && feed.archive == nil {
-                    VStack(alignment: .leading, spacing: 14) {
-                        if health.account == userID {
-                            Button("Stop Apple Health sync", systemImage: "heart.fill") { health.disable() }
-                        } else if !feed.strava {
-                            Button("Connect Apple Health", systemImage: "heart.fill", action: connect)
-                        }
-                        if let id = feed.challenge?.id {
-                            Link(destination: API.site.appending(path: "challenges/\(id)/settings")) {
-                                Label(feed.strava ? "Manage Strava · Health sync paused" : "Strava settings", systemImage: "arrow.up.right.square")
-                            }
-                        }
-                    }.font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
-                        .padding().background(Color.marchLink.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-                        .padding(.horizontal)
                 }
                 if let profile, let challenge = feed.challenge {
                     heading("Achievements")
@@ -152,12 +133,6 @@ struct MemberProfile: View {
                 if failure { Button("Couldn’t load profile. Retry") { Task { await load() } }.padding() }
             }
         }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if userID == feed.account {
-                    PrivacyButton()
-                    Button("Sign out", role: .destructive, action: logout)
-                }
-            }
             .task { await load() }.refreshable { await load() }
     }
 

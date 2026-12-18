@@ -8,10 +8,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
 @main
 struct MarchFitApp: App {
+    @AppStorage("appearance") private var appearance = "System"
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
         WindowGroup {
             Home().environmentObject(delegate.health)
+                .preferredColorScheme(appearance == "Dark" ? .dark : appearance == "Light" ? .light : nil)
                 .onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) }
         }
     }
@@ -33,8 +35,7 @@ struct Home: View {
     @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
-        MemberProfile(feed: feed, userID: id, connect: { if !busy { confirm = true } },
-                      logout: { if !busy { Task { await logout() } } })
+        MemberProfile(feed: feed, userID: id)
     }
 
     var body: some View {
@@ -58,10 +59,18 @@ struct Home: View {
                         history(feed, personal: false)
                     }.tabItem { Label("Challenges", systemImage: "calendar") }.tag(3)
                     NavigationStack {
-                        if feed.challenge != nil {
-                            profile(feed.account, in: feed)
-                        } else {
-                            history(feed, personal: true)
+                        Group {
+                            if feed.challenge != nil {
+                                profile(feed.account, in: feed)
+                            } else {
+                                history(feed, personal: true)
+                            }
+                        }.toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink { settings(feed) } label: {
+                                    Label("Settings", systemImage: "gearshape")
+                                }
+                            }
                         }
                     }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
                 }.id(feed.challenge?.id)
@@ -158,6 +167,42 @@ struct Home: View {
         }
     }
 
+    @AppStorage("appearance") private var appearance = "System"
+
+    private func settings(_ feed: Feed) -> some View {
+        List {
+            Section("Workout imports") {
+                LabeledContent("Strava", value: feed.strava ? "Connected" : "Not connected")
+                if let id = feed.challenge?.id ?? feed.history?.first?.id {
+                    Link("Manage Strava on the web", destination: API.site.appending(path: "challenges/\(id)/settings"))
+                }
+                if health.account == feed.account {
+                    LabeledContent("Apple Health", value: feed.strava ? "Paused" : "Enabled")
+                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
+                } else if !feed.strava {
+                    Button("Connect Apple Health", systemImage: "heart.fill") { confirm = true }.disabled(busy)
+                }
+                if feed.strava {
+                    Text("Apple Health imports pause while Strava is connected to prevent duplicates.").font(.footnote)
+                } else if !health.message.isEmpty {
+                    Text(health.message).font(.footnote)
+                }
+            }
+            Section("Display") {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
+                }
+            }
+            Section("About") {
+                PrivacyButton()
+                LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+            }
+            Section {
+                Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
+            }
+        }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+    }
+
     private func history(_ feed: Feed, personal: Bool) -> some View {
         List {
             if personal, let person = feed.identity {
@@ -186,12 +231,6 @@ struct Home: View {
                             }
                         }.padding(.vertical, 8)
                     }
-                }
-            }
-            if personal {
-                Section {
-                    PrivacyButton()
-                    Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
                 }
             }
         }.navigationTitle(personal ? "Profile" : "Challenges")
