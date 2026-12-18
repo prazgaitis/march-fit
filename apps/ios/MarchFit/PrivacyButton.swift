@@ -16,7 +16,7 @@ struct PrivacyButton: View {
                             Text("Sync includes eligible workouts since the challenge began and can run in the background. March Fit does not request heart rate or workout routes.")
                         }
                         Section("Your choices") {
-                            Text("Stop sync in Profile, sign out, or revoke workout access in Apple Health. Stopping sync or deleting a workout in Health leaves existing posts and scores in March Fit.")
+                            Text("Stop sync in Profile → Settings, sign out, or revoke workout access in Apple Health. Stopping sync or deleting a workout in Health leaves existing posts and scores in March Fit.")
                         }
                     }
                     .navigationTitle("Privacy")
