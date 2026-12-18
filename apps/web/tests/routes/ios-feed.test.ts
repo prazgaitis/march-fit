@@ -160,3 +160,34 @@ test("temporary auth errors do not sign the app out", async () => {
   vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error("offline"));
   expect((await GET(new Request("https://march.fit/api/ios"))).status).toBe(503);
 });
+
+test("a signed-in member without a challenge gets private account JSON", async () => {
+  const context = { account: "member", challenge: null, recentChallenge: null, strava: false };
+  query.mockReset().mockResolvedValueOnce(context);
+  const response = await GET(new Request("https://march.fit/api/ios?today=2027-03-08"));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(await response.json()).toEqual(context);
+  expect(query).toHaveBeenCalledTimes(1);
+});
+
+test("an unavailable challenge lookup does not sign the member out", async () => {
+  query.mockReset().mockRejectedValueOnce(new Error("offline"));
+  const response = await GET(new Request("https://march.fit/api/ios?today=2027-03-08"));
+  expect(response.status).toBe(503);
+});
+
+test("account diagnostics correlate the failing stage without logging credentials", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    query.mockReset().mockRejectedValueOnce(new Error("sensitive payload"));
+    await GET(new Request("https://march.fit/api/ios", {
+      headers: { "x-march-request": "ABCDEF12", cookie: "session=private" },
+    }));
+    expect(log).toHaveBeenCalledWith("[ios] account request failed", {
+      reference: "ABCDEF12", stage: "challenge", requestId: null, errorType: "Error",
+    });
+  } finally {
+    log.mockRestore();
+  }
+});

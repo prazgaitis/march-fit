@@ -1,3 +1,4 @@
+import OSLog
 import Foundation
 
 enum FeedFilter: String, CaseIterable {
@@ -46,7 +47,8 @@ enum API {
     #else
     static let site = URL(string: "https://www.march.fit")!
     #endif
-    enum Failure: Error { case expired, rejected }
+    enum Failure: Error { case expired, rejected, server(Int, String) }
+    private static let log = Logger(subsystem: "fit.march.ios", category: "API")
 
     static func day(_ date: Date = Date(), zone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
@@ -62,6 +64,10 @@ enum API {
         var url = site.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        let reference = String(UUID().uuidString.prefix(8))
+        if path == "api/ios" {
+            request.setValue(reference, forHTTPHeaderField: "X-March-Request")
+        }
         if let body {
             request.httpMethod = "POST"
             request.setValue(site.absoluteString, forHTTPHeaderField: "Origin")
@@ -70,6 +76,10 @@ enum API {
         }
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode
+        if let status, status >= 400 {
+            log.error("Request \(reference, privacy: .public) failed: \(path, privacy: .public) HTTP \(status) request \((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "x-vercel-id") ?? "-", privacy: .public)")
+            if status >= 500 { throw Failure.server(status, reference) }
+        }
         if status == 401 { throw Failure.expired }
         guard let status, (200..<300).contains(status) else { throw Failure.rejected }
         return data
@@ -83,6 +93,11 @@ enum API {
         if let profile { query.append(.init(name: "profile", value: profile)) }
         if context { query.append(.init(name: "context", value: "1")) }
         let data = try await request("api/ios", query: query)
-        return try JSONDecoder().decode(Feed.self, from: data)
+        do {
+            return try JSONDecoder().decode(Feed.self, from: data)
+        } catch {
+            log.error("Invalid account or feed response")
+            throw error
+        }
     }
 }

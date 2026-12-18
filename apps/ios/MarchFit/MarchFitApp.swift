@@ -67,7 +67,7 @@ struct Home: View {
                 SignIn(email: $email, password: $password, busy: busy,
                        apple: { token, nonce in Task { await signInWithApple(token, nonce) } },
                        google: { Task { await signInWithGoogle() } },
-                       submit: { Task { await refresh(login: true) } })
+                       submit: { Task { await signIn(path: "email", body: ["email": email, "password": password]) } })
             } else if starting || busy {
                 FlipBoard()
             } else {
@@ -162,16 +162,12 @@ struct Home: View {
         }
     }
 
-    @MainActor private func refresh(login: Bool = false, cursor: String? = nil, selecting: FeedFilter? = nil) async {
+    @MainActor private func refresh(afterLogin: Bool = false, cursor: String? = nil, selecting: FeedFilter? = nil) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
         error = ""
         do {
-            if login {
-                try await API.request("api/auth/sign-in/email", body: ["email": email, "password": password])
-                password = ""
-            }
             let requested = selecting ?? filter
             var page = try await API.feed(filter: requested, cursor: cursor)
             filter = requested
@@ -193,7 +189,13 @@ struct Home: View {
         } catch API.Failure.expired {
             feed = nil
             signedOut = true
-            if login { error = "Check your email and password." }
+            if afterLogin { error = "Your session didn’t start. Please sign in again." }
+        } catch API.Failure.server(let status, let reference) {
+            error = "March Fit couldn’t load your account (HTTP \(status)). Reference \(reference)."
+        } catch is DecodingError {
+            error = "March Fit returned unexpected account data. Please try again."
+        } catch is URLError {
+            error = "Couldn’t connect to March Fit. Check your connection and try again."
         } catch {
             self.error = "Couldn’t load March Fit. Please try again."
         }
@@ -205,18 +207,28 @@ struct Home: View {
             error = "Apple sign-in failed. Try again."
             return
         }
+        await signIn(path: "social", body: [
+            "provider": "apple", "idToken": ["token": token, "nonce": nonce]
+        ])
+    }
+
+    @MainActor private func signIn(path: String, body: [String: Any]) async {
+        guard !busy else { return }
         busy = true
         error = ""
+        defer { busy = false }
         do {
-            try await API.request("api/auth/sign-in/social", body: [
-                "provider": "apple", "idToken": ["token": token, "nonce": nonce]
-            ])
+            try await API.request("api/auth/sign-in/" + path, body: body)
             password = ""
+            signedOut = false
             busy = false
-            await refresh()
+            await refresh(afterLogin: true)
+        } catch API.Failure.server(let status, _) {
+            error = "Sign-in is unavailable (HTTP \(status)). Try again."
+        } catch is URLError {
+            error = "Couldn’t connect to March Fit. Check your connection."
         } catch {
-            busy = false
-            self.error = "Apple sign-in requires an existing March Fit account with the same email. Try your usual sign-in method."
+            self.error = path == "email" ? "Check your email and password." : "Sign-in failed. Try the method linked to your March Fit account."
         }
     }
 
@@ -240,13 +252,10 @@ struct Home: View {
         do {
             let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
             guard let token = result.user.idToken?.tokenString else { throw API.Failure.rejected }
-            try await API.request("api/auth/sign-in/social", body: [
+            busy = false
+            await signIn(path: "social", body: [
                 "provider": "google", "idToken": ["token": token]
             ])
-            password = ""
-            busy = false
-            await refresh()
-            if signedOut { error = "Couldn’t load your March Fit account. Try again." }
         } catch let failure as NSError {
             if failure.domain == kGIDSignInErrorDomain && failure.code == GIDSignInError.canceled.rawValue { return }
             error = "Google sign-in failed. Please try again."
