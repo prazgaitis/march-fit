@@ -191,3 +191,16 @@ test("account diagnostics correlate the failing stage without logging credential
     log.mockRestore();
   }
 });
+
+test("archive standings use only a past membership", async () => {
+  const past = { id: "past", name: "March", start: "2026-03-01", end: "2026-03-31" };
+  const current = { challenge: { id: "active" }, history: [past] };
+  query.mockReset().mockResolvedValueOnce(current).mockResolvedValueOnce([]);
+  const response = await GET(new Request("https://march.fit/api/ios?archive=past&leaderboard=1"));
+  expect(query.mock.calls[1]?.[1]).toEqual({ challengeId: "past" });
+  expect(await response.json()).toMatchObject({ challenge: past, standings: [] });
+  expect(current.challenge.id).toBe("active");
+  query.mockReset().mockResolvedValueOnce(current);
+  expect((await GET(new Request("https://march.fit/api/ios?archive=other&leaderboard=1"))).status).toBe(404);
+  expect(query).toHaveBeenCalledTimes(1);
+});

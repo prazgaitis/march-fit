@@ -24,6 +24,12 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
   const challenges = await Promise.all(
     memberships.filter((m) => !m.leftAt).map((m) => ctx.db.get(m.challengeId)),
   );
+  const history = challenges.flatMap((c) => {
+    if (!c) return [];
+    const end = normalizeDateOnlyInput(c.endDate);
+    if (!c.finishedAt && end >= today) return [];
+    return [{ id: c._id, name: c.name, start: normalizeDateOnlyInput(c.startDate), end }];
+  }).sort((a, b) => b.start.localeCompare(a.start));
   const active = challenges
     .flatMap((c) => {
       if (!c || c.finishedAt) return [];
@@ -41,6 +47,8 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
     .collect();
   return {
     account: user._id,
+    identity: { name: user.name || user.username, username: user.username, avatar: user.avatarUrl },
+    history,
     challenge: active.find((c) => today <= c.end) ?? null,
     // Only backfill the most recently ended challenge during a two-day grace period.
     recentChallenge:
