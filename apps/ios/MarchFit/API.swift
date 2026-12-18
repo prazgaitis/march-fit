@@ -42,9 +42,9 @@ struct Feed: Decodable {
 
 enum API {
     #if DEBUG && targetEnvironment(simulator)
-    static let site = URL(string: ProcessInfo.processInfo.environment["MARCH_API_URL"] ?? "https://march.fit")!
+    static let site = URL(string: ProcessInfo.processInfo.environment["MARCH_API_URL"] ?? "https://www.march.fit")!
     #else
-    static let site = URL(string: "https://march.fit")!
+    static let site = URL(string: "https://www.march.fit")!
     #endif
     enum Failure: Error { case expired, rejected }
 

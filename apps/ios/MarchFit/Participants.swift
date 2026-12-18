@@ -154,6 +154,7 @@ struct MemberProfile: View {
         }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if userID == feed.account {
+                    PrivacyButton()
                     Button("Sign out", role: .destructive, action: logout)
                 }
             }

@@ -1,3 +1,4 @@
+import { apple } from "better-auth/social-providers";
 import { createClient } from "@convex-dev/better-auth";
 import { betterAuth } from "better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
@@ -18,6 +19,14 @@ import {
 // Default better-auth uses N=16384,r=16 (~32MB). We use r=8 (~16MB) which
 // matches OWASP recommendations and fits within Convex action memory limits.
 const SCRYPT_CONFIG = { N: 16384, r: 8, p: 1, dkLen: 64 };
+
+const appleOptions = {
+  clientId: "fit.march.ios",
+  appBundleIdentifier: "fit.march.ios",
+  clientSecret: process.env.APPLE_CLIENT_SECRET,
+  disableSignUp: true,
+};
+const nativeApple = apple(appleOptions);
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -181,6 +190,18 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
       },
     },
     socialProviders: {
+      // Native Apple identity tokens use the signed application's bundle ID.
+      apple: {
+        ...appleOptions,
+        async verifyIdToken(token, nonce) {
+          if (!nonce) return false;
+          try {
+            return await nativeApple.verifyIdToken(token, nonce);
+          } catch {
+            return false;
+          }
+        },
+      },
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID!,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET!,

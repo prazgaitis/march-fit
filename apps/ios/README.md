@@ -2,7 +2,7 @@
 
 Open MarchFit.xcodeproj in Xcode. The checked-in project targets iOS 17 and later. To regenerate after changing project.yml, run `xcodegen generate` from this directory.
 
-The app uses the existing Better Auth email and password session at https://march.fit. Deploy the Convex functions and web API together before testing that host. For development, change API.site in MarchFit/API.swift to the HTTPS origin of your test web deployment. Use an existing test account with a paid or free active membership. The most recently started active challenge wins if memberships overlap.
+The app uses the existing Better Auth email and password session at https://www.march.fit. Deploy the Convex functions and web API together before testing that host. For development, change API.site in MarchFit/API.swift to the HTTPS origin of your test web deployment. Use an existing test account with a paid or free active membership. The most recently started active challenge wins if memberships overlap.
 
 ## Challenge navigation
 
@@ -30,6 +30,33 @@ Register an iOS OAuth client for the signed app bundle ID (default `fit.march.io
 - `GOOGLE_IOS_CLIENT_PREFIX` is the iOS client ID with the trailing `.apps.googleusercontent.com` removed. This supplies both the full ID and its reversed callback scheme.
 - `GOOGLE_WEB_CLIENT_ID` is the full web client ID that Better Auth uses as `GOOGLE_CLIENT_ID` on the target deployment. Keep the client secret on the server.
 
-The Google SDK returns an ID token for the web client. Better Auth verifies it through the existing social sign-in endpoint and issues a session cookie. The unconfigured build displays a setup message on tap. Verify cancellation, sign-in with an existing web account, relaunch, and sign-out with configured credentials.
+The Google SDK returns an ID token for the web client. Better Auth verifies it through the existing social sign-in endpoint and issues a session cookie. The unconfigured build hides the Google button. Verify cancellation, sign-in with an existing web account, relaunch, and sign-out with configured credentials.
 
 Debug simulator builds accept a launch environment variable named `MARCH_API_URL` for a local test server. Device and release builds use march.fit.
+
+## App Review preparation
+
+The default build is for existing email/password members. Unconfigured Google sign-in stays hidden. Before enabling it, review guideline 4.8 and provide an equivalent privacy-preserving login if required. Confirm account deletion is available before adding account creation.
+
+- Reserve fit.march.ios with the intended Apple Developer team. Enable HealthKit with background delivery, configure signing and increment CURRENT_PROJECT_VERSION in project.yml before subsequent uploads.
+- Supply a dedicated reviewer login in App Store Connect. Use a private challenge with synthetic posts, rankings and achievements, no Strava connection and dates covering the entire review. Verify the reviewer can log in from a fresh install. Do not put credentials in Git.
+- Publish support and privacy URLs. Confirm contact, retention, deletion, processors and Health sharing terms, then link the full policy in the app. Complete App Privacy and export compliance in App Store Connect. The bundled manifest declares UserDefaults use only.
+- Review feed moderation, including reporting and blocking, and any links to paid content. Test sign-out offline and online. Complete the device checks above, archive, validate, test in TestFlight and take current screenshots.
+
+### Draft reviewer notes
+
+Sign in with the supplied email and password. Feed opens the active challenge. Use the filters for For You, All and Following. Tap a participant in the leaderboard to see activities and achievements. Apple Health is optional. In Profile, connect Apple Health to share supported workouts with the review challenge. Use a test device with sample workouts only. Declining access leaves the rest of the app available. Stop sync in Profile. Previously shared activities remain visible.
+
+## Native Apple login
+
+Enable Sign in with Apple for the fit.march.ios App ID and refresh the signing profile. The native button requests email and sends the identity token and nonce over HTTPS to Better Auth. The server checks the Apple signature, issuer, bundle audience and nonce. Changing the bundle ID requires updating the backend audience. The native token flow does not use the optional web OAuth client secret. Test a returning member, cancellation and Hide My Email on a signed device. New Apple registrations are disabled. A relay address that differs from the member email cannot automatically find that account.
+
+## Reviewer challenge
+
+Use an isolated email/password account created through normal signup. Sign in once to initialize its application user. Confirm that it has no memberships or integrations. With the intended deployment selected, run the internal mutation from packages/backend using the account's application user ID and current local date.
+
+```sh
+pnpm exec convex run mutations/challenges:seedReviewChallenge '{"reviewerId":"USER_ID","today":"YYYY-MM-DD"}'
+```
+
+This seeds a private 60-day challenge with a non-admin reviewer, three fictional members, four workouts and an achievement bonus. The start date limits Health backfill. Repeating the command returns the existing challenge without extending its dates. Verify membership, dates and feed before each submission. Use synthetic Health samples only. The reviewer account is shared and previous imports persist.

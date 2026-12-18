@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 extension Color {
@@ -22,6 +23,8 @@ struct SignIn: View {
     @Binding var email: String
     @Binding var password: String
     let busy: Bool
+    let apple: (String?, String?) -> Void
+    @State private var nonce: String?
     let google: () -> Void
     let submit: () -> Void
     @State private var visible = false
@@ -38,12 +41,34 @@ struct SignIn: View {
                             Text("Welcome back").font(.title2.bold())
                             Text("Sign in to your account to continue.").foregroundStyle(Color.marchMuted)
                         }
-                        Button(action: google) {
-                            HStack(spacing: 10) {
-                                Image("Google").resizable().frame(width: 18, height: 18)
-                                Text("Continue with Google").fontWeight(.medium)
-                            }.frame(maxWidth: .infinity).inputSurface()
-                        }.buttonStyle(.plain).disabled(busy)
+                        SignInWithAppleButton(.signIn) { request in
+                            let challenge = UUID().uuidString
+                            nonce = challenge
+                            request.nonce = challenge
+                            request.requestedScopes = [.email]
+                        } onCompletion: { result in
+                            defer { nonce = nil }
+                            switch result {
+                            case .success(let response):
+                                let credential = response.credential as? ASAuthorizationAppleIDCredential
+                                apple(credential?.identityToken.flatMap { String(data: $0, encoding: .utf8) }, nonce)
+                            case .failure(let error):
+                                if (error as? ASAuthorizationError)?.code != .canceled { apple(nil, nil) }
+                            }
+                        }
+                        .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+                        .frame(height: 46).disabled(busy)
+                        if let client = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,
+                           !client.hasPrefix("unconfigured"), client.hasSuffix(".apps.googleusercontent.com"),
+                           let web = Bundle.main.object(forInfoDictionaryKey: "GIDServerClientID") as? String,
+                           web.hasSuffix(".apps.googleusercontent.com") {
+                            Button(action: google) {
+                                HStack(spacing: 10) {
+                                    Image("Google").resizable().frame(width: 18, height: 18)
+                                    Text("Continue with Google").fontWeight(.medium)
+                                }.frame(maxWidth: .infinity).inputSurface()
+                            }.buttonStyle(.plain).disabled(busy)
+                        }
                         HStack(spacing: 12) {
                             line
                             Text("OR").font(.caption).foregroundStyle(Color.marchMuted)
@@ -87,10 +112,7 @@ struct SignIn: View {
                         .background(scheme == .dark ? Color(white: 0.045) : .white, in: RoundedRectangle(cornerRadius: 18))
                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.10)))
                         .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.07), radius: 24, y: 12)
-                    HStack(spacing: 5) {
-                        Text("Don’t have an account?").foregroundStyle(Color.marchMuted)
-                        Link("Sign up", destination: API.site.appending(path: "sign-up"))
-                    }
+                    PrivacyButton()
                 }.font(.subheadline).frame(maxWidth: 400).padding(20)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }.scrollDismissesKeyboard(.interactively)
