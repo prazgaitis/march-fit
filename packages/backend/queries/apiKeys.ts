@@ -55,6 +55,6 @@ export const getUserByKeyHash = internalQuery({
       return null;
     }
 
-    return { user, keyId: key._id };
+    return { user, keyId: key._id, lastUsedAt: key.lastUsedAt };
   },
 });

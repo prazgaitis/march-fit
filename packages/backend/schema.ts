@@ -223,6 +223,7 @@ export default defineSchema({
     .index("challengeId", ["challengeId"])
     .index("activityTypeId", ["activityTypeId"])
     .index("resolvedById", ["resolvedById"])
+    .index("challengeAuthor", ["challengeId", "userId"])
     .index("challengeLoggedDate", ["challengeId", "loggedDate"])
     .index("externalUnique", ["userId", "challengeId", "externalId"])
     .index("by_user_challenge_date", ["userId", "challengeId", "loggedDate"])

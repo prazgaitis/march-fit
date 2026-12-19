@@ -1,7 +1,7 @@
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import { requireCurrentUser } from "../lib/ids";
-import { generateApiKey } from "../lib/apiKey";
+import { generateApiKey, needsUsageUpdate } from "../lib/apiKey";
 
 /**
  * Create a new API key for the current user.
@@ -78,8 +78,10 @@ export const touchLastUsed = internalMutation({
     keyId: v.id("apiKeys"),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.keyId, {
-      lastUsedAt: Date.now(),
-    });
+    const key = await ctx.db.get(args.keyId);
+    const now = Date.now();
+    if (key && !key.revokedAt && needsUsageUpdate(key.lastUsedAt, now)) {
+      await ctx.db.patch(args.keyId, { lastUsedAt: now });
+    }
   },
 });
