@@ -108,6 +108,34 @@ test("leaderboard returns only public participant fields", async () => {
   ]);
 });
 
+test("mobile posts render editor notes without leaking mention IDs", async () => {
+  const rich = JSON.stringify({
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [
+        { type: "text", text: "Barrys with " },
+        { type: "mention", attrs: { id: "private-id", label: "@runner" } },
+        { type: "text", text: "!" },
+      ] },
+      { type: "paragraph", content: [{ type: "text", text: "Great class" }] },
+    ],
+  });
+  query.mockResolvedValueOnce({
+    page: [rich, "Night Walk", '{"laps":3}'].map((notes, i) => ({
+      activity: { _id: String(i), loggedDate: Date.UTC(2026, 2, 25), metrics: {}, notes },
+      mediaUrls: [],
+    })),
+  });
+  const response = await GET(new Request("https://march.fit/api/ios?filter=all"));
+  expect(await response.json()).toMatchObject({
+    posts: [
+      { notes: "Barrys with @runner!\nGreat class" },
+      { notes: "Night Walk" },
+      { notes: '{"laps":3}' },
+    ],
+  });
+});
+
 test("profile scopes history and achievements to a current participant", async () => {
   query
     .mockResolvedValueOnce({ id: "runner", rank: 2 })
