@@ -61,9 +61,9 @@
     "@convex-dev/aggregate": "^0.2.1",
     "@convex-dev/better-auth": "^0.10.11",
     "@convex-dev/migrations": "^0.3.1",
-    "@convex-dev/resend": "^0.2.3",
+    "@convex-dev/resend": "^0.2.10",
     "@noble/hashes": "^2.0.1",
-    "convex": "^1.33.1",
+    "convex": "^1.52.0",
     "stripe": "^20.0.0",
     "xlsx": "^0.18.5"
   },

@@ -1,3 +1,4 @@
+import type { Id, Doc } from "../_generated/dataModel";
 import { mobileContext } from "../lib/mobile";
 import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
@@ -232,7 +233,7 @@ export const getChallengeFeed = query({
     }
 
     // Get following list if filtering
-    let followingIds: Set<string> | null = null;
+    let followingIds: Set<Id<"users">> | null = null;
     if (args.followingOnly && currentUser) {
       const follows = await ctx.db
         .query("follows")
@@ -264,32 +265,32 @@ export const getChallengeFeed = query({
       };
     }
 
-    let activitiesQuery = ctx.db
-      .query("activities")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .filter(notDeleted)
-      .order("desc");
+    // Both indexes end in _creationTime, preserving the chronological feed.
+    const author = args.userId ?? (followingIds?.size === 1 ? [...followingIds][0] : undefined);
+    const activitiesTable = ctx.db.query("activities");
+    let activitiesQuery = (author
+      ? activitiesTable.withIndex("challengeAuthor", (q) =>
+          q.eq("challengeId", args.challengeId).eq("userId", author))
+      : activitiesTable.withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    ).filter(notDeleted).order("desc");
 
-    if (args.userId) {
+    if (!author && followingIds) {
+      const ids = [...followingIds];
       activitiesQuery = activitiesQuery.filter((q) =>
-        q.eq(q.field("userId"), args.userId!)
+        q.or(...ids.map((id) => q.eq(q.field("userId"), id)))
       );
-    } else if (args.followingOnly && followingIds) {
-      const followedUserIds = Array.from(followingIds);
-      if (followedUserIds.length === 1) {
-        const [followedUserId] = followedUserIds;
-        activitiesQuery = activitiesQuery.filter((q) =>
-          q.eq(q.field("userId"), followedUserId)
-        );
-      } else {
-        activitiesQuery = activitiesQuery.filter((q) =>
-          q.or(
-            ...followedUserIds.map((followedUserId) =>
-              q.eq(q.field("userId"), followedUserId)
-            )
-          )
-        );
-      }
+    }
+
+    // Share pending reads within this page, including authors who also liked posts.
+    const users = new Map<Id<"users">, Promise<Doc<"users"> | null>>();
+    const types = new Map<Id<"activityTypes">, Promise<Doc<"activityTypes"> | null>>();
+    function userFor(id: Id<"users">) {
+      if (!users.has(id)) users.set(id, ctx.db.get(id));
+      return users.get(id)!;
+    }
+    function typeFor(id: Id<"activityTypes">) {
+      if (!types.has(id)) types.set(id, ctx.db.get(id));
+      return types.get(id)!;
     }
 
     const activities = await activitiesQuery.paginate(args.paginationOpts);
@@ -299,16 +300,16 @@ export const getChallengeFeed = query({
         // Skip expensive per-item lookups early when filtering by following.
         if (
           followingIds !== null &&
-          !followingIds.has(activity.userId as string)
+          !followingIds.has(activity.userId)
         ) {
           return null;
         }
 
         // Core lookups per item
         const [user, activityType, userLike, userRepost] = await Promise.all([
-          ctx.db.get(activity.userId),
-          ctx.db.get(activity.activityTypeId),
-          currentUser
+          userFor(activity.userId),
+          typeFor(activity.activityTypeId),
+          currentUser && !includeEngagementCounts
             ? ctx.db
                 .query("likes")
                 .withIndex("activityUserUnique", (q) =>
@@ -350,7 +351,7 @@ export const getChallengeFeed = query({
                 .sort((a, b) => b.createdAt - a.createdAt)
                 .slice(0, 2)
                 .map(async (like) => {
-                  const likerUser = await ctx.db.get(like.userId);
+                  const likerUser = await userFor(like.userId);
                   if (!likerUser) return null;
                   return {
                     id: likerUser._id as string,
@@ -395,7 +396,7 @@ export const getChallengeFeed = query({
           likes: likeCount,
           comments: commentCount,
           reposts: activity.repostCount ?? 0,
-          likedByUser: userLike !== null,
+          likedByUser: includeEngagementCounts ? allLikes.some((like) => like.userId === currentUser?._id) : userLike !== null,
           repostedByUser: userRepost !== null,
           mediaUrls,
           cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],

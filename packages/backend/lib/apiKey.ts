@@ -31,3 +31,8 @@ export async function hashApiKey(rawKey: string): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+// Only the display timestamp is approximate. Revocation is checked on every request.
+export function needsUsageUpdate(lastUsedAt: number | undefined, now: number) {
+  return lastUsedAt === undefined || now - lastUsedAt >= 15 * 60_000;
+}

@@ -2090,6 +2090,18 @@ describe('Activities Logic', () => {
 
       expect(feed.page).toHaveLength(1);
       expect(feed.page[0].activity._id).toBe(followedActivityId);
+
+      const profilePage = (cursor: string | null) =>
+        tWithViewer.query(api.queries.activities.getChallengeFeed, {
+          challengeId,
+          userId: nonFollowedUserId,
+          paginationOpts: { numItems: 5, cursor },
+        });
+      const first = await profilePage(null);
+      const second = await profilePage(first.continueCursor);
+      const items = [...first.page, ...second.page];
+      expect(new Set(items.map(item => item.activity._id)).size).toBe(10);
+      expect(items.every(item => item.activity.userId === nonFollowedUserId)).toBe(true);
     });
 
     it('followingOnly pagination supports load-more without server errors', async () => {

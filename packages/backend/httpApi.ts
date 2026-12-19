@@ -7,7 +7,7 @@
 import { httpAction } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
-import { hashApiKey } from "./lib/apiKey";
+import { hashApiKey, needsUsageUpdate } from "./lib/apiKey";
 import {
   reportBackendSentryEvent,
   reportLatencyIfExceeded,
@@ -82,10 +82,11 @@ async function authenticateApiKey(
     return errorResponse("Invalid or revoked API key", 401);
   }
 
-  // Fire-and-forget lastUsedAt update
-  ctx.runMutation(internal.mutations.apiKeys.touchLastUsed, {
-    keyId: result.keyId,
-  });
+  if (needsUsageUpdate(result.lastUsedAt, Date.now())) {
+    await ctx.runMutation(internal.mutations.apiKeys.touchLastUsed, {
+      keyId: result.keyId,
+    });
+  }
 
   return result as AuthResult;
 }

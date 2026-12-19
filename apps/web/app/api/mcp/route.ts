@@ -12,7 +12,13 @@ type ApiRequestOptions = {
   body?: unknown;
 };
 
-const apiTokenStorage = new AsyncLocalStorage<string>();
+const requestAuth = new AsyncLocalStorage<{ token: string; me: Record<string, unknown> }>();
+
+class ApiRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
 function getApiBaseUrl(): string {
   const base = getServerConvexSiteUrl();
@@ -55,6 +61,7 @@ async function apiRequest(
   }
 
   const response = await fetch(url, {
+    cache: "no-store",
     method: options.method ?? "GET",
     headers: {
       Authorization: `Bearer ${bearerToken}`,
@@ -94,7 +101,7 @@ async function apiRequest(
       },
     });
 
-    throw new Error(message);
+    throw new ApiRequestError(message, response.status);
   }
 
   return payload;
@@ -112,7 +119,7 @@ function asTextResult(data: unknown) {
 }
 
 function requireApiToken(): string {
-  const token = apiTokenStorage.getStore();
+  const token = requestAuth.getStore()?.token;
   if (!token) {
     throw new Error("Missing API token for request context");
   }
@@ -129,12 +136,10 @@ const mcpHandler = createMcpHandler(
       },
       async () => {
         const token = requireApiToken();
-        const [me, challenges] = await Promise.all([
-          apiRequest(token, "/me"),
-          apiRequest(token, "/challenges", {
-            query: { limit: 100, offset: 0 },
-          }),
-        ]);
+        const me = requestAuth.getStore()!.me;
+        const challenges = await apiRequest(token, "/challenges", {
+          query: { limit: 100, offset: 0 },
+        });
 
         return asTextResult({
           me,
@@ -915,7 +920,14 @@ async function authenticatedMcpHandler(request: Request): Promise<Response> {
   let meData: Record<string, unknown> | null = null;
   try {
     meData = (await apiRequest(token, "/me")) as Record<string, unknown>;
-  } catch {
+    if (!meData || typeof meData.id !== "string") throw new Error("Missing identity");
+  } catch (error) {
+    if (!(error instanceof ApiRequestError) || error.status !== 401) {
+      return new Response(JSON.stringify({ error: "Authentication temporarily unavailable" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     Sentry.captureMessage("MCP auth failed: invalid API key", {
       level: "warning",
       tags: { subsystem: "mcp", mcpEvent: "auth_failure" },
@@ -937,7 +949,7 @@ async function authenticatedMcpHandler(request: Request): Promise<Response> {
     Sentry.setTag("mcpUser", meData.username as string);
   }
 
-  const response = await apiTokenStorage.run(token, () => mcpHandler(request));
+  const response = await requestAuth.run({ token, me: meData }, () => mcpHandler(request));
 
   const durationMs = Date.now() - startedAt;
   Sentry.captureMessage(`MCP request ${request.method} → ${response.status}`, {

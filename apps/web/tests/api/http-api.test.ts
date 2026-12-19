@@ -177,19 +177,26 @@ describe("API Key Mutations", () => {
       );
 
       const keyHash = await hashApiKey(rawKey);
-      const result = await t.run(async (ctx) => {
-        // Manually look up via the index since getUserByKeyHash is internal
-        const key = await ctx.db
-          .query("apiKeys")
-          .withIndex("keyHash", (q) => q.eq("keyHash", keyHash))
-          .first();
-        if (!key) return null;
-        const user = await ctx.db.get(key.userId);
-        return user ? { user, keyId: key._id } : null;
-      });
+      const result = await t.query(internal.queries.apiKeys.getUserByKeyHash, { keyHash });
 
       expect(result).not.toBeNull();
       expect(result!.user._id).toBe(userId);
+    });
+
+    it("only refreshes stale usage timestamps", async () => {
+      const email = "usage@example.com";
+      await createTestUser(t, { email });
+      const auth = t.withIdentity({ subject: "user-id", email });
+      await auth.mutation(api.mutations.apiKeys.createKey, { name: "Usage" });
+      const [{ id: keyId }] = await auth.query(api.queries.apiKeys.listKeys, {});
+      for (const minutes of [1, 16]) {
+        const lastUsedAt = Date.now() - minutes * 60_000;
+        await t.run(ctx => ctx.db.patch(keyId, { lastUsedAt }));
+        await t.mutation(internal.mutations.apiKeys.touchLastUsed, { keyId });
+        const key = await t.run(ctx => ctx.db.get(keyId));
+        if (minutes === 1) expect(key!.lastUsedAt).toBe(lastUsedAt);
+        else expect(key!.lastUsedAt).toBeGreaterThan(lastUsedAt);
+      }
     });
 
     it("should return null for revoked key", async () => {
@@ -208,28 +215,14 @@ describe("API Key Mutations", () => {
       });
 
       const keyHash = await hashApiKey(rawKey);
-      const result = await t.run(async (ctx) => {
-        const key = await ctx.db
-          .query("apiKeys")
-          .withIndex("keyHash", (q) => q.eq("keyHash", keyHash))
-          .first();
-        if (!key || key.revokedAt) return null;
-        const user = await ctx.db.get(key.userId);
-        return user ? { user, keyId: key._id } : null;
-      });
+      const result = await t.query(internal.queries.apiKeys.getUserByKeyHash, { keyHash });
 
       expect(result).toBeNull();
     });
 
     it("should return null for non-existent key hash", async () => {
       const keyHash = await hashApiKey("mf_nonexistent");
-      const result = await t.run(async (ctx) => {
-        const key = await ctx.db
-          .query("apiKeys")
-          .withIndex("keyHash", (q) => q.eq("keyHash", keyHash))
-          .first();
-        return key ?? null;
-      });
+      const result = await t.query(internal.queries.apiKeys.getUserByKeyHash, { keyHash });
 
       expect(result).toBeNull();
     });

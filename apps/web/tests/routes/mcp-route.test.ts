@@ -64,6 +64,31 @@ describe("mcp route", () => {
     expect(routeHandler).not.toHaveBeenCalled();
   });
 
+  test("distinguishes a backend outage from a revoked key", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("unavailable", { status: 500 }));
+    const { GET } = await loadRoute();
+    const response = await GET(new Request("https://march.fit/api/mcp?token=mf_test"));
+    expect(response.status).toBe(503);
+    expect(routeHandler).not.toHaveBeenCalled();
+  });
+
+  test("reuses identity only within the authenticated me request", async () => {
+    const { POST } = await loadRoute();
+    const registerTool = vi.fn();
+    createMcpHandler.mock.calls[0][0]({ registerTool });
+    const me = registerTool.mock.calls.find(([name]) => name === "me")![2];
+    routeHandler.mockImplementation(async () => new Response(JSON.stringify(await me())));
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "user-one" })))
+      .mockResolvedValueOnce(new Response("[]"))
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    const request = () => new Request("https://march.fit/api/mcp?token=mf_test", { method: "POST" });
+    expect(await (await POST(request())).text()).toContain("user-one");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect((await POST(request())).status).toBe(401);
+    expect(routeHandler).toHaveBeenCalledTimes(1);
+  });
+
   test("accepts bearer auth, validates the key, and delegates to the MCP handler", async () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ id: "u_1", username: "paulius" }), { status: 200 }),
