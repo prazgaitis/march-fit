@@ -108,7 +108,7 @@ test("leaderboard returns only public participant fields", async () => {
   ]);
 });
 
-test("mobile posts render editor notes without leaking mention IDs", async () => {
+test("mobile posts render editor notes with separate profile targets", async () => {
   const rich = JSON.stringify({
     type: "doc",
     content: [
@@ -129,7 +129,11 @@ test("mobile posts render editor notes without leaking mention IDs", async () =>
   const response = await GET(new Request("https://march.fit/api/ios?filter=all"));
   expect(await response.json()).toMatchObject({
     posts: [
-      { notes: "Barrys with @runner!\nGreat class" },
+      { notes: "Barrys with @runner!\nGreat class", noteParts: [
+        { text: "Barrys with " },
+        { text: "@runner", userId: "private-id" },
+        { text: "!" }, { text: "\n" }, { text: "Great class" },
+      ] },
       { notes: "Night Walk" },
       { notes: '{"laps":3}' },
     ],

@@ -28,6 +28,8 @@ struct Feed: Decodable {
     struct Post: Decodable, Identifiable {
         let id, author, sport, day: String
         let points: Double
+        struct NotePart: Decodable { let text: String; let userId: String? }
+        let noteParts: [NotePart]?
         let notes: String?
         let photo, avatar: URL?
         let username, metric, userId: String?

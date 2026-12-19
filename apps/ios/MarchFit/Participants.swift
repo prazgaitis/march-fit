@@ -83,6 +83,7 @@ struct Leaderboard: View {
 struct MemberProfile: View {
     let feed: Feed
     let userID: String
+    @State private var mentionID: String?
     @State private var profile: Feed?
     @State private var posts: [Feed.Post] = []
     @State private var cursor: String?
@@ -124,7 +125,7 @@ struct MemberProfile: View {
                     heading("Activity history")
                     Divider()
                     if posts.isEmpty { Text("No activities yet").foregroundStyle(.secondary).padding() }
-                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, linksToProfile: false) }
+                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, linksToProfile: false) { mentionID = $0 } }
                     if cursor != nil && !failure && !loading {
                         Button("Older activities") { Task { await load(more: true) } }.padding()
                     }
@@ -132,6 +133,8 @@ struct MemberProfile: View {
                 if loading { ProgressView().padding() }
                 if failure { Button("Couldn’t load profile. Retry") { Task { await load() } }.padding() }
             }
+        }.navigationDestination(item: $mentionID) { id in
+            MemberProfile(feed: feed, userID: id)
         }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
             .task { await load() }.refreshable { await load() }
     }
