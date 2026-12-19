@@ -1,3 +1,4 @@
+import { activityNoteText } from "@/lib/rich-text-utils";
 import { homeData } from "./convex";
 import { homeStories } from "@/lib/story-utils";
 import { getCurrentUser } from "@/lib/auth";
@@ -156,7 +157,7 @@ async function loadAccount(
           sport: activityType?.name ?? "Workout",
           points: activity.pointsEarned,
           day: formatDateOnlyFromUtcMs(activity.loggedDate),
-          notes: activity.notes,
+          notes: activityNoteText(activity.notes),
           photo:
             (mediaId && getOptimizedMediaUrl(mediaId)) ||
             mediaUrls[0] ||

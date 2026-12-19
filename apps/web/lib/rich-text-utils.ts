@@ -111,3 +111,23 @@ export function isEditorContentEmpty(value: Maybe<string>): boolean {
   const text = getPlainTextFromValue(value);
   return text.trim().length === 0;
 }
+
+// Native clients display plain strings. Preserve inline spacing and block boundaries.
+export function activityNoteText(value: Maybe<string>) {
+  const doc = parseEditorContent(value);
+  if (doc?.type !== 'doc' || !Array.isArray(doc.content)) return value;
+
+  function render(node: JSONContent): string {
+    if (node?.type === 'text') return typeof node.text === 'string' ? node.text : '';
+    if (node?.type === 'hardBreak') return '\n';
+    if (node?.type === 'mention') {
+      const name = node.attrs?.label || node.attrs?.username;
+      return typeof name === 'string' ? '@' + name.replace(/^@/, '') : '';
+    }
+    if (!Array.isArray(node?.content)) return '';
+    const inline = ['paragraph', 'heading', 'codeBlock'].includes(node.type ?? '');
+    return node.content.map(render).join(inline ? '' : '\n');
+  }
+
+  return render(doc).trim();
+}
