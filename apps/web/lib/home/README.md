@@ -14,3 +14,16 @@ Activity notes always retain the plain `notes` fallback. When a document contain
 member mentions, `noteParts` supplies ordered text segments. Concatenate their
 `text` fields without separators to reconstruct `notes`. Only segments with a
 `userId` link to a challenge profile. Never infer identities from typed @handles.
+
+## Social actions
+
+The iOS app posts JSON to `/api/v1/social` using the same session as Home.
+Each message supplies an action, the challenge ID and the device's local
+calendar day. The server resolves the actor and validates challenge membership.
+Deploy the backend and web route before distributing the app.
+
+Replies use the existing flat comment thread and a leading member mention.
+Story creation logs a scored activity with a photo. Images upload directly to
+Cloudflare with a one-time URL. Test writes with a dedicated challenge and two
+test accounts. Check notification delivery, follow changes, a poke, a reply,
+author deletion, and single scoring after posting a photo workout.

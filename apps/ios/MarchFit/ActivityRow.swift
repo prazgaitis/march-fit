@@ -3,6 +3,15 @@ import SwiftUI
 struct ActivityRow: View {
     let post: Feed.Post
     let challengeID: String
+    let account: String
+    @EnvironmentObject var social: Social
+    @State private var showingDetail = false
+
+    private func openOrLike(_ double: Bool) {
+        if !double { showingDetail = true; return }
+        let current = social.reactions[post.id] ?? Social.Reaction(liked: post.likedByUser == true, count: post.likes ?? 0)
+        if !current.liked { social.like(post.id, challenge: challengeID, current: current) }
+    }
 
     private var detail: URL {
         API.site.appending(path: "challenges/\(challengeID)/activities/\(post.id)")
@@ -67,12 +76,17 @@ struct ActivityRow: View {
                     author
                 }
                 Spacer(minLength: 0)
+                if linksToProfile, let target = post.userId, target != account {
+                    FollowButton(target: target, challenge: challengeID).labelStyle(.iconOnly)
+                }
 
             }
             if let photo = post.photo {
                 AsyncImage(url: photo) { phase in
                     if let image = phase.image { image.resizable().scaledToFit() }
                 }.padding(.horizontal, -16)
+                    .onTapGesture(count: 2) { openOrLike(true) }
+                    .onTapGesture { openOrLike(false) }
             }
             if let notes = post.notes, !notes.isEmpty {
                 noteText(notes).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
@@ -85,19 +99,24 @@ struct ActivityRow: View {
                 Text("\(post.points.formatted(.number.precision(.fractionLength(2)))) pts")
                     .foregroundStyle(post.points < 0 ? Color.red : post.bonus == true ? .marchBonus : .marchLink)
             }.font(.system(.subheadline, design: .monospaced, weight: .medium))
-            HStack(spacing: 22) {
-                Label("\(post.likes ?? 0)", systemImage: post.likedByUser == true ? "heart.fill" : "heart")
-                    .foregroundStyle(post.likedByUser == true ? Color.red : .marchMuted)
-                    .accessibilityLabel("\(post.likes ?? 0) likes")
-                // TODO: Open the native comment thread when activity details are available.
-                Label("\(post.comments ?? 0)", systemImage: "bubble.right")
-                    .accessibilityLabel("\(post.comments ?? 0) comments")
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { openOrLike(true) }
+                .onTapGesture { openOrLike(false) }
+            HStack(spacing: 18) {
+                Reactions(id: post.id, challenge: challengeID, likes: post.likes ?? 0, comments: post.comments ?? 0, liked: post.likedByUser == true)
                 Spacer()
                 ShareLink(item: detail) { Image(systemName: "square.and.arrow.up").frame(width: 32, height: 40) }
                     .foregroundStyle(Color.marchMuted)
-                // TODO: Add the activity menu when native detail and reporting screens exist.
+                Button("Activity details", systemImage: "ellipsis") { showingDetail = true }.labelStyle(.iconOnly)
+                    .frame(width: 32, height: 44)
             }.foregroundStyle(Color.marchMuted).font(.subheadline).labelStyle(.titleAndIcon)
         }.font(.subheadline).padding(.horizontal, 16).padding(.vertical, 15)
+            .sheet(isPresented: $showingDetail) {
+                NavigationStack {
+                    WorkoutDetail(api: SocialAPI(challenge: challengeID), id: post.id)
+                        .toolbar { Button("Done") { showingDetail = false } }
+                }
+            }
         Divider()
     }
 }
@@ -106,6 +125,7 @@ struct StoryStrip: View {
     let feed: Feed
     let challenge: Feed.Challenge
     let revision: Int
+    let compose: () -> Void
     @State private var stories: [Feed.Story] = []
     @State private var selected: Feed.Story?
     @State private var failed = false
@@ -124,12 +144,19 @@ struct StoryStrip: View {
                 if let own = stories.first(where: { $0.id == feed.account }) {
                     Button { selected = own } label: { portrait(own.user.username, own.user.avatarUrl, mine: true) }
                 } else if let person = feed.identity {
-                    // TODO: Offer Add Story for active challenges once the native workout composer supports media.
-                    NavigationLink(value: feed.account) {
-                        VStack(spacing: 6) {
-                            MemberAvatar(name: person.name, url: person.avatar, size: 64)
-                            Text("My results").font(.caption)
+                    if feed.archive == nil {
+                        Button(action: compose) {
+                            VStack(spacing: 7) {
+                                MemberAvatar(name: person.name, url: person.avatar, size: 66)
+                                    .overlay(alignment: .bottomTrailing) {
+                                        Image(systemName: "plus.circle.fill").symbolRenderingMode(.palette)
+                                            .foregroundStyle(.white, Color.marchLink).font(.title3)
+                                    }
+                                Text("Your story").font(.caption)
+                            }
                         }
+                    } else {
+                        NavigationLink(value: feed.account) { portrait(person.name, person.avatar, mine: true) }
                     }
                 }
                 ForEach(stories.filter { $0.id != feed.account }) { story in
@@ -142,7 +169,7 @@ struct StoryStrip: View {
         }
         .task(id: revision) { await load() }
         .fullScreenCover(item: $selected) { story in
-            StoryReader(story: story)
+            StoryReader(story: story, challenge: challenge.id)
         }
     }
 
@@ -158,6 +185,7 @@ struct StoryStrip: View {
 
 private struct StoryReader: View {
     let story: Feed.Story
+    let challenge: String
     @Environment(\.dismiss) private var dismiss
     @State private var index = 0
     var body: some View {
@@ -183,6 +211,7 @@ private struct StoryReader: View {
                             else { ProgressView() }
                         }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
+                        Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)
                     }.tag(i)
                 }
             }.tabViewStyle(.page(indexDisplayMode: .never))

@@ -81,6 +81,7 @@ struct Leaderboard: View {
 }
 
 struct MemberProfile: View {
+    @EnvironmentObject var social: Social
     let feed: Feed
     let userID: String
     @State private var mentionID: String?
@@ -104,6 +105,15 @@ struct MemberProfile: View {
                         Divider()
                         stat("Day streak", String(person.streak))
                     }.padding(.vertical, 22)
+                    if person.id != feed.account, let challenge = feed.challenge {
+                        HStack {
+                            FollowButton(target: person.id, challenge: challenge.id)
+                            let sent = social.poked.contains(person.id)
+                            Button(sent ? "Poked" : "Poke", systemImage: "hand.point.right") {
+                                social.interact("poke", target: person.id, challenge: challenge.id)
+                            }.disabled(sent || social.pending.contains(person.id))
+                        }.buttonStyle(.bordered)
+                    }
                 }
                 if let profile, let challenge = feed.challenge {
                     heading("Achievements")
@@ -125,7 +135,7 @@ struct MemberProfile: View {
                     heading("Activity history")
                     Divider()
                     if posts.isEmpty { Text("No activities yet").foregroundStyle(.secondary).padding() }
-                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, linksToProfile: false) { mentionID = $0 } }
+                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, account: feed.account, linksToProfile: false) { mentionID = $0 } }
                     if cursor != nil && !failure && !loading {
                         Button("Older activities") { Task { await load(more: true) } }.padding()
                     }

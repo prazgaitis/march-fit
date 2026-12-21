@@ -1,0 +1,325 @@
+import SwiftUI
+
+struct Person: Decodable, Identifiable {
+    let id, username: String
+    let name: String?
+    let avatarUrl: URL?
+    var title: String { name ?? username }
+}
+
+struct SocialAPI {
+    let challenge: String
+    func call<T: Decodable>(_ action: String, _ args: [String: Any] = [:]) async throws -> T {
+        var body = args
+        body["action"] = action
+        body["today"] = API.day()
+        body["challengeId"] = challenge
+        let data = try await API.request("api/v1/social", body: body)
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+    struct Success: Decodable {}
+    func send(_ action: String, _ args: [String: Any] = [:]) async throws {
+        let _: Success = try await call(action, args)
+    }
+}
+
+@MainActor final class Social: ObservableObject {
+    @Published var follows: Set<String> = []
+    @Published var followRevision = 0
+    @Published var pending = Set<String>()
+    @Published var poked = Set<String>()
+    @Published var reactions = [String: Reaction]()
+    @Published var counts = [String: Int]()
+    @Published var error: String?
+    struct Reaction: Decodable { var liked: Bool; var count: Int }
+    struct Following: Decodable { let ids: [String] }
+
+    func load(_ challenge: String) async {
+        do {
+            let result: Following = try await SocialAPI(challenge: challenge).call("following")
+            follows = Set(result.ids)
+        } catch { self.error = "Couldn’t load follows. Pull down to refresh." }
+    }
+
+    func like(_ id: String, challenge: String, current: Reaction) {
+        guard pending.insert(id).inserted else { return }
+        reactions[id] = Reaction(liked: !current.liked, count: max(0, current.count + (current.liked ? -1 : 1)))
+        Task {
+            defer { pending.remove(id) }
+            do {
+                struct Result: Decodable { let liked: Bool }
+                let result: Result = try await SocialAPI(challenge: challenge).call("like", ["activityId": id])
+                reactions[id]?.liked = result.liked
+            } catch {
+                reactions[id] = current
+                self.error = "Couldn’t save like. Refresh and try again."
+            }
+        }
+    }
+
+    func interact(_ action: String, target: String, challenge: String) {
+        guard pending.insert(target).inserted else { return }
+        Task {
+            defer { pending.remove(target) }
+            do {
+                let api = SocialAPI(challenge: challenge)
+                if action == "poke" {
+                    try await api.send(action, ["userId": target])
+                    poked.insert(target)
+                } else {
+                    struct Result: Decodable { let isFollowing: Bool }
+                    let result: Result = try await api.call(action, ["userId": target])
+                    if result.isFollowing { follows.insert(target) } else { follows.remove(target) }
+                    followRevision += 1
+                }
+            } catch { self.error = "Couldn’t save that action. Please try again." }
+        }
+    }
+}
+
+struct FollowButton: View {
+    @EnvironmentObject var social: Social
+    let target, challenge: String
+    var body: some View {
+        let following = social.follows.contains(target)
+        Button {
+            social.interact("follow", target: target, challenge: challenge)
+        } label: {
+            Label(following ? "Following" : "Follow", systemImage: following ? "person.badge.minus" : "person.badge.plus")
+        }.disabled(social.pending.contains(target))
+    }
+}
+
+struct Reactions: View {
+    @EnvironmentObject var social: Social
+    let id, challenge: String
+    let likes, comments: Int
+    let liked: Bool
+    @State private var likers = false
+    @State private var thread = false
+    var body: some View {
+        let reaction = social.reactions[id] ?? .init(liked: liked, count: likes)
+        let count = social.counts[id] ?? comments
+        HStack(spacing: 0) {
+            Button {
+                social.like(id, challenge: challenge, current: reaction)
+            } label: {
+                Image(systemName: reaction.liked ? "heart.fill" : "heart")
+                    .foregroundStyle(reaction.liked ? Color.red : .marchMuted)
+                    .symbolEffect(.bounce, value: reaction.liked)
+                    .frame(width: 36, height: 44)
+            }.accessibilityLabel(reaction.liked ? "Unlike" : "Like")
+                .sensoryFeedback(.impact(weight: .light), trigger: reaction.liked)
+            Button { likers = true } label: {
+                Text("\(reaction.count)").frame(minWidth: 32, minHeight: 44)
+            }.accessibilityLabel("View \(reaction.count) likes")
+            Button { thread = true } label: {
+                Label("\(count)", systemImage: "bubble.right").frame(minWidth: 68, minHeight: 44)
+            }.accessibilityLabel("View \(count) comments")
+        }.buttonStyle(.plain)
+        .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id) }
+        .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count) }
+    }
+}
+
+struct PeopleSheet: View {
+    struct Page: Decodable { let people: [Person] }
+    @Environment(\.dismiss) var dismiss
+    let api: SocialAPI
+    var activity: String?
+    var pick: ((Person) -> Void)?
+    @State private var people: [Person]?
+    @State private var search = ""
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let people {
+                    if people.isEmpty { Text("No likes yet").foregroundStyle(.secondary) }
+                    ForEach(people.filter { search.isEmpty || ($0.title + $0.username).localizedCaseInsensitiveContains(search) }) { person in
+                        let row = HStack {
+                                MemberAvatar(name: person.title, url: person.avatarUrl)
+                                VStack(alignment: .leading) {
+                                    Text(person.title).bold()
+                                    Text("@\(person.username)").foregroundStyle(.secondary)
+                                }
+                            }
+                        if let pick {
+                            Button { pick(person); dismiss() } label: { row }.buttonStyle(.plain)
+                        } else { row }
+                    }
+                } else if failed { Button("Retry") { Task { await load() } } }
+                else { ProgressView() }
+            }.navigationTitle(activity == nil ? "Members" : "Likes")
+                .searchable(text: $search)
+                .toolbar { Button("Done") { dismiss() } }
+        }.task { await load() }
+    }
+
+    func load() async {
+        do {
+            let page: Page = try await api.call(activity == nil ? "members" : "likers", activity.map { ["activityId": $0] } ?? [:])
+            people = page.people
+        } catch { failed = true }
+    }
+}
+
+struct Comments: View {
+    struct Item: Decodable, Identifiable {
+        let id, notes: String
+        let author: Person
+        let likes: Int
+        let mine, liked: Bool
+    }
+    struct Page: Decodable { let items: [Item]; let cursor: String? }
+    @EnvironmentObject var social: Social
+    @Environment(\.dismiss) var dismiss
+    let api: SocialAPI
+    let activity: String
+    let count: Int
+    @State private var items = [Item]()
+    @State private var cursor: String?
+    @State private var mention: Person?
+    @State private var choosing = false
+    @State private var draft = ""
+    @State private var busy = false
+    @State private var failed = false
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if failed { Button("Couldn’t update comments. Retry loading") { run() } }
+                if items.isEmpty && !busy && !failed {
+                    ContentUnavailableView("No comments yet", systemImage: "bubble.left.and.bubble.right", description: Text("Be the first to cheer them on."))
+                }
+                ForEach(items) { item in
+                    HStack(alignment: .top, spacing: 12) {
+                        MemberAvatar(name: item.author.title, url: item.author.avatarUrl, size: 34)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.author.title).font(.subheadline.bold())
+                            Text(item.notes)
+                            Button("Reply") { mention = item.author; typing = true }.font(.caption.bold())
+                        }
+                        Spacer()
+                        Button { run("likeComment", comment: item.id) } label: {
+                            VStack { Image(systemName: item.liked ? "heart.fill" : "heart"); Text("\(item.likes)") }
+                                .foregroundStyle(item.liked ? Color.red : .secondary).font(.caption)
+                        }.accessibilityLabel(item.liked ? "Unlike comment" : "Like comment")
+                    }.padding(.vertical, 5).buttonStyle(.borderless)
+                        .swipeActions { if item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
+                }
+                if busy { ProgressView() }
+                else if cursor != nil { Button("Older comments") { run(more: true) } }
+            }.listStyle(.plain).navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+                .safeAreaInset(edge: .bottom) {
+                    VStack(alignment: .leading) {
+                        if let mention { Button("@\(mention.username)  ×") { self.mention = nil } }
+                        HStack {
+                            Button("Mention", systemImage: "at") { choosing = true }.labelStyle(.iconOnly)
+                            TextField("Add a comment…", text: $draft, axis: .vertical).focused($typing).lineLimit(1...5)
+                            Button("Send", systemImage: "arrow.up.circle.fill") { run("comment") }
+                                .labelStyle(.iconOnly).font(.title2).disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.count > 2000)
+                        }
+                    }.padding().background(.bar).disabled(busy)
+                }
+        }.onAppear { if items.isEmpty { run() } }
+            .sheet(isPresented: $choosing) { PeopleSheet(api: api, pick: { mention = $0; typing = true }) }
+    }
+
+    func run(_ action: String = "comments", comment: String? = nil, more: Bool = false) {
+        guard !busy else { return }
+        busy = true
+        failed = false
+        Task {
+            defer { busy = false }
+            do {
+                var args: [String: Any] = ["activityId": activity]
+                if more { args["cursor"] = cursor }
+                if action != "comments" {
+                    args["commentId"] = comment
+                    args["text"] = draft
+                    args["mention"] = mention?.id
+                    try await api.send(action, args)
+                    if action == "comment" { draft = ""; mention = nil; typing = false }
+                    let delta = action == "comment" ? 1 : action == "deleteComment" ? -1 : 0
+                    social.counts[activity] = max(0, (social.counts[activity] ?? count) + delta)
+                }
+                let page: Page = try await api.call("comments", args)
+                items = (more ? items : []) + page.items
+                cursor = page.cursor
+            } catch { failed = true }
+        }
+    }
+}
+
+struct Inbox: View {
+    struct Notice: Decodable, Identifiable {
+        let id, type: String
+        let actor: Person
+        let createdAt: Double
+        let unread: Bool
+        let activityId, challengeId: String?
+        var message: String {
+            switch type {
+            case "like": "liked your workout"
+            case "comment": "commented on your workout"
+            case "comment_like": "liked your comment"
+            case "comment_mention", "mention": "mentioned you"
+            case "poke": "poked you"
+            case "new_follower": "followed you"
+            case "achievement": "earned an achievement"
+            default: type.replacingOccurrences(of: "_", with: " ")
+            }
+        }
+    }
+    struct Page: Decodable { let items: [Notice] }
+    let feed: Feed
+    let api: SocialAPI
+    @State private var page: Page?
+    @State private var failed = false
+
+    var body: some View {
+        List {
+            if failed { Button("Couldn’t update notifications. Retry") { Task { await load() } } }
+            if let page {
+                if page.items.isEmpty { ContentUnavailableView("No notifications yet", systemImage: "bell") }
+                ForEach(page.items) { item in
+                    NavigationLink {
+                        let challenge = item.challengeId ?? api.challenge
+                        if let activity = item.activityId {
+                            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
+                        } else {
+                            MemberProfile(feed: context(challenge), userID: item.actor.id)
+                        }
+                    } label: {
+                        HStack {
+                            MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
+                            VStack(alignment: .leading) {
+                                Text(item.actor.title).bold() + Text(" " + item.message)
+                                Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(.secondary)
+                            }
+                            if item.unread { Circle().fill(Color.marchLink).frame(width: 7, height: 7) }
+                        }.padding(.vertical, 5)
+                    }
+                }
+            } else if !failed { ProgressView() }
+        }.navigationTitle("Notifications").listStyle(.plain)
+            .toolbar { Button("Mark all read") { Task { await load(read: true) } } }
+            .task { await load() }.refreshable { await load() }
+    }
+    func context(_ id: String) -> Feed {
+        var value = feed
+        if let past = feed.history?.first(where: { $0.id == id }) { value.challenge = past }
+        return value
+    }
+    func load(read: Bool = false) async {
+        failed = false
+        do {
+            if read { try await api.send("read") }
+            page = try await api.call("notifications")
+        } catch { failed = true }
+    }
+}

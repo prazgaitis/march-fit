@@ -12,6 +12,8 @@
 		35BCF743A0213736E7708449 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4343B93E12A67986342C876 /* SignIn.swift */; };
 		5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */; };
 		77FC3CFD99F9D95DCE3C1C3B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */; };
+		7FF232FA57201DB2113284AF /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EEC7090E5155FD6EBBA1866 /* Workout.swift */; };
+		8EE312AE714F09B2D08DCC2F /* Social.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC766F606E748528EC11E8AD /* Social.swift */; };
 		9B4C169E0A2EC7753A98A635 /* AlfaSlabOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2C39E7DE42D5BF67507CC463 /* AlfaSlabOne-Regular.ttf */; };
 		A35C7E6630EDBCF1EADA5E8E /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6937B855151A4B1CA46E43 /* GoogleSignIn */; };
 		A6DA1119BA182D1159E123F9 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D25E70F621FACC5F58649F5B /* OFL.txt */; };
@@ -27,6 +29,7 @@
 		1F8AEBB1AE2298DAB748A2EE /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
 		2C39E7DE42D5BF67507CC463 /* AlfaSlabOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AlfaSlabOne-Regular.ttf"; sourceTree = "<group>"; };
 		30000F74EFB5B77FF8A9B762 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
+		3EEC7090E5155FD6EBBA1866 /* Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workout.swift; sourceTree = "<group>"; };
 		43A5AFBEA0A46CA3C16C814E /* MarchFit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MarchFit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6933CE76AD14A3E4FE0475A9 /* FlipBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlipBoard.swift; sourceTree = "<group>"; };
 		6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarchFitApp.swift; sourceTree = "<group>"; };
@@ -37,6 +40,7 @@
 		C4343B93E12A67986342C876 /* SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
 		D25E70F621FACC5F58649F5B /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DC766F606E748528EC11E8AD /* Social.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Social.swift; sourceTree = "<group>"; };
 		E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyButton.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -67,6 +71,8 @@
 				E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */,
 				D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */,
 				C4343B93E12A67986342C876 /* SignIn.swift */,
+				DC766F606E748528EC11E8AD /* Social.swift */,
+				3EEC7090E5155FD6EBBA1866 /* Workout.swift */,
 				B6311D2E34C0B3B304545B7E /* Fonts */,
 			);
 			path = MarchFit;
@@ -184,6 +190,8 @@
 				AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */,
 				5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */,
 				35BCF743A0213736E7708449 /* SignIn.swift in Sources */,
+				8EE312AE714F09B2D08DCC2F /* Social.swift in Sources */,
+				7FF232FA57201DB2113284AF /* Workout.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
