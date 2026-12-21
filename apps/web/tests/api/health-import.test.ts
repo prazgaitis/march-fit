@@ -8,7 +8,7 @@ import {
   createTestUser,
 } from "../helpers/convex";
 
-it("imports once on the workout's local day and stops when Strava connects", async () => {
+it("imports once on the workout's local day and requires opt-in for simultaneous Strava sync", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2027-03-12T02:00:00Z"));
@@ -91,6 +91,7 @@ it("imports once on the workout's local day and stops when Strava connects", asy
         },
       });
     expect(await strava(10001, "08:30")).toBeNull();
+    expect(await strava(10003, "08:32")).toBeNull();
     expect(await strava(10002, "12:30")).toBeTruthy();
     const otherWorkout = {
       ...args,
@@ -140,6 +141,10 @@ it("imports once on the workout's local day and stops when Strava connects", asy
       }),
     );
     await expect(client.mutation(run, args)).rejects.toThrow();
+    const dual = { ...otherWorkout, uuid: "12345678-aaaa-bbbb-cccc-111111111111", dualImport: true, localTime: "12:29" };
+    expect(await client.mutation(run, dual)).toBe("duplicate");
+    expect(await client.mutation(run, { ...dual, seconds: 3600 })).toBe("imported");
+    expect(await client.mutation(run, { ...dual, seconds: 3600 })).toBe("duplicate");
   } finally {
     vi.useRealTimers();
   }

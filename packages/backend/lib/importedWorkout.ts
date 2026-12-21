@@ -13,11 +13,12 @@ export async function otherProviderMatch(
     source: "strava" | "apple_health";
     loggedDate: string;
     localTime?: string;
+    metrics: Record<string, unknown>;
   },
 ) {
   if (!workout.localTime) return null;
   const opposite = workout.source === "strava" ? "apple_health" : "strava";
-  return ctx.db
+  const candidates = await ctx.db
     .query("activities")
     .withIndex("by_user_challenge_date", (q) =>
       q
@@ -29,11 +30,31 @@ export async function otherProviderMatch(
       q.and(
         q.eq(q.field("source"), opposite),
         q.eq(q.field("activityTypeId"), workout.activityTypeId),
-        q.eq(q.field("localTime"), workout.localTime),
         q.eq(q.field("deletedAt"), undefined),
       ),
     )
-    .first();
+    .collect();
+
+  const minute = (time: string) => {
+    const [hour, min] = time.split(":").map(Number);
+    return hour * 60 + min;
+  };
+  const start = minute(workout.localTime);
+  return candidates.find((candidate) => {
+    if (!candidate.localTime) return false;
+    const delta = Math.abs(minute(candidate.localTime) - start);
+    if (delta === 0) return true;
+    // Allow clock skew only for longer sessions with corroborating metrics.
+    if (!(delta <= 2)) return false;
+    const a = candidate.metrics?.minutes;
+    const b = workout.metrics.minutes;
+    if (typeof a !== "number" || typeof b !== "number" ||
+        Math.min(a, b) < 10 || Math.abs(a - b) > 1) return false;
+    const km = candidate.metrics?.distance_km;
+    const otherKm = workout.metrics.distance_km;
+    return typeof km !== "number" || typeof otherKm !== "number" ||
+      Math.abs(km - otherKm) <= 0.05 * Math.max(km, otherKm);
+  }) ?? null;
 }
 
 export interface MetricMappingConfig {

@@ -728,12 +728,12 @@ export const importHealthWorkout = mutation({
   args: {
     account: v.id("users"), challengeId: v.id("challenges"), today: v.string(),
     localTime: v.string(), uuid: v.string(), day: v.string(), sport: v.string(), seconds: v.number(),
-    meters: v.optional(v.number()),
+    meters: v.optional(v.number()), dualImport: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const { account, challenge: current, recentChallenge, strava } = await mobileContext(ctx, args.today);
     const challenge = current?.id === args.challengeId ? current : recentChallenge;
-    if (account !== args.account || strava || !challenge || challenge.id !== args.challengeId ||
+    if (account !== args.account || (strava && !args.dualImport) || !challenge || challenge.id !== args.challengeId ||
         !validDay(args.day) || args.day < challenge.start || args.day > args.today || args.day > challenge.end ||
         !/^([01]\d|2[0-3]):[0-5]\d$/.test(args.localTime) ||
         !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(args.uuid) ||
@@ -749,13 +749,13 @@ export const importHealthWorkout = mutation({
     const match = await detectWorkoutType(ctx, challenge.id,
       { type: args.sport, sport_type: args.sport }, "apple_health");
     if (!match) return "unsupported";
-    if (await otherProviderMatch(ctx, {
-      userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,
-      source: "apple_health", loggedDate: args.day, localTime: args.localTime,
-    })) return "duplicate";
     const metrics = workoutMetrics({
       elapsed_time: args.seconds, moving_time: args.seconds, distance: args.meters,
     }, match.metricMapping);
+    if (await otherProviderMatch(ctx, {
+      userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,
+      source: "apple_health", metrics, loggedDate: args.day, localTime: args.localTime,
+    })) return "duplicate";
     await logActivityWithLifecycle(ctx, {
       userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,
       loggedDate: args.day, localTime: args.localTime, source: "apple_health", externalId, metrics,

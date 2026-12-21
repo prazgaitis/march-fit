@@ -97,19 +97,51 @@ struct Home: View {
                     guard let feed else { return }
                     Task {
                         busy = true
-                        await health.enable(for: feed.account)
+                        await health.enable(for: feed.account, alongsideStrava: feed.strava)
                         busy = false
                         await refresh()
                     }
                 }
             } message: {
-                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
         .tint(.marchLink)
         .task { await refresh(); starting = false }
         .onChange(of: phase) { _, next in
             if next == .active && !signedOut { Task { await refresh() } }
         }
+    }
+
+    private func challengeRow(_ challenge: Feed.Challenge, active: Bool) -> some View {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        let start = formatter.date(from: challenge.start)
+        let end = formatter.date(from: challenge.end)
+        let today = formatter.date(from: API.day())
+        return HStack(spacing: 14) {
+            if active, let start, let end, let today, start <= today, today <= end {
+                let day = Int(today.timeIntervalSince(start) / 86400) + 1
+                let total = Int(end.timeIntervalSince(start) / 86400) + 1
+                ZStack {
+                    Circle().stroke(Color.secondary.opacity(0.18), lineWidth: 3)
+                    Circle().trim(from: 0, to: CGFloat(day) / CGFloat(total))
+                        .stroke(Color.marchLink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }.frame(width: 24, height: 24).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(challenge.name).font(.headline)
+                    Text(day == total ? "Final day" : "Day \(day) of \(total)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Image(systemName: "checkmark.circle").font(.title2)
+                    .foregroundStyle(.secondary).frame(width: 24).accessibilityLabel("Completed")
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(challenge.name).font(.headline)
+                    Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }.padding(.vertical, 8)
     }
 
     private func timeline(_ feed: Feed) -> some View {
@@ -179,15 +211,25 @@ struct Home: View {
             Section("Workout imports") {
                 LabeledContent("Strava", value: feed.strava ? "Connected" : "Not connected")
                 // TODO: Route to native Strava connection management when available.
-                if health.account == feed.account {
-                    LabeledContent("Apple Health", value: feed.strava ? "Paused" : "Enabled")
-                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
-                } else if !feed.strava {
+                let enabled = health.account == feed.account
+                let paused = enabled && feed.strava && !health.dualImport
+                if enabled {
+                    LabeledContent("Apple Health", value: paused ? "Paused" : "Enabled")
+                }
+                if !enabled || paused {
                     Button("Connect Apple Health", systemImage: "heart.fill") { confirm = true }.disabled(busy)
                 }
                 if feed.strava {
-                    Text("Apple Health imports pause while Strava is connected to prevent duplicates.").font(.footnote)
-                } else if !health.message.isEmpty {
+                    Text("Use both to include workouts missing from Strava. When recordings match, the first one imported counts. Different start times or categories may still create duplicates.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if enabled {
+                    if !paused {
+                        Button("Sync now") { Task { await refresh() } }.disabled(busy)
+                    }
+                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
+                }
+                if !health.message.isEmpty {
                     Text(health.message).font(.footnote)
                 }
             }
@@ -216,6 +258,17 @@ struct Home: View {
                     Text("\(feed.history?.count ?? 0) completed challenges").font(.subheadline)
                 }.frame(maxWidth: .infinity).padding(.vertical).listRowBackground(Color.clear)
             }
+            if !personal, let current = feed.challenge, feed.archive == nil {
+                Section("Active challenge") {
+                    Button { tab = 0 } label: {
+                        HStack {
+                            challengeRow(current, active: true)
+                            Spacer()
+                            Image(systemName: "arrow.right").font(.caption.bold()).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityHint("Open challenge feed")
+                }
+            }
             Section(personal ? "My results and activities" : "Past challenges") {
                 if feed.history == nil {
                     Text("History is unavailable. Pull down to refresh.").foregroundStyle(.secondary)
@@ -226,13 +279,7 @@ struct Home: View {
                     NavigationLink {
                         archived(feed, challenge, personal: personal)
                     } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: personal ? "medal" : "trophy").foregroundStyle(Color.marchLink)
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(challenge.name).font(.headline)
-                                Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }.padding(.vertical, 8)
+                        challengeRow(challenge, active: false)
                     }
                 }
             }

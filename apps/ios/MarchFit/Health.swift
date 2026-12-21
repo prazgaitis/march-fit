@@ -9,13 +9,14 @@ final class Health: ObservableObject {
     private var pending: Feed?
     private var observer: HKObserverQuery?
     @Published private(set) var account = UserDefaults.standard.string(forKey: "syncAccount")
+    @Published private(set) var dualImport = UserDefaults.standard.bool(forKey: "dualImport")
     @Published var message = ""
 
     init() {
         if account != nil && HKHealthStore.isHealthDataAvailable() { observe() }
     }
 
-    func enable(for user: String) async {
+    func enable(for user: String, alongsideStrava: Bool) async {
         guard HKHealthStore.isHealthDataAvailable() else {
             message = "Apple Health is unavailable on this device."
             return
@@ -23,6 +24,8 @@ final class Health: ObservableObject {
         do {
             try await store.requestAuthorization(toShare: [], read: [type])
             UserDefaults.standard.set(API.day(), forKey: "healthEnabledDay")
+            dualImport = alongsideStrava
+            UserDefaults.standard.set(dualImport, forKey: "dualImport")
             account = user
             UserDefaults.standard.set(user, forKey: "syncAccount")
             observe()
@@ -33,6 +36,8 @@ final class Health: ObservableObject {
     }
 
     func disable() {
+        dualImport = false
+        UserDefaults.standard.removeObject(forKey: "dualImport")
         account = nil
         message = ""
         UserDefaults.standard.removeObject(forKey: "syncAccount")
@@ -71,7 +76,7 @@ final class Health: ObservableObject {
 
     @discardableResult
     func sync(_ feed: Feed) async -> Bool {
-        guard feed.account == account, !feed.strava else { return false }
+        guard feed.account == account, !feed.strava || dualImport else { return false }
         if syncing {
             pending = feed
             return false
@@ -130,6 +135,7 @@ final class Health: ObservableObject {
                 var body: [String: Any] = ["localTime": String(format: "%02d:%02d", hour, minute),
                     "account": feed.account, "challengeId": challenge.id,
                     "today": API.day(), "uuid": id, "day": day, "sport": sport, "seconds": workout.duration]
+                if feed.strava && dualImport { body["dualImport"] = true }
                 body["meters"] = workout.totalDistance?.doubleValue(for: .meter())
                 do {
                     let data = try await API.request("api/ios", body: body)
