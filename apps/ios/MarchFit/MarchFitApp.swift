@@ -97,13 +97,13 @@ struct Home: View {
                     guard let feed else { return }
                     Task {
                         busy = true
-                        await health.enable(for: feed.account)
+                        await health.enable(for: feed.account, alongsideStrava: feed.strava)
                         busy = false
                         await refresh()
                     }
                 }
             } message: {
-                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile. Existing posts will remain.")
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
         .tint(.marchLink)
         .task { await refresh(); starting = false }
@@ -112,9 +112,41 @@ struct Home: View {
         }
     }
 
+    private func liveHeader(_ feed: Feed, _ challenge: Feed.Challenge) -> some View {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        return HStack(spacing: 14) {
+            if let start = formatter.date(from: challenge.start),
+               let end = formatter.date(from: challenge.end),
+               let today = formatter.date(from: API.day()), start <= today, today <= end {
+                let day = Int(today.timeIntervalSince(start) / 86400) + 1
+                let total = Int(end.timeIntervalSince(start) / 86400) + 1
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(day == total ? "Final day" : "Day \(day) of \(total)")
+                        .font(.caption.bold()).monospacedDigit()
+                    ProgressView(value: Double(day), total: Double(total))
+                }
+            }
+            NavigationLink { settings(feed) } label: {
+                Label(importStatus(feed), systemImage: "heart.fill")
+                    .font(.caption.weight(.semibold))
+            }.buttonStyle(.bordered).accessibilityHint("Manage workout imports")
+        }.padding(.horizontal).padding(.vertical, 6)
+    }
+
+    private func importStatus(_ feed: Feed) -> String {
+        if health.account == feed.account && (!feed.strava || health.dualImport) {
+            return feed.strava ? "Health + Strava" : "Apple Health"
+        }
+        return feed.strava ? "Strava" : "Connect Health"
+    }
+
     private func timeline(_ feed: Feed) -> some View {
         VStack(spacing: 0) {
             if let challenge = feed.challenge {
+                if feed.archive == nil {
+                    liveHeader(feed, challenge)
+                }
                 StoryStrip(feed: feed, challenge: challenge, revision: storyRevision).id(challenge.id)
                 HStack(spacing: 0) {
                     ForEach(FeedFilter.allCases, id: \.self) { tab in
@@ -179,15 +211,25 @@ struct Home: View {
             Section("Workout imports") {
                 LabeledContent("Strava", value: feed.strava ? "Connected" : "Not connected")
                 // TODO: Route to native Strava connection management when available.
-                if health.account == feed.account {
-                    LabeledContent("Apple Health", value: feed.strava ? "Paused" : "Enabled")
-                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
-                } else if !feed.strava {
+                let enabled = health.account == feed.account
+                let paused = enabled && feed.strava && !health.dualImport
+                if enabled {
+                    LabeledContent("Apple Health", value: paused ? "Paused" : "Enabled")
+                }
+                if !enabled || paused {
                     Button("Connect Apple Health", systemImage: "heart.fill") { confirm = true }.disabled(busy)
                 }
                 if feed.strava {
-                    Text("Apple Health imports pause while Strava is connected to prevent duplicates.").font(.footnote)
-                } else if !health.message.isEmpty {
+                    Text("Use both to include workouts missing from Strava. When recordings match, the first one imported counts. Different start times or categories may still create duplicates.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if enabled {
+                    if !paused {
+                        Button("Sync now") { Task { await refresh() } }.disabled(busy)
+                    }
+                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
+                }
+                if !health.message.isEmpty {
                     Text(health.message).font(.footnote)
                 }
             }

@@ -6,7 +6,7 @@ The app uses the existing Better Auth email and password session at https://www.
 
 ## Challenge navigation
 
-Feed, Leaderboard and Profile are available during an active challenge. Tap a name in the feed or rankings to open that participant’s profile. Your own profile includes Apple Health sync, a link to Strava settings and sign-out. Rankings use challenge points and current streaks. Profiles show earned achievements and paginated activity history.
+Feed, Leaderboard and Profile are available during an active challenge. Tap a name in the feed or rankings to open that participant’s profile. The active Home header shows day progress and opens workout settings. Profile → Settings also shows Strava status, Apple Health sync and sign-out. Native Strava connection management is pending. Rankings use challenge points and current streaks. Profiles show earned achievements and paginated activity history.
 ## Apple Health
 
 Select a development team and a unique bundle ID with HealthKit and background delivery enabled. Test on a physical iPhone. Choose Connect Apple Health and allow workout reads. The first sync includes eligible workouts since the challenge began. Sync continues for future active challenges on this device until stopped or signed out. HealthKit can delay background delivery. Opening the app or pulling to refresh retries missed workouts.
