@@ -113,21 +113,44 @@ export function isEditorContentEmpty(value: Maybe<string>): boolean {
 }
 
 // Native clients display plain strings. Preserve inline spacing and block boundaries.
-export function activityNoteText(value: Maybe<string>) {
+export function activityNoteFields(value: Maybe<string>) {
   const doc = parseEditorContent(value);
-  if (doc?.type !== 'doc' || !Array.isArray(doc.content)) return value;
+  if (doc?.type !== 'doc' || !Array.isArray(doc.content)) return { notes: value };
 
-  function render(node: JSONContent): string {
-    if (node?.type === 'text') return typeof node.text === 'string' ? node.text : '';
-    if (node?.type === 'hardBreak') return '\n';
-    if (node?.type === 'mention') {
+  const parts: { text: string; userId?: string }[] = [];
+  function render(node: JSONContent) {
+    if (node?.type === 'text' && typeof node.text === 'string') {
+      parts.push({ text: node.text });
+    } else if (node?.type === 'hardBreak') {
+      parts.push({ text: '\n' });
+    } else if (node?.type === 'mention') {
       const name = node.attrs?.label || node.attrs?.username;
-      return typeof name === 'string' ? '@' + name.replace(/^@/, '') : '';
+      const id = node.attrs?.id;
+      if (typeof name === 'string' && name) {
+        parts.push({
+          text: '@' + name.replace(/^@/, ''),
+          userId: typeof id === 'string' && id ? id : undefined,
+        });
+      }
+    } else if (Array.isArray(node?.content)) {
+      const inline = ['paragraph', 'heading', 'codeBlock'].includes(node.type ?? '');
+      node.content.forEach((child, index) => {
+        if (index && !inline) parts.push({ text: '\n' });
+        render(child);
+      });
     }
-    if (!Array.isArray(node?.content)) return '';
-    const inline = ['paragraph', 'heading', 'codeBlock'].includes(node.type ?? '');
-    return node.content.map(render).join(inline ? '' : '\n');
   }
 
-  return render(doc).trim();
+  render(doc);
+  while (parts.length && !parts[0].text.trim()) parts.shift();
+  while (parts.length && !parts[parts.length - 1].text.trim()) parts.pop();
+  if (parts.length) {
+    parts[0].text = parts[0].text.trimStart();
+    const last = parts[parts.length - 1];
+    last.text = last.text.trimEnd();
+  }
+  return {
+    notes: parts.map(part => part.text).join(''),
+    noteParts: parts.some(part => part.userId) ? parts : undefined,
+  };
 }

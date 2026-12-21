@@ -9,6 +9,28 @@ struct ActivityRow: View {
     }
 
     var linksToProfile = true
+    let openMention: (String) -> Void
+
+    private func noteText(_ notes: String) -> some View {
+        let parts = post.noteParts ?? []
+        var text = AttributedString()
+        for (index, part) in parts.enumerated() {
+            var span = AttributedString(part.text)
+            if part.userId != nil {
+                span.link = URL(string: "marchfit://mention/\(index)")
+                span.foregroundColor = Color.marchLink
+            }
+            text.append(span)
+        }
+        return Text(parts.isEmpty ? AttributedString(notes) : text)
+            .environment(\.openURL, OpenURLAction { url in
+                guard url.scheme == "marchfit", url.host == "mention",
+                      let index = Int(url.lastPathComponent), parts.indices.contains(index),
+                      let id = parts[index].userId else { return .discarded }
+                openMention(id)
+                return .handled
+            })
+    }
 
     private var timestamp: String {
         guard let ms = post.createdAt else { return post.day }
@@ -53,7 +75,7 @@ struct ActivityRow: View {
                 }.padding(.horizontal, -16)
             }
             if let notes = post.notes, !notes.isEmpty {
-                Text(notes).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                noteText(notes).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
                 if let metric = post.metric {

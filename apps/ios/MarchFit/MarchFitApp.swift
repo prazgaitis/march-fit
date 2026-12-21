@@ -22,6 +22,7 @@ struct MarchFitApp: App {
 struct Home: View {
     @EnvironmentObject private var health: Health
     @Environment(\.scenePhase) private var phase
+    @State private var mentionID: String?
     @State private var feed: Feed?
     @State private var email = ""
     @State private var password = ""
@@ -46,6 +47,7 @@ struct Home: View {
                     if feed.challenge != nil {
                         NavigationStack {
                             timeline(feed)
+                                .navigationDestination(item: $mentionID) { id in profile(id, in: feed) }
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
                                 .navigationBarTitleDisplayMode(.inline)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
@@ -150,7 +152,7 @@ struct Home: View {
                         ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
                     }
                     ForEach(page.posts ?? []) { post in
-                        ActivityRow(post: post, challengeID: challengeID)
+                        ActivityRow(post: post, challengeID: challengeID) { mentionID = $0 }
                     }
                     if let cursor = page.cursor {
                         Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
