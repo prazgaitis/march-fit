@@ -8,4 +8,4 @@
 - [x] Manual logging, Cloudflare photo and member tags
 - [x] Photo workouts as stories with likes and comments
 - [ ] Verify using two accounts and an active challenge before release
-- [ ] Add approved simulator images to PR description
+- [x] Add approved simulator images to PR description
