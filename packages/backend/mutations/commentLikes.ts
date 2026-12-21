@@ -6,9 +6,15 @@ import { insertNotification } from "../lib/notifications";
 export const toggle = mutation({
   args: {
     commentId: v.id("comments"),
+    activityId: v.optional(v.id("activities")),
   },
   handler: async (ctx, args) => {
     const user = await requireCurrentUser(ctx);
+    if (args.activityId) {
+      const target = await ctx.db.get(args.commentId);
+      if (!target || target.deletedAt || target.activityId !== args.activityId ||
+          (target.parentType ?? "activity") !== "activity") throw new Error("Comment not found");
+    }
 
     const existing = await ctx.db
       .query("commentLikes")
