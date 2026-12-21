@@ -40,7 +40,7 @@ struct Feed: Decodable {
     let account: String
     struct Story: Decodable, Identifiable {
         struct Author: Decodable { let id, username: String; let name: String?; let avatarUrl: URL? }
-        struct Slide: Decodable { let mediaUrl: URL; let activityType: String?; let pointsEarned: Double }
+        struct Slide: Decodable { let activityId: String; let likes, comments: Int; let likedByUser: Bool; let mediaUrl: URL; let activityType: String?; let pointsEarned: Double }
         let user: Author
         let slides: [Slide]
         var id: String { user.id }
@@ -177,6 +177,14 @@ final class FeedTabs {
         pages[key] = refreshed
         firstPageIDs[key] = ids
         updated[key] = now()
+    }
+
+    func reloadFollowing(context: Feed) {
+        guard context.challenge != nil else { return }
+        requests.removeValue(forKey: .following)?.cancel()
+        updated[.following] = nil
+        pages[.following] = nil
+        request(.following, context: context)
     }
 
     func select(_ key: FeedFilter, context: Feed) {

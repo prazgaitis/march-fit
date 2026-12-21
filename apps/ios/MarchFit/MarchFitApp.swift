@@ -20,6 +20,9 @@ struct MarchFitApp: App {
 }
 
 struct Home: View {
+    @StateObject private var social = Social()
+    @State private var composing = false
+    @State private var storyMode = false
     @EnvironmentObject private var health: Health
     @Environment(\.scenePhase) private var phase
     @State private var mentionID: String?
@@ -51,7 +54,20 @@ struct Home: View {
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
                                 .navigationBarTitleDisplayMode(.inline)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
-                                .toolbar { if busy { ProgressView() } }
+                                .toolbar {
+                                    if let challenge = feed.challenge {
+                                        ToolbarItem(placement: .topBarLeading) {
+                                            NavigationLink { Inbox(feed: feed, api: SocialAPI(challenge: challenge.id)) } label: {
+                                                Label("Notifications", systemImage: "bell")
+                                            }
+                                        }
+                                        if feed.archive == nil {
+                                            ToolbarItem(placement: .topBarTrailing) {
+                                                Button("Log workout", systemImage: "plus") { storyMode = false; composing = true }
+                                            }
+                                        }
+                                    }
+                                }
                         }.tabItem { Label("Home", systemImage: "house") }.tag(0)
                         NavigationStack {
                             Leaderboard(feed: feed)
@@ -77,6 +93,20 @@ struct Home: View {
                         }
                     }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
                 }.id(feed.challenge?.id)
+                    .sheet(isPresented: $composing) {
+                        if let challenge = feed.challenge, feed.archive == nil {
+                            WorkoutComposer(challenge: challenge, account: feed.account, story: storyMode) {
+                                Task { await refresh(syncHealth: false) }
+                            }
+                        }
+                    }
+                    .onChange(of: social.followRevision) { _, _ in
+                        tabs.reloadFollowing(context: feed)
+                    }
+                    .environmentObject(social)
+                    .alert("March Fit", isPresented: Binding(get: { social.error != nil }, set: { if !$0 { social.error = nil } })) {
+                        Button("OK") { social.error = nil }
+                    } message: { Text(social.error ?? "") }
             } else if signedOut {
                 SignIn(email: $email, password: $password, busy: busy,
                        apple: { token, nonce in Task { await signInWithApple(token, nonce) } },
@@ -147,7 +177,7 @@ struct Home: View {
     private func timeline(_ feed: Feed) -> some View {
         VStack(spacing: 0) {
             if let challenge = feed.challenge {
-                StoryStrip(feed: feed, challenge: challenge, revision: storyRevision).id(challenge.id)
+                StoryStrip(feed: feed, challenge: challenge, revision: storyRevision, compose: { storyMode = true; composing = true }).id(challenge.id)
                 HStack(spacing: 0) {
                     ForEach(FeedFilter.allCases, id: \.self) { tab in
                         Button {
@@ -184,7 +214,7 @@ struct Home: View {
                         ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
                     }
                     ForEach(page.posts ?? []) { post in
-                        ActivityRow(post: post, challengeID: challengeID) { mentionID = $0 }
+                        ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
                     }
                     if let cursor = page.cursor {
                         Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
@@ -314,8 +344,13 @@ struct Home: View {
             if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
             if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
+            if let challenge = page.challenge {
+                social.reactions = [:]
+                social.counts = [:]
+                await social.load(challenge.id)
+            }
+            storyRevision += 1
             if syncHealth {
-                storyRevision += 1
                 var snapshot = page
                 // Browsing an archive never turns it into an active import target.
                 if snapshot.archive != nil { snapshot.challenge = nil }
@@ -407,6 +442,7 @@ struct Home: View {
         busy = true
         tab = 0
         tabs.reset()
+        social.poked = []; social.follows = []; social.reactions = [:]; social.counts = [:]
         health.disable()
         GIDSignIn.sharedInstance.signOut()
         _ = try? await API.request("api/auth/sign-out", body: [:])
