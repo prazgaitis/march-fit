@@ -7,7 +7,14 @@
  * in rapid succession.
  */
 
+import { makeFunctionReference } from "convex/server";
 import type { Id } from "../_generated/dataModel";
+import { isPushEligibleNotification, parseApnsConfig } from "./push";
+
+const deliverNotificationRef = makeFunctionReference<
+  "action",
+  { notificationId: Id<"notifications"> }
+>("actions/push:deliverNotification");
 
 /** Rollup window – 1 hour */
 const ROLLUP_WINDOW_MS = 60 * 60 * 1000;
@@ -23,7 +30,12 @@ const ROLLUP_TYPES = new Set([
   "activity_tag",
 ]);
 
-type Ctx = { db: any };
+type Ctx = {
+  db: any;
+  scheduler?: {
+    runAfter: (delayMs: number, fn: any, args: any) => Promise<any>;
+  };
+};
 
 interface NotificationInsert {
   userId: Id<"users">;
@@ -70,5 +82,33 @@ export async function insertNotification(
     }
   }
 
-  return await ctx.db.insert("notifications", notification);
+  const notificationId = await ctx.db.insert("notifications", notification);
+
+  // Schedule opt-in iOS push delivery only when the recipient has an active
+  // registered push device. Avoids unnecessary scheduler invocations for
+  // non-opted-in users and keeps APNs completely inert when unconfigured.
+  if (
+    ctx.scheduler &&
+    parseApnsConfig(process.env) &&
+    isPushEligibleNotification({
+      userId: String(notification.userId),
+      actorId: String(notification.actorId),
+      type: notification.type,
+    })
+  ) {
+    const activeDevice = await ctx.db
+      .query("pushDevices")
+      .withIndex("userIdEnabled", (q: any) =>
+        q.eq("userId", notification.userId).eq("enabled", true),
+      )
+      .first();
+
+    if (activeDevice) {
+      await ctx.scheduler.runAfter(0, deliverNotificationRef, {
+        notificationId,
+      });
+    }
+  }
+
+  return notificationId;
 }

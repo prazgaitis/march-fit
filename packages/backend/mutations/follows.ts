@@ -1,3 +1,4 @@
+import { insertNotification } from "../lib/notifications";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
@@ -53,7 +54,7 @@ export const follow = mutation({
     });
 
     // Create notification for the followed user
-    await ctx.db.insert("notifications", {
+    await insertNotification(ctx, {
       userId: args.userId,
       actorId: currentUser._id,
       type: "new_follower",
@@ -135,7 +136,7 @@ export const toggle = mutation({
       });
 
       // Create notification
-      await ctx.db.insert("notifications", {
+      await insertNotification(ctx, {
         userId: args.userId,
         actorId: currentUser._id,
         type: "new_follower",

@@ -7,6 +7,7 @@ import { formatDateOnlyFromUtcMs } from "@/lib/date-only";
 import { formatMetricValue } from "@/lib/activity-metric";
 import {
   getOptimizedMediaUrl,
+  getOptimizedVideoPlaybackUrl,
   resolveMediaIds,
   isMediaOptimizationEnabled,
 } from "@/lib/media-optimizer";
@@ -158,6 +159,7 @@ async function loadAccount(
           points: activity.pointsEarned,
           day: formatDateOnlyFromUtcMs(activity.loggedDate),
           ...activityNoteFields(activity.notes),
+          videoUrl: mediaId?.startsWith("cfs:") ? getOptimizedVideoPlaybackUrl(mediaId).hls : undefined,
           photo:
             (mediaId && getOptimizedMediaUrl(mediaId)) ||
             mediaUrls[0] ||

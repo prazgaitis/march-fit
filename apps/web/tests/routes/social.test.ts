@@ -29,13 +29,11 @@ const send = (action: string, args: Record<string, unknown> = {}) =>
     }),
   );
 beforeEach(() => {
-  query
-    .mockReset()
-    .mockResolvedValueOnce({
-      account: "viewer",
-      challenge: { id: "live", start: "2027-03-01", end: "2027-03-31" },
-      history: [{ id: "past" }],
-    });
+  query.mockReset().mockResolvedValueOnce({
+    account: "viewer",
+    challenge: { id: "live", start: "2027-03-01", end: "2027-03-31" },
+    history: [{ id: "past" }],
+  });
   mutation.mockReset().mockResolvedValue({ liked: true });
 });
 test("requires authentication", async () => {
@@ -110,4 +108,20 @@ test("logs the local day and configured metric without accepting client points",
     metrics: { miles: 5 },
   });
   expect(mutation.mock.calls[0][1]).not.toHaveProperty("points");
+});
+
+test("forum reply notifications open the parent thread", async () => {
+  query.mockResolvedValueOnce([
+    {
+      id: "notice",
+      type: "forum_reply",
+      actor: { id: "runner", username: "alex" },
+      createdAt: 1,
+      data: { challengeId: "live", postId: "reply", parentPostId: "thread" },
+    },
+  ]);
+  const response = await send("notifications");
+  expect(await response.json()).toMatchObject({
+    items: [{ threadId: "thread", challengeId: "live" }],
+  });
 });

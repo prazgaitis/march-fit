@@ -2,6 +2,7 @@
 export interface StorySlide {
   activityId: string;
   mediaUrl: string;
+  videoUrl?: string;
   activityType: string | null;
   createdAt: number;
   pointsEarned: number;

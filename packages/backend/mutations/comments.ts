@@ -111,7 +111,7 @@ export const sendCommentMentionNotifications = internalMutation({
       const user = await ctx.db.get(userId as Id<"users">);
       if (!user) continue;
 
-      await ctx.db.insert("notifications", {
+      await insertNotification(ctx, {
         userId: userId as Id<"users">,
         actorId: args.actorId,
         type: "comment_mention",

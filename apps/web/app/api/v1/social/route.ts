@@ -25,7 +25,12 @@ type Notice = {
   actor: Person;
   readAt?: number;
   createdAt: number;
-  data?: { activityId?: string; challengeId?: string };
+  data?: {
+    activityId?: string;
+    challengeId?: string;
+    postId?: string;
+    parentPostId?: string;
+  };
 };
 type ThreadPage = {
   isDone: boolean;
@@ -124,6 +129,9 @@ export async function POST(request: Request) {
             actor: n.actor,
             unread: !n.readAt,
             createdAt: n.createdAt,
+            threadId: n.type.startsWith("forum_")
+              ? (n.data?.parentPostId ?? n.data?.postId)
+              : undefined,
             activityId: n.data?.activityId,
             challengeId: n.data?.challengeId,
           })),

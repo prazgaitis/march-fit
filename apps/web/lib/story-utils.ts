@@ -1,5 +1,5 @@
 import type { StoryItem, StorySlide } from "@/lib/home/contract";
-import { getOptimizedMediaUrl, resolveMediaIds } from "@/lib/media-optimizer";
+import { getOptimizedMediaUrl, getOptimizedVideoPlaybackUrl, resolveMediaIds } from "@/lib/media-optimizer";
 
 /** Minimal activity shape needed to build story slides */
 export interface StoryActivity {
@@ -28,7 +28,9 @@ export function activitiesToSlides(
           ? a.optimizedMediaIds.map((id) => getOptimizedMediaUrl(id, "full"))
           : a.mediaUrls;
 
-      return urls.map((mediaUrl) => ({
+      return urls.map((mediaUrl, index) => ({
+        videoUrl: useOptimized && a.optimizedMediaIds?.[index]?.startsWith("cfs:")
+          ? getOptimizedVideoPlaybackUrl(a.optimizedMediaIds[index]).hls : undefined,
         activityId: a.activityId,
         mediaUrl,
         activityType: a.activityType,
