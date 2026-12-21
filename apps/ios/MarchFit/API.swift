@@ -31,7 +31,7 @@ struct Feed: Decodable {
         struct NotePart: Decodable { let text: String; let userId: String? }
         let noteParts: [NotePart]?
         let notes: String?
-        let photo, avatar: URL?
+        let photo, avatar, videoUrl: URL?
         let username, metric, userId: String?
         let createdAt: Double?
         let likes, comments: Int?
@@ -40,7 +40,7 @@ struct Feed: Decodable {
     let account: String
     struct Story: Decodable, Identifiable {
         struct Author: Decodable { let id, username: String; let name: String?; let avatarUrl: URL? }
-        struct Slide: Decodable { let activityId: String; let likes, comments: Int; let likedByUser: Bool; let mediaUrl: URL; let activityType: String?; let pointsEarned: Double }
+        struct Slide: Decodable { let activityId: String; let likes, comments: Int; let likedByUser: Bool; let mediaUrl: URL; let videoUrl: URL?; let activityType: String?; let pointsEarned: Double }
         let user: Author
         let slides: [Slide]
         var id: String { user.id }

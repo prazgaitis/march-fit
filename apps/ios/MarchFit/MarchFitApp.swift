@@ -1,9 +1,24 @@
+import UserNotifications
 import SwiftUI
 import GoogleSignIn
 
 // Register HealthKit observers even when iOS launches without a visible scene.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     let health = Health()
+    let push = PushManager()
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = push
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        push.didRegisterForRemoteNotifications(deviceToken: token)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        push.didFailToRegisterForRemoteNotifications(error: error)
+    }
 }
 
 @main
@@ -12,7 +27,7 @@ struct MarchFitApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene {
         WindowGroup {
-            Home().environmentObject(delegate.health)
+            Home().environmentObject(delegate.health).environmentObject(delegate.push)
                 .preferredColorScheme(appearance == "Dark" ? .dark : appearance == "Light" ? .light : nil)
                 .onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) }
         }
@@ -20,6 +35,7 @@ struct MarchFitApp: App {
 }
 
 struct Home: View {
+    @EnvironmentObject private var push: PushManager
     @StateObject private var social = Social()
     @State private var composing = false
     @State private var storyMode = false
@@ -95,13 +111,21 @@ struct Home: View {
                 }.id(feed.challenge?.id)
                     .sheet(isPresented: $composing) {
                         if let challenge = feed.challenge, feed.archive == nil {
-                            WorkoutComposer(challenge: challenge, account: feed.account, story: storyMode) {
-                                Task { await refresh(syncHealth: false) }
-                            }
+                            WorkoutComposer(challenge: challenge, account: feed.account, story: storyMode, saved: {})
                         }
                     }
                     .onChange(of: social.followRevision) { _, _ in
                         tabs.reloadFollowing(context: feed)
+                    }
+                    .task(id: feed.account) { await push.syncIfOptedIn(account: feed.account) }
+                    .sheet(item: $push.pendingRoute) { route in
+                        NavigationStack {
+                            if let id = route.challengeId ?? feed.challenge?.id {
+                                Inbox(feed: feed, api: SocialAPI(challenge: id))
+                            } else {
+                                ContentUnavailableView("No challenge available", systemImage: "bell")
+                            }
+                        }
                     }
                     .environmentObject(social)
                     .alert("March Fit", isPresented: Binding(get: { social.error != nil }, set: { if !$0 { social.error = nil } })) {
@@ -136,6 +160,9 @@ struct Home: View {
                 Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
         .tint(.marchLink)
+        .onReceive(NotificationCenter.default.publisher(for: .marchFitWorkoutChanged)) { _ in
+            Task { await refresh(syncHealth: false) }
+        }
         .task { await refresh(); starting = false }
         .onChange(of: phase) { _, next in
             if next == .active && !signedOut { Task { await refresh() } }
@@ -238,9 +265,10 @@ struct Home: View {
 
     private func settings(_ feed: Feed) -> some View {
         List {
+            AccountSettings(feed: feed, onChange: {
+                Task { await refresh(syncHealth: false) }
+            })
             Section("Workout imports") {
-                LabeledContent("Strava", value: feed.strava ? "Connected" : "Not connected")
-                // TODO: Route to native Strava connection management when available.
                 let enabled = health.account == feed.account
                 let paused = enabled && feed.strava && !health.dualImport
                 if enabled {
@@ -263,6 +291,7 @@ struct Home: View {
                     Text(health.message).font(.footnote)
                 }
             }
+            PushSettingsSection(account: feed.account)
             Section("Display") {
                 Picker("Appearance", selection: $appearance) {
                     ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
@@ -299,6 +328,9 @@ struct Home: View {
                     }.buttonStyle(.plain).accessibilityHint("Open challenge feed")
                 }
             }
+            if !personal, feed.challenge != nil, feed.archive == nil {
+                community(feed)
+            }
             Section(personal ? "My results and activities" : "Past challenges") {
                 if feed.history == nil {
                     Text("History is unavailable. Pull down to refresh.").foregroundStyle(.secondary)
@@ -317,6 +349,17 @@ struct Home: View {
             .refreshable { await refresh() }
     }
 
+    @ViewBuilder private func community(_ feed: Feed) -> some View {
+        Section {
+            NavigationLink {
+                ForumView(feed: feed)
+            } label: {
+                Label("Forum", systemImage: "bubble.left.and.bubble.right")
+            }
+        }
+        ChallengeEvents(feed: feed)
+    }
+
     private func archived(_ feed: Feed, _ challenge: Feed.Challenge, personal: Bool) -> some View {
         var snapshot = feed
         snapshot.challenge = challenge
@@ -325,8 +368,15 @@ struct Home: View {
             if personal {
                 profile(past.account, in: past)
             } else {
-                Leaderboard(feed: past)
-                    .navigationDestination(for: String.self) { id in profile(id, in: past) }
+                List {
+                    NavigationLink {
+                        Leaderboard(feed: past)
+                            .navigationDestination(for: String.self) { id in profile(id, in: past) }
+                    } label: {
+                        Label("Leaderboard", systemImage: "trophy")
+                    }
+                    community(past)
+                }
             }
         }.navigationTitle(challenge.name)
     }
@@ -443,6 +493,7 @@ struct Home: View {
         tab = 0
         tabs.reset()
         social.poked = []; social.follows = []; social.reactions = [:]; social.counts = [:]
+        await push.signOutCleanup()
         health.disable()
         GIDSignIn.sharedInstance.signOut()
         _ = try? await API.request("api/auth/sign-out", body: [:])

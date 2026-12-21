@@ -261,13 +261,16 @@ struct Inbox: View {
         let actor: Person
         let createdAt: Double
         let unread: Bool
-        let activityId, challengeId: String?
+        let activityId, challengeId, threadId: String?
         var message: String {
             switch type {
             case "like": "liked your workout"
             case "comment": "commented on your workout"
             case "comment_like": "liked your comment"
             case "comment_mention", "mention": "mentioned you"
+            case "forum_reply": "replied to your forum post"
+            case "forum_new_post": "posted in the forum"
+            case "forum_mention": "mentioned you in the forum"
             case "poke": "poked you"
             case "new_follower": "followed you"
             case "achievement": "earned an achievement"
@@ -289,7 +292,9 @@ struct Inbox: View {
                 ForEach(page.items) { item in
                     NavigationLink {
                         let challenge = item.challengeId ?? api.challenge
-                        if let activity = item.activityId {
+                        if let thread = item.threadId {
+                            ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
+                        } else if let activity = item.activityId {
                             WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
                         } else {
                             MemberProfile(feed: context(challenge), userID: item.actor.id)

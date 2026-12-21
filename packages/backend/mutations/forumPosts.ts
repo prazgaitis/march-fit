@@ -1,3 +1,4 @@
+import { insertNotification } from "../lib/notifications";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import { requireCurrentUser } from "../lib/ids";
@@ -357,7 +358,7 @@ export const sendReplyNotification = internalMutation({
     // Don't notify if the author is replying to their own post
     if (parentPost.userId === args.actorId) return;
 
-    await ctx.db.insert("notifications", {
+    await insertNotification(ctx, {
       userId: parentPost.userId,
       actorId: args.actorId,
       type: "forum_reply",
@@ -393,7 +394,7 @@ export const sendNewPostNotifications = internalMutation({
       // Don't notify the author
       if (participation.userId === args.actorId) continue;
 
-      await ctx.db.insert("notifications", {
+      await insertNotification(ctx, {
         userId: participation.userId,
         actorId: args.actorId,
         type: "forum_new_post",
@@ -427,7 +428,7 @@ export const sendMentionNotifications = internalMutation({
       const user = await ctx.db.get(userId as any);
       if (!user) continue;
 
-      await ctx.db.insert("notifications", {
+      await insertNotification(ctx, {
         userId: userId as any,
         actorId: args.actorId,
         type: "forum_mention",

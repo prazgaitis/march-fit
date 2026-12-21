@@ -921,4 +921,49 @@ export default defineSchema({
   })
     .index("challengeId", ["challengeId"])
     .index("requestedById", ["requestedById"]),
+
+  // Push Devices - opt-in native iOS APNs registrations per user/device
+  pushDevices: defineTable({
+    userId: v.id("users"),
+    platform: v.literal("ios"),
+    environment: v.union(v.literal("sandbox"), v.literal("production")),
+    bundleId: v.string(),
+    deviceId: v.string(),
+    token: v.string(),
+    enabled: v.boolean(),
+    disabledReason: v.optional(v.string()),
+    disabledAt: v.optional(v.number()),
+    lastSeenAt: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("userId", ["userId"])
+    .index("userIdEnabled", ["userId", "enabled"])
+    .index("tokenEnvironment", ["token", "environment"])
+    .index("deviceIdEnvironment", ["deviceId", "environment"])
+    .index("deviceIdUserId", ["deviceId", "userId"]),
+
+  // Push Deliveries - idempotency and delivery ledger per (notification, device)
+  pushDeliveries: defineTable({
+    notificationId: v.id("notifications"),
+    deviceId: v.id("pushDevices"),
+    userId: v.id("users"),
+    environment: v.union(v.literal("sandbox"), v.literal("production")),
+    apnsId: v.string(),
+    status: v.union(
+      v.literal("sending"),
+      v.literal("sent"),
+      v.literal("skipped_unconfigured"),
+      v.literal("invalid_token"),
+      v.literal("failed"),
+    ),
+    httpStatus: v.optional(v.number()),
+    apnsReason: v.optional(v.string()),
+    sentAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("notificationDevice", ["notificationId", "deviceId"])
+    .index("notificationId", ["notificationId"])
+    .index("userId", ["userId"]),
 });

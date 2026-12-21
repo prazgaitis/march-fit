@@ -81,7 +81,9 @@ struct ActivityRow: View {
                 }
 
             }
-            if let photo = post.photo {
+            if let video = post.videoUrl {
+                WorkoutVideoCard(url: video, posterURL: post.photo)
+            } else if let photo = post.photo {
                 AsyncImage(url: photo) { phase in
                     if let image = phase.image { image.resizable().scaledToFit() }
                 }.padding(.horizontal, -16)
@@ -205,10 +207,14 @@ private struct StoryReader: View {
                 ForEach(story.slides.indices, id: \.self) { i in
                     let slide = story.slides[i]
                     VStack {
-                        AsyncImage(url: slide.mediaUrl) { phase in
+                        if let video = slide.videoUrl, i == index {
+                            WorkoutVideoCard(url: video, posterURL: slide.mediaUrl)
+                        } else {
+                            AsyncImage(url: slide.mediaUrl) { phase in
                             if let image = phase.image { image.resizable().scaledToFit() }
                             else if phase.error != nil { ContentUnavailableView("Media unavailable", systemImage: "photo") }
                             else { ProgressView() }
+                        }
                         }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
                         Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)

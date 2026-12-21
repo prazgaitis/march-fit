@@ -20,7 +20,14 @@ struct MemberAvatar: View {
 }
 
 struct Leaderboard: View {
+    enum Tab: String, CaseIterable {
+        case overall = "Overall"
+        case cumulative = "Category"
+        case weekly = "Weekly"
+    }
+
     let feed: Feed
+    @State private var tab: Tab = .overall
     @State private var entries: [Feed.Member]?
     @State private var failure = false
     @State private var search = ""
@@ -31,23 +38,52 @@ struct Leaderboard: View {
     }
 
     var body: some View {
-        List {
-            if let mine = entries?.first(where: { $0.id == feed.account }), search.isEmpty {
-                Section("Your position") {
-                    row(mine).listRowBackground(Color.marchLink.opacity(0.12))
+        VStack(spacing: 0) {
+            Picker("Leaderboard", selection: $tab) {
+                ForEach(Tab.allCases, id: \.self) { item in
+                    Text(item.rawValue).tag(item)
                 }
             }
-            if let entries {
-                Section("\(entries.count) participants") {
-                    ForEach(filtered) { member in row(member) }
-                    if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary) }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+
+            switch tab {
+            case .overall:
+                List {
+                    if let mine = entries?.first(where: { $0.id == feed.account }), search.isEmpty {
+                        Section("Your position") {
+                            row(mine).listRowBackground(Color.marchLink.opacity(0.12))
+                        }
+                    }
+                    if let entries {
+                        Section("\(entries.count) participants") {
+                            ForEach(filtered) { member in row(member) }
+                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary) }
+                        }
+                    } else if !failure { ProgressView() }
+                    if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } } }
                 }
-            } else if !failure { ProgressView() }
-            if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } } }
-        }.listStyle(.plain)
-            .searchable(text: $search, prompt: "Name or username")
-            .navigationTitle("Leaderboard").navigationBarTitleDisplayMode(.inline)
-            .task { await load() }.refreshable { await load() }
+                .listStyle(.plain)
+                .task { await load() }
+                .refreshable { await load() }
+            case .cumulative:
+                CumulativeCategoryLeaderboardView(feed: feed, search: search)
+            case .weekly:
+                WeeklyCategoryLeaderboardView(feed: feed, search: search)
+            }
+        }
+        .searchable(text: $search, prompt: "Name or username")
+        .navigationTitle("Leaderboard").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if feed.challenge != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { ScoringCatalogView(feed: feed) } label: {
+                        Label("Scoring Rules", systemImage: "book.pages")
+                    }
+                }
+            }
+        }
     }
 
     private func row(_ member: Feed.Member) -> some View {
@@ -105,14 +141,32 @@ struct MemberProfile: View {
                         Divider()
                         stat("Day streak", String(person.streak))
                     }.padding(.vertical, 22)
-                    if person.id != feed.account, let challenge = feed.challenge {
+                    if let challenge = feed.challenge {
+                        if person.id != feed.account {
+                            HStack {
+                                FollowButton(target: person.id, challenge: challenge.id)
+                                let sent = social.poked.contains(person.id)
+                                Button(sent ? "Poked" : "Poke", systemImage: "hand.point.right") {
+                                    social.interact("poke", target: person.id, challenge: challenge.id)
+                                }.disabled(sent || social.pending.contains(person.id))
+                            }.buttonStyle(.bordered)
+                        }
                         HStack {
-                            FollowButton(target: person.id, challenge: challenge.id)
-                            let sent = social.poked.contains(person.id)
-                            Button(sent ? "Poked" : "Poke", systemImage: "hand.point.right") {
-                                social.interact("poke", target: person.id, challenge: challenge.id)
-                            }.disabled(sent || social.pending.contains(person.id))
-                        }.buttonStyle(.bordered)
+                            NavigationLink {
+                                PointsLedgerView(feed: feed, userID: person.id, memberName: person.name)
+                            } label: {
+                                Label("Points Ledger", systemImage: "list.bullet.clipboard")
+                            }
+                            if person.id == feed.account {
+                                NavigationLink {
+                                    ScoringCatalogView(feed: feed)
+                                } label: {
+                                    Label("Earning Points", systemImage: "book.pages")
+                                }
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .padding(.top, person.id != feed.account ? 8 : 0)
                     }
                 }
                 if let profile, let challenge = feed.challenge {
