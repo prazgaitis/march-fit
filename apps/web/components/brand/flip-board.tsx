@@ -12,9 +12,19 @@ const slab = Alfa_Slab_One({ weight: "400", subsets: ["latin"] });
 const INTERIM = "3170426";
 const STAGGER_MS = 52;
 
-function Flap({ char, index, row }: { char: string; index: number; row: number }) {
+function Flap({
+  char,
+  index,
+  row,
+  startStill,
+}: {
+  char: string;
+  index: number;
+  row: number;
+  startStill: boolean;
+}) {
   const [flip, setFlip] = useState({
-    from: char === " " ? " " : INTERIM[index % INTERIM.length],
+    from: startStill || char === " " ? char : INTERIM[index % INTERIM.length],
     to: char,
     turn: 0,
   });
@@ -53,10 +63,13 @@ function Half({ char, side, className }: { char: string; side: "top" | "bottom";
 export function FlipBoard({
   rows,
   label,
+  still = false,
   className,
 }: {
   rows: string[];
   label: string;
+  /** Skip the opening flip. */
+  still?: boolean;
   className?: string;
 }) {
   const columns = Math.max(...rows.map((row) => row.length));
@@ -70,7 +83,13 @@ export function FlipBoard({
     >
       {rows.map((row, rowIndex) =>
         Array.from(row.padEnd(columns)).map((char, index) => (
-          <Flap key={`${rowIndex}-${index}`} char={char} index={index} row={rowIndex} />
+          <Flap
+            key={`${rowIndex}-${index}`}
+            char={char}
+            index={index}
+            row={rowIndex}
+            startStill={still}
+          />
         )),
       )}
     </div>

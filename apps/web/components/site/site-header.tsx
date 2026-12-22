@@ -20,9 +20,9 @@ export function SiteHeader({
         <nav className="flex items-center gap-5">
           <Link
             href="/challenges"
-            className="hidden text-sm font-medium text-zinc-300 hover:text-white sm:block"
+            className="flex min-h-11 items-center text-sm font-medium text-zinc-300 hover:text-white"
           >
-            Your challenges
+            Challenges
           </Link>
           <UserButton
             user={{
@@ -36,7 +36,7 @@ export function SiteHeader({
       ) : (
         <Link
           href={authHref("/sign-in", returnPath)}
-          className="flex min-h-11 items-center text-sm font-semibold text-zinc-300 hover:text-white"
+          className="flex min-h-11 items-center text-sm font-medium text-zinc-300 hover:text-white"
         >
           Sign in
         </Link>

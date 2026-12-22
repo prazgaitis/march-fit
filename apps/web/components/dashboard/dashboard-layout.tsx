@@ -40,22 +40,23 @@ export function DashboardLayout({
       {/* Left Sidebar - Collapsed (lg) */}
       <aside className="hidden w-[72px] flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800 lg:flex xl:hidden">
         <div className="flex h-full flex-col items-center py-4">
-          {/* Logo/Icon */}
-          <div className="mb-4 h-10 w-10 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" />
+          <div className="mb-4">
+            <ChallengeSwitcher challenge={challenge} currentUserId={currentUserId} collapsed />
+          </div>
 
           {/* Navigation */}
           <div className="flex-1">
             {/* Log Activity Button */}
-            <div className="mb-1">
+            <div className="mb-3">
               <ActivityLogDialog
                 challengeId={challenge.id}
                 challengeStartDate={challenge.startDate}
                 trigger={
                   <button
-                    className="flex items-center justify-center rounded-full p-3 text-indigo-400 transition-colors hover:bg-zinc-900 hover:text-indigo-300"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg bg-white text-black transition-colors hover:bg-zinc-200"
                     title="Log activity"
                   >
-                    <Plus className="h-6 w-6" />
+                    <Plus className="h-5 w-5" />
                   </button>
                 }
               />
@@ -69,7 +70,7 @@ export function DashboardLayout({
           </div>
 
           {/* User Menu - Bottom */}
-          <div className="border-t border-zinc-800 pt-4">
+          <div className="pt-4">
             <DashboardUserMenu
               challengeId={challenge.id}
               currentUserId={currentUserId}
@@ -81,24 +82,24 @@ export function DashboardLayout({
       </aside>
 
       {/* Left Sidebar - Full (xl) */}
-      <aside className="hidden w-72 flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800 xl:flex">
+      <aside className="hidden w-64 flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800 xl:flex">
         <div className="flex h-full flex-col">
           {/* Challenge Header */}
-          <div className="p-4">
+          <div className="p-3">
             <ChallengeSwitcher challenge={challenge} currentUserId={currentUserId} />
           </div>
 
           {/* Navigation */}
-          <div className="flex-1 px-2">
+          <div className="flex-1 px-3">
             {/* Log Activity Button */}
-            <div className="mb-1">
+            <div className="mb-3">
               <ActivityLogDialog
                 challengeId={challenge.id}
                 challengeStartDate={challenge.startDate}
                 trigger={
-                  <button className="flex w-full items-center gap-4 rounded-full px-4 py-3 text-indigo-400 transition-colors hover:bg-zinc-900 hover:text-indigo-300">
-                    <Plus className="h-6 w-6 flex-shrink-0" />
-                    <span className="text-lg font-medium">Log activity</span>
+                  <button className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white font-semibold text-black transition-colors hover:bg-zinc-200">
+                    <Plus className="h-5 w-5" />
+                    Log activity
                   </button>
                 }
               />
@@ -108,7 +109,7 @@ export function DashboardLayout({
           </div>
 
           {/* User Menu - Bottom */}
-          <div className="border-t border-zinc-800 p-4">
+          <div className="p-3">
             <DashboardUserMenu
               challengeId={challenge.id}
               currentUserId={currentUserId}

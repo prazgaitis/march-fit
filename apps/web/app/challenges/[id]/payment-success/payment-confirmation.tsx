@@ -89,8 +89,8 @@ export function PaymentConfirmed({ challengeId }: { challengeId: string }) {
           Payment received
         </h1>
         <p className="mb-8 mt-5 text-lg text-zinc-300">
-          Your spot is confirmed. Set up your profile, connect Strava and invite the people you want
-          to beat, all from your dashboard.
+          Your spot is confirmed. You can set up your profile, connect Strava and invite friends from your
+          dashboard.
         </p>
         <div className="flex flex-col gap-3">
           <Link href={`/challenges/${challengeId}/dashboard`} className={primaryPill}>

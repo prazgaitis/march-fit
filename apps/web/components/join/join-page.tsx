@@ -253,7 +253,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
           <section className="border-y border-zinc-800 bg-zinc-950">
             <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
               <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-                What’s your workout worth?
+                How scoring works
               </h2>
               <p className="mb-10 mt-4 max-w-xl text-lg text-zinc-400">
                 Score {challenge.streakMinPoints} points in a day to keep your streak going. The
@@ -311,7 +311,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
   );
 
   function phaseNote(): string {
-    if (phase.status === "upcoming") return "Until the first workout counts.";
+    if (phase.status === "upcoming") return `Starts ${formatDateRange(challenge!.startDate, challenge!.endDate).split(" to ")[0]}.`;
     if (phase.status === "active") return `${phaseLabel(phase)}. You can still join.`;
     return "The results are in.";
   }

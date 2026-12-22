@@ -62,78 +62,41 @@ export const navItems = [
 
 export function DashboardNav({ challengeId, currentUserId, collapsed }: DashboardNavProps) {
   const pathname = usePathname();
-  const primaryItems = navItems.filter((item) => item.label !== "Feedback");
-  const feedbackItem = navItems.find((item) => item.label === "Feedback");
-  const feedbackHref = feedbackItem
-    ? feedbackItem.href(challengeId, currentUserId)
-    : null;
-  const feedbackIsActive = feedbackHref ? pathname === feedbackHref : false;
+  // Feedback is about the site rather than the challenge, so it goes last.
+  const items = [
+    ...navItems.filter((item) => item.label !== "Feedback"),
+    ...navItems.filter((item) => item.label === "Feedback"),
+  ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <nav className="flex flex-col gap-1">
-        {primaryItems.map((item) => {
-          const href = item.href(challengeId, currentUserId);
-          const isActive = pathname === href ||
-            (item.label === "Home" && pathname.endsWith("/dashboard"));
+    <nav className="flex flex-col gap-0.5">
+      {items.map((item) => {
+        const href = item.href(challengeId, currentUserId);
+        const isActive = pathname === href;
 
-          return (
-            <Link
-              key={item.label}
-              href={href}
-              title={collapsed ? item.label : undefined}
-              className={cn(
-                "flex items-center rounded-full transition-colors",
-                collapsed
-                  ? "justify-center p-3"
-                  : "gap-4 px-4 py-3",
-                isActive
-                  ? "bg-zinc-800 text-white"
-                  : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
-              )}
-            >
-              <div className="relative">
-                <item.icon className={cn("h-6 w-6 flex-shrink-0", isActive && "text-white")} />
-                {item.label === "Notifications" && (
-                  <NotificationBadge userId={currentUserId} />
-                )}
-              </div>
-              {!collapsed && <span className="text-lg font-medium">{item.label}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="pt-3">
-        {feedbackItem ? (
-          <>
-            <div className={cn("border-t border-zinc-800", collapsed ? "mx-3" : "mx-1")} />
-            <nav className="mt-3 flex flex-col gap-1">
-              <Link
-                key={feedbackItem.label}
-                href={feedbackHref!}
-                title={collapsed ? feedbackItem.label : undefined}
-                className={cn(
-                  "flex items-center rounded-full transition-colors",
-                  collapsed
-                    ? "justify-center p-3"
-                    : "gap-4 px-4 py-3",
-                  feedbackIsActive
-                    ? "bg-zinc-800 text-white"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
-                )}
-              >
-                <feedbackItem.icon
-                  className={cn("h-6 w-6 flex-shrink-0", feedbackIsActive && "text-white")}
-                />
-                {!collapsed && (
-                  <span className="text-lg font-medium">{feedbackItem.label}</span>
-                )}
-              </Link>
-            </nav>
-          </>
-        ) : null}
-      </div>
-    </div>
+        return (
+          <Link
+            key={item.label}
+            href={href}
+            title={collapsed ? item.label : undefined}
+            aria-label={collapsed ? item.label : undefined}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "flex h-11 items-center rounded-lg text-[15px] transition-colors",
+              collapsed ? "w-11 justify-center" : "gap-3 px-3",
+              isActive
+                ? "bg-zinc-900 font-semibold text-white"
+                : "text-zinc-400 hover:bg-zinc-900 hover:text-white",
+            )}
+          >
+            <span className="relative">
+              <item.icon className="h-5 w-5" />
+              {item.label === "Notifications" && <NotificationBadge userId={currentUserId} />}
+            </span>
+            {!collapsed && item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

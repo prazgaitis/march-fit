@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "March Fitness",
   description:
-    "Thirty days of points, streaks and rivalry with your friends. Log your workouts and climb the leaderboard.",
+    "A month-long fitness competition with friends. Log your workouts, get points, see who wins.",
 };
 
 async function getHomePath(userId: Id<"users">): Promise<string> {
@@ -98,18 +98,15 @@ export default async function Home() {
           )}
 
           <div>
-            <h1 className="text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-5xl lg:text-4xl xl:text-5xl">
-              <span className="block">Thirty days.</span> Every workout scores.
+            <h1 className="text-balance text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-5xl lg:text-4xl xl:text-5xl">
+              {challenge
+                ? formatDateRange(challenge.startDate, challenge.endDate)
+                : "A month-long fitness competition"}
             </h1>
             <p className="mt-5 text-lg text-zinc-300">
-              Run, lift, swim or stretch. Everything you log earns points, and your friends can see
-              exactly how far ahead of them you are.
+              A month-long fitness competition with friends. Log your workouts, get points, see who
+              wins.
             </p>
-            {challenge && (
-              <p className="mt-5 text-lg font-semibold">
-                {formatDateRange(challenge.startDate, challenge.endDate)}
-              </p>
-            )}
             <Link href={joinHref} className={`${primaryPill} mt-8 w-full sm:w-auto`}>
               {joinLabel}
             </Link>
@@ -120,11 +117,10 @@ export default async function Home() {
           <section className="border-t border-zinc-800 bg-zinc-950">
             <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
               <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-                What’s your workout worth?
+                How scoring works
               </h2>
               <p className="mb-12 mt-4 max-w-xl text-lg text-zinc-400">
-                Pick something you’d actually do. These are the real scoring rules for{" "}
-                {challenge?.name}.
+                Points per activity for {challenge?.name}.
               </p>
               <PointsCalculator activities={calculator} />
             </div>
@@ -134,7 +130,7 @@ export default async function Home() {
         <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
           <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
             <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-              Don’t break the streak
+              Streaks
             </h2>
             <div className="max-w-xl space-y-4 text-lg text-zinc-300">
               <p>
@@ -143,17 +139,16 @@ export default async function Home() {
               </p>
               <p>Skip a day and you start again from one.</p>
               <p>
-                Log by hand in seconds, or connect Strava and let your workouts log themselves.
+                Log workouts by hand, or connect Strava to import them automatically.
               </p>
             </div>
           </div>
 
           <h2 className="mt-24 text-balance text-4xl font-black uppercase leading-none tracking-tight sm:mt-32 sm:text-6xl">
-            Then the games start
+            Weekly games
           </h2>
           <p className="mt-4 max-w-xl text-lg text-zinc-400">
-            Some weeks come with a twist, so nobody is safe at the top and nobody is out of it at
-            the bottom.
+            Some weeks have an extra game on top of the normal scoring.
           </p>
           <dl className="mt-10">
             {weeklyGames.map((game) => (
@@ -177,7 +172,7 @@ export default async function Home() {
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 sm:py-28 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-                Bring your rivals
+                {pastSeasons.length > 0 ? "Past years" : "Join in"}
               </h2>
               {pastSeasons.length > 0 && (
                 <p className="mt-4 text-lg text-zinc-400">

@@ -106,7 +106,7 @@ export function BetterAuthSignUp() {
       <div className="relative z-10 w-full max-w-sm">
         {/* Logo */}
         <div className="mb-8 flex justify-center">
-          <BrandMark />
+          <BrandMark className="w-11" />
         </div>
 
         {/* Card */}

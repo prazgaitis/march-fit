@@ -1,10 +1,20 @@
 import Link from "next/link";
 
-export function BrandMark() {
+import { cn } from "@/lib/utils";
+import { FlipBoard } from "./flip-board";
+
+/** The iPhone app icon's flip tile, as the logo. */
+export function BrandTile({ className }: { className?: string }) {
+  return <FlipBoard rows={["M"]} label="March Fitness" still className={cn("w-7", className)} />;
+}
+
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-3 text-white">
-      <span className="h-6 w-6 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" />
-      <span className="text-lg font-black uppercase tracking-wide">March Fitness</span>
+    <Link
+      href="/"
+      className="rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+    >
+      <BrandTile className={className} />
     </Link>
   );
 }
