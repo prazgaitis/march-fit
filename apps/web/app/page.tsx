@@ -7,15 +7,13 @@ import type { Doc, Id } from "@repo/backend/_generated/dataModel";
 import { CountdownBoard } from "@/components/brand/countdown-board";
 import { FlipBoard } from "@/components/brand/flip-board";
 import { primaryPill } from "@/components/site/pill";
-import { PointsCalculator } from "@/components/site/points-calculator";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { chooseHomePath } from "@/lib/challenge-phase";
 import { getConvexClient } from "@/lib/convex-server";
 import { formatDateRange, toDateOnly } from "@/lib/date-only";
-import { getCalculatorActivities } from "@/lib/scoring-copy";
 import { getToken } from "@/lib/server-auth";
-import { getFeaturedChallenge, getHomeContent, serverToday } from "@/lib/site-data";
+import { getCachedFeaturedChallenge, getFeaturedChallenge, serverToday } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
@@ -48,24 +46,6 @@ async function getHomePath(userId: Id<"users">): Promise<string> {
   }
 }
 
-const weeklyGames = [
-  {
-    name: "Partner Week",
-    rule: "First place is paired with last, second with second-last. You earn 10% of whatever your partner scores.",
-    points: "+10%",
-  },
-  {
-    name: "Hunt Week",
-    rule: "Chase the person one place above you while the person below chases you. Get caught and it costs you 25.",
-    points: "+75",
-  },
-  {
-    name: "PR Week",
-    rule: "Beat your best single day so far.",
-    points: "+100",
-  },
-];
-
 export default async function Home() {
   // Without a token there's nobody to look up, so go straight to the public page.
   if (await getToken()) {
@@ -73,12 +53,9 @@ export default async function Home() {
     if (user) redirect(await getHomePath(user._id));
   }
 
-  const { today, featured, pastSeasons } = await getHomeContent();
-  const challenge = featured?.challenge;
-  const calculator = getCalculatorActivities(featured?.activities ?? []);
+  const challenge = await getCachedFeaturedChallenge();
   const joinHref = challenge ? `/challenges/${challenge.id}` : "/sign-up";
   const joinLabel = challenge ? `Join ${challenge.name}` : "Create an account";
-  const streakPoints = challenge?.streakMinPoints ?? 10;
 
   return (
     <div className="min-h-dvh bg-black text-white">
@@ -91,7 +68,7 @@ export default async function Home() {
               words={["MARCH  ", "FITNESS"]}
               startDate={challenge.startDate}
               endDate={challenge.endDate}
-              today={today}
+              today={serverToday()}
             />
           ) : (
             <FlipBoard rows={["MARCH  ", "FITNESS"]} label="March Fitness" />
@@ -112,93 +89,7 @@ export default async function Home() {
             </Link>
           </div>
         </section>
-
-        {calculator.length > 0 && (
-          <section className="border-t border-zinc-800 bg-zinc-950">
-            <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
-              <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-                How scoring works
-              </h2>
-              <p className="mb-12 mt-4 max-w-xl text-lg text-zinc-400">
-                Points per activity for {challenge?.name}.
-              </p>
-              <PointsCalculator activities={calculator} />
-            </div>
-          </section>
-        )}
-
-        <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
-          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-            <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-              Streaks
-            </h2>
-            <div className="max-w-xl space-y-4 text-lg text-zinc-300">
-              <p>
-                Score {streakPoints} points in a day and your streak grows. Each day adds bonus
-                points equal to its length: one on day one, ten on day ten, thirty on day thirty.
-              </p>
-              <p>Skip a day and you start again from one.</p>
-              <p>
-                Log workouts by hand, or connect Strava to import them automatically.
-              </p>
-            </div>
-          </div>
-
-          <h2 className="mt-24 text-balance text-4xl font-black uppercase leading-none tracking-tight sm:mt-32 sm:text-6xl">
-            Weekly games
-          </h2>
-          <p className="mt-4 max-w-xl text-lg text-zinc-400">
-            Some weeks have an extra game on top of the normal scoring.
-          </p>
-          <dl className="mt-10">
-            {weeklyGames.map((game) => (
-              <div
-                key={game.name}
-                className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 border-t border-zinc-800 py-6 sm:grid-cols-[14rem_1fr_auto]"
-              >
-                <dt className="text-xl font-bold">{game.name}</dt>
-                <dd className="col-span-2 row-start-2 max-w-xl text-zinc-400 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                  {game.rule}
-                </dd>
-                <dd className="text-3xl font-black tabular-nums sm:col-start-3 sm:text-4xl">
-                  {game.points}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section className="border-t border-zinc-800">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 sm:py-28 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">
-                {pastSeasons.length > 0 ? "Past years" : "Join in"}
-              </h2>
-              {pastSeasons.length > 0 && (
-                <p className="mt-4 text-lg text-zinc-400">
-                  {pastSeasons
-                    .map((season) => `${season.people} people joined in ${season.endDate.slice(0, 4)}`)
-                    .join(", ")
-                    .replaceAll(/, (\d+) people joined/g, ", $1")}
-                  .
-                </p>
-              )}
-            </div>
-            <Link href={joinHref} className={`${primaryPill} w-full shrink-0 sm:w-auto`}>
-              {joinLabel}
-            </Link>
-          </div>
-        </section>
       </main>
-
-      <footer className="border-t border-zinc-800">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-5 py-8 text-sm text-zinc-500">
-          <p>Competition for a good cause</p>
-          <Link href="/sign-in" className="hover:text-white">
-            Sign in
-          </Link>
-        </div>
-      </footer>
     </div>
   );
 }

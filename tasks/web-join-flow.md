@@ -32,7 +32,7 @@ home page still advertised March 2026 and said nothing about how the challenge w
 - `lib/challenge-phase.ts` decides countdowns and the home destination: running challenge, next joined, featured one to join, latest finished.
 - The server guesses the date in US Central time; the scoreboard corrects itself to the visitor's own date.
 - `getFeatured` is a new public query. `getPublicPaymentInfo` now returns `allowCustomAmount`, so prices read "From $30" when $30 is only a minimum.
-- Home page data is cached for an hour, and past-season counts for a day.
+- The home page is only the scoreboard, dates, one line and the join button. Scoring varies by challenge, so it lives on the join page. The featured challenge is cached for an hour.
 - Sign-in only follows return addresses on this site. It previously accepted any address.
 - "Invite friends" and "All challenges" are in the challenge switcher (sidebar) and the More menu (mobile). Tablet widths keep the user menu link.
 - The welcome video moved to the dashboard until a week after the start, since members no longer see the join page.
