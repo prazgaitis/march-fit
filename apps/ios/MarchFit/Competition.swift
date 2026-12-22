@@ -295,8 +295,9 @@ struct CumulativeCategoryLeaderboardView: View {
 
     var body: some View {
         List {
-            if let data {
-                let groups = data.categories.compactMap { group -> (CumulativeLeaderboard.CategoryInfo, [CumulativeLeaderboard.Entry], [CumulativeLeaderboard.Entry])? in
+            Group {
+                if let data {
+                    let groups = data.categories.compactMap { group -> (CumulativeLeaderboard.CategoryInfo, [CumulativeLeaderboard.Entry], [CumulativeLeaderboard.Entry])? in
                     let women = filter(group.women)
                     let men = filter(group.men)
                     if !search.isEmpty && women.isEmpty && men.isEmpty { return nil }
@@ -359,6 +360,7 @@ struct CumulativeCategoryLeaderboardView: View {
             if failure {
                 Button("Couldn’t load category rankings. Retry") { Task { await load() } }
             }
+            }.listRowBackground(Color.clear)
         }
         .listStyle(.plain)
         .marchCanvas()
@@ -406,9 +408,10 @@ struct WeeklyCategoryLeaderboardView: View {
 
     var body: some View {
         List {
-            if let data {
-                Section {
-                    HStack {
+            Group {
+                if let data {
+                    Section {
+                        HStack {
                         Button {
                             selectedWeek = max(1, data.weekNumber - 1)
                         } label: {
@@ -490,6 +493,7 @@ struct WeeklyCategoryLeaderboardView: View {
             if failure {
                 Button("Couldn’t load weekly rankings. Retry") { Task { await load() } }
             }
+            }.listRowBackground(Color.clear)
         }
         .listStyle(.plain)
         .marchCanvas()
