@@ -681,42 +681,42 @@ export function ActivityFeed({
       )}
 
       {/* Twitter-like Feed Filter Tabs */}
-      <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 border-b border-zinc-800 bg-black/80 backdrop-blur">
+      <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 border-b border-[#F7F4F0]/[0.08] bg-[#141A27]/88 backdrop-blur-md">
         <div className="flex">
           <button
             onClick={() => setFeedFilter("for_you")}
             className={cn(
-              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-zinc-900/50 active:bg-zinc-800/50",
-              feedFilter === "for_you" ? "text-white" : "text-zinc-500",
+              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-[#F7F4F0]/[0.04] active:bg-[#F7F4F0]/[0.06]",
+              feedFilter === "for_you" ? "text-[#F7F4F0]" : "text-[#9BA7BE]",
             )}
           >
             For You
             {feedFilter === "for_you" && (
-              <div className="absolute bottom-0 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-indigo-500" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
             )}
           </button>
           <button
             onClick={() => setFeedFilter("all")}
             className={cn(
-              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-zinc-900/50 active:bg-zinc-800/50",
-              feedFilter === "all" ? "text-white" : "text-zinc-500",
+              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-[#F7F4F0]/[0.04] active:bg-[#F7F4F0]/[0.06]",
+              feedFilter === "all" ? "text-[#F7F4F0]" : "text-[#9BA7BE]",
             )}
           >
             All
             {feedFilter === "all" && (
-              <div className="absolute bottom-0 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-indigo-500" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
             )}
           </button>
           <button
             onClick={() => setFeedFilter("following")}
             className={cn(
-              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-zinc-900/50 active:bg-zinc-800/50",
-              feedFilter === "following" ? "text-white" : "text-zinc-500",
+              "relative min-h-[44px] flex-1 py-4 text-center text-sm font-medium transition-colors hover:bg-[#F7F4F0]/[0.04] active:bg-[#F7F4F0]/[0.06]",
+              feedFilter === "following" ? "text-[#F7F4F0]" : "text-[#9BA7BE]",
             )}
           >
             Following
             {feedFilter === "following" && (
-              <div className="absolute bottom-0 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-indigo-500" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
             )}
           </button>
         </div>
@@ -729,7 +729,7 @@ export function ActivityFeed({
               acknowledgeActivity();
               handlePullRefresh();
             }}
-            className="flex items-center gap-1.5 rounded-full bg-indigo-500 px-4 py-2 text-sm font-medium text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 rounded-full bg-[#ECD078] px-4 py-2 text-sm font-semibold text-[#192030] shadow-lg transition-transform hover:scale-105 active:scale-95"
           >
             <ArrowUp className="h-4 w-4" />
             New activities

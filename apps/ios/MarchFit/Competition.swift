@@ -361,6 +361,7 @@ struct CumulativeCategoryLeaderboardView: View {
             }
         }
         .listStyle(.plain)
+        .marchCanvas()
         .task(id: feed.challenge?.id) { await load() }
         .refreshable { await load() }
     }
@@ -491,6 +492,7 @@ struct WeeklyCategoryLeaderboardView: View {
             }
         }
         .listStyle(.plain)
+        .marchCanvas()
         .task(id: "\(feed.challenge?.id ?? "")-\(selectedWeek ?? 0)") { await load() }
         .refreshable { await load() }
     }
@@ -522,7 +524,8 @@ struct PointsLedgerView: View {
 
     var body: some View {
         List {
-            if let ledger {
+            Group {
+                if let ledger {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("\(ledger.user.displayName) · \(ledger.challenge.name)")
@@ -530,7 +533,7 @@ struct PointsLedgerView: View {
                             .foregroundStyle(Color.marchMuted)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                             summaryCard("Grand Total", value: CompetitionFormat.points(ledger.totalPoints), icon: "trophy.fill", tint: .marchBonus)
-                            summaryCard("Streak Bonus", value: CompetitionFormat.points(ledger.totalStreakBonus, signed: true), icon: "flame.fill", tint: .orange)
+                            summaryCard("Streak Bonus", value: CompetitionFormat.points(ledger.totalStreakBonus, signed: true), icon: "flame.fill", tint: .marchBonus)
                             summaryCard("Base Points", value: CompetitionFormat.points(ledger.totalActivityBasePoints), icon: nil, tint: .primary)
                             summaryCard("Activity Bonus", value: CompetitionFormat.points(ledger.totalActivityBonusPoints, signed: true), icon: "bolt.fill", tint: ledger.totalActivityBonusPoints < 0 ? .red : .marchBonus)
                         }
@@ -591,11 +594,11 @@ struct PointsLedgerView: View {
                                 HStack {
                                     Label("Streak bonus", systemImage: "flame.fill")
                                         .font(.subheadline)
-                                        .foregroundStyle(.orange)
+                                        .foregroundStyle(Color.marchBonus)
                                     Spacer()
                                     Text("+\(CompetitionFormat.points(day.streakBonus)) pts")
                                         .font(.subheadline.bold().monospacedDigit())
-                                        .foregroundStyle(.orange)
+                                        .foregroundStyle(Color.marchBonus)
                                 }
                             }
                             HStack {
@@ -620,8 +623,10 @@ struct PointsLedgerView: View {
             if failure {
                 Button("Couldn’t load points ledger. Retry") { Task { await load() } }
             }
+            }.listRowBackground(Color.marchSurface)
         }
         .listStyle(.insetGrouped)
+        .marchCanvas()
         .navigationTitle("Points Ledger")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(feed.challenge?.id ?? "")-\(userID)") { await load() }
@@ -644,7 +649,7 @@ struct PointsLedgerView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.marchGround.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private func load() async {
@@ -699,24 +704,28 @@ struct ScoringCatalogView: View {
             }
 
             List {
-                if let catalog {
-                    switch mode {
-                    case .forMe:
-                        forMeSections(catalog)
-                    case .reference:
-                        referenceSections(catalog)
-                    case .achievements:
-                        achievementsSections(catalog)
+                Group {
+                    if let catalog {
+                        switch mode {
+                        case .forMe:
+                            forMeSections(catalog)
+                        case .reference:
+                            referenceSections(catalog)
+                        case .achievements:
+                            achievementsSections(catalog)
+                        }
+                    } else if !failure {
+                        ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
                     }
-                } else if !failure {
-                    ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
-                }
-                if failure {
-                    Button("Couldn’t load scoring rules. Retry") { Task { await load() } }
-                }
+                    if failure {
+                        Button("Couldn’t load scoring rules. Retry") { Task { await load() } }
+                    }
+                }.listRowBackground(Color.marchSurface)
             }
             .listStyle(.insetGrouped)
+            .marchCanvas()
         }
+        .marchCanvas()
         .navigationTitle("Earning Points")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: feed.challenge?.id) { await load() }
@@ -736,14 +745,14 @@ struct ScoringCatalogView: View {
                         systemImage: streakMet ? "checkmark.circle.fill" : "flame.fill"
                     )
                     .font(.subheadline.bold())
-                    .foregroundStyle(streakMet ? .green : .orange)
+                    .foregroundStyle(streakMet ? .green : Color.marchBonus)
                     Spacer()
                     Text("\(CompetitionFormat.points(catalog.todayStreakPoints)) / \(CompetitionFormat.points(catalog.streakMinPoints)) pts")
                         .font(.caption.bold().monospacedDigit())
                         .foregroundStyle(Color.marchMuted)
                 }
                 ProgressView(value: min(catalog.todayStreakPoints, catalog.streakMinPoints), total: max(1, catalog.streakMinPoints))
-                    .tint(streakMet ? .green : .orange)
+                    .tint(streakMet ? .green : Color.marchBonus)
                 if !streakMet {
                     let options = quickStreakOptions(catalog, pointsNeeded: pointsRemaining)
                     if !options.isEmpty {
@@ -782,7 +791,7 @@ struct ScoringCatalogView: View {
                         Spacer()
                         Text("\(catalog.specialsUsedThisWeek) / \(catalog.specialsPerWeekLimit)")
                             .font(.subheadline.bold().monospacedDigit())
-                            .foregroundStyle(catalog.specialsUsedThisWeek >= catalog.specialsPerWeekLimit ? .orange : Color.marchLink)
+                            .foregroundStyle(catalog.specialsUsedThisWeek >= catalog.specialsPerWeekLimit ? Color.marchRose : Color.marchLink)
                     }
                 }
                 ForEach(specialsAndLimited) { type in
@@ -817,7 +826,7 @@ struct ScoringCatalogView: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(unavailable ? Color.marchMuted : .primary)
                     if type.contributesToStreak {
-                        Image(systemName: "flame.fill").font(.caption2).foregroundStyle(.orange)
+                        Image(systemName: "flame.fill").font(.caption2).foregroundStyle(Color.marchBonus)
                     }
                 }
                 if let maxCount = type.effectiveMaxPerChallenge {
@@ -842,7 +851,7 @@ struct ScoringCatalogView: View {
     private func referenceSections(_ catalog: ScoringCatalog) -> some View {
         Section {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "flame.fill").foregroundStyle(.orange).padding(.top, 2)
+                Image(systemName: "flame.fill").foregroundStyle(Color.marchBonus).padding(.top, 2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Daily Streak").font(.subheadline.bold())
                     Text("Log \(CompetitionFormat.points(catalog.streakMinPoints))+ pts each day to keep your streak. Flame icon indicates streak-eligible activities.")
@@ -884,7 +893,7 @@ struct ScoringCatalogView: View {
             HStack(spacing: 6) {
                 Text(type.name).font(.subheadline.bold())
                 if type.contributesToStreak {
-                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(.orange)
+                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(Color.marchBonus)
                 }
                 if type.isNegative {
                     Text("Penalty")
@@ -905,10 +914,10 @@ struct ScoringCatalogView: View {
                     if let maxPer = type.maxPerChallenge {
                         Label(maxPer == 1 ? "One-time only" : "Max \(maxPer)x", systemImage: "lock.fill")
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(.purple)
+                            .foregroundStyle(Color.marchRose)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Color.purple.opacity(0.12), in: Capsule())
+                            .background(Color.marchRose.opacity(0.14), in: Capsule())
                     }
                     if !type.validWeeks.isEmpty {
                         Label("Week \(type.validWeeks.map(String.init).joined(separator: ", "))", systemImage: "calendar")
@@ -916,7 +925,7 @@ struct ScoringCatalogView: View {
                             .foregroundStyle(.blue)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Color.blue.opacity(0.12), in: Capsule())
+                            .background(Color.marchBonus.opacity(0.14), in: Capsule())
                     }
                 }
             }

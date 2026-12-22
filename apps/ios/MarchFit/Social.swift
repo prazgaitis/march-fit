@@ -151,7 +151,7 @@ struct PeopleSheet: View {
                     }
                 } else if failed { Button("Retry") { Task { await load() } } }
                 else { ProgressView() }
-            }.navigationTitle(activity == nil ? "Members" : "Likes")
+            }.marchCanvas().navigationTitle(activity == nil ? "Members" : "Likes")
                 .searchable(text: $search)
                 .toolbar { Button("Done") { dismiss() } }
         }.task { await load() }
@@ -212,7 +212,7 @@ struct Comments: View {
                 }
                 if busy { ProgressView() }
                 else if cursor != nil { Button("Older comments") { run(more: true) } }
-            }.listStyle(.plain).navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
+            }.listStyle(.plain).marchCanvas().navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }
                 .safeAreaInset(edge: .bottom) {
                     VStack(alignment: .leading) {
@@ -311,7 +311,7 @@ struct Inbox: View {
                     }
                 }
             } else if !failed { ProgressView() }
-        }.navigationTitle("Notifications").listStyle(.plain)
+        }.marchCanvas().navigationTitle("Notifications").listStyle(.plain)
             .toolbar { Button("Mark all read") { Task { await load(read: true) } } }
             .task { await load() }.refreshable { await load() }
     }

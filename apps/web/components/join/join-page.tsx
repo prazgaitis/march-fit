@@ -4,10 +4,11 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { notFound, redirect } from "next/navigation";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { api } from "@repo/backend";
 import type { Doc, Id } from "@repo/backend/_generated/dataModel";
 
-import { CountdownBoard } from "@/components/brand/countdown-board";
+import { RibbonMark } from "@/components/brand/ribbon-mark";
 import { WinnersBanner, type Winner } from "@/components/challenges/winners-banner";
 import { WelcomeVideo } from "@/components/challenges/welcome-video";
 import { PointsCalculator } from "@/components/site/points-calculator";
@@ -88,7 +89,8 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
       }
     : null;
 
-  const phase = getChallengePhase(challenge, serverToday());
+  const today = serverToday();
+  const phase = getChallengePhase(challenge, today);
   const hasEnded = phase.status === "ended";
   const owesPayment = Boolean(participation && price && participation.paymentStatus !== "paid");
 
@@ -97,8 +99,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
     redirect(`/challenges/${challenge.id}/dashboard`);
   }
 
-  const canManage =
-    user && (user.role === "admin" || challenge.creatorId === user._id);
+  const canManage = user && (user.role === "admin" || challenge.creatorId === user._id);
 
   let state: JoinState = "can-join";
   if (hasEnded) state = "ended";
@@ -112,9 +113,12 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
 
   async function getWinners(): Promise<Winner[]> {
     if (!challenge?.winners?.length) return [];
-    const leaderboard: Array<{ user: Person; totalPoints: number }> = await convex.query(api.queries.participations.getFullLeaderboard, {
-      challengeId,
-    });
+    const leaderboard: Array<{ user: Person; totalPoints: number }> = await convex.query(
+      api.queries.participations.getFullLeaderboard,
+      {
+        challengeId,
+      },
+    );
     return challenge.winners.map((winner) => {
       const entry = leaderboard.find((e) => e.user.id === winner.userId);
       return {
@@ -139,180 +143,283 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
   const morePeople = challenge.participantCount - people.length;
 
   return (
-    <div className="min-h-dvh bg-black pb-32 text-white lg:pb-0">
+    <div className="relative min-h-dvh overflow-x-clip bg-[#141A27] pb-32 text-[#F7F4F0] lg:pb-20">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_55%_45%_at_35%_-10%,rgba(216,137,162,0.12),transparent_70%),radial-gradient(ellipse_50%_45%_at_70%_-5%,rgba(236,208,120,0.08),transparent_70%)]"
+      />
+
       <SiteHeader user={user} returnPath={returnPath} />
 
-      <main>
-        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-6 sm:pt-12 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-16 lg:py-24">
-          <div>
-            {invite && (
-              <p className="mb-4 text-lg text-zinc-300">
-                <span className="font-semibold text-white">{invite.inviterName}</span> invited you
-                to join
-              </p>
-            )}
-            <h1 className="text-balance text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
-              {challenge.name}
-            </h1>
-            {challenge.description && (
-              <p className="mt-5 max-w-lg text-lg text-zinc-300">{challenge.description}</p>
-            )}
+      <main className="relative mx-auto max-w-5xl px-5 pt-8 sm:pt-12">
+        <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-10">
+          {/* Left column: challenge overview, ribbon countdown banner, video, scoring, roster */}
+          <div className="min-w-0 space-y-8">
+            <div>
+              {invite && (
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D889A2]/25 bg-[#D889A2]/12 px-3 py-1 text-xs font-medium text-[#D889A2]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{invite.inviterName} invited you</span>
+                </div>
+              )}
 
-            <dl className="my-8 grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-lg">
-              <dt className="text-zinc-500">When</dt>
-              <dd className="font-semibold">
-                {formatDateRange(challenge.startDate, challenge.endDate)}
-              </dd>
+              <h1 className="font-display text-balance text-3xl tracking-[-0.02em] text-[#F7F4F0] sm:text-5xl">
+                {challenge.name}
+              </h1>
+
+              {challenge.description && (
+                <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#9BA7BE] sm:text-lg">
+                  {challenge.description}
+                </p>
+              )}
+            </div>
+
+            {/* Editorial ribbon countdown card */}
+            <div className="flex items-center gap-5 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-5 shadow-[inset_0_1px_0_rgba(247,244,240,0.06)] sm:gap-6 sm:p-6">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#F7F4F0]/10 bg-[#141A27] p-2.5 sm:h-20 sm:w-20">
+                <RibbonMark mode="clasp" className="h-full w-full" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#ECD078]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      phase.status === "active"
+                        ? "bg-emerald-400"
+                        : phase.status === "upcoming"
+                          ? "bg-[#ECD078]"
+                          : "bg-[#9BA7BE]"
+                    }`}
+                  />
+                  <span>{phaseLabel(phase)}</span>
+                </div>
+                <p className="mt-1 font-display text-xl text-[#F7F4F0] sm:text-2xl">
+                  {formatDateRange(challenge.startDate, challenge.endDate)}
+                </p>
+                <div className="mt-3 flex h-1 w-28 overflow-hidden rounded-full">
+                  <span className="h-full w-1/2 bg-[#D889A2]" />
+                  <span className="h-full w-1/2 bg-[#ECD078]" />
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile-only compact summary strip with balanced 2-row grid */}
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-4 text-sm lg:hidden">
+              <div className="col-span-2 border-b border-[#F7F4F0]/[0.08] pb-3">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9BA7BE]">
+                  Dates
+                </dt>
+                <dd className="mt-1 font-medium text-[#F7F4F0]">
+                  {formatDateRange(challenge.startDate, challenge.endDate)}
+                </dd>
+              </div>
               {!hasEnded && (
-                <>
-                  <dt className="text-zinc-500">Cost</dt>
-                  <dd className="font-semibold">
+                <div>
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9BA7BE]">
+                    Entry
+                  </dt>
+                  <dd className="mt-1 font-mono font-medium text-[#F7F4F0]">
                     {price
                       ? `${price.isMinimum ? "From " : ""}${formatPrice(price.cents, price.currency)}`
                       : "Free"}
                   </dd>
-                </>
+                </div>
               )}
-              <dt className="text-zinc-500">{hasEnded ? "Played" : "Joined"}</dt>
-              <dd className="font-semibold">
-                {challenge.participantCount === 1
-                  ? "1 person"
-                  : `${challenge.participantCount} people`}
-              </dd>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9BA7BE]">
+                  {hasEnded ? "Played" : "Joined"}
+                </dt>
+                <dd className="mt-1 font-mono font-medium text-[#F7F4F0] tabular-nums">
+                  {challenge.participantCount === 1
+                    ? "1 person"
+                    : `${challenge.participantCount} people`}
+                </dd>
+              </div>
             </dl>
 
-            {state === "owes-payment" && (
-              <p className="mb-6 max-w-md text-lg text-amber-200">
-                Your spot is saved, but you can’t log workouts until you’ve paid.
-              </p>
+            {winners.length > 0 && <WinnersBanner winners={winners} />}
+
+            {(challenge.welcomeVideoUrl || challenge.welcomeMessage) && !hasEnded && (
+              <section className="space-y-4 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-5 sm:p-6">
+                {challenge.welcomeVideoUrl && (
+                  <WelcomeVideo
+                    url={challenge.welcomeVideoUrl}
+                    title={`Welcome to ${challenge.name}`}
+                  />
+                )}
+                {challenge.welcomeMessage && (
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F7F4F0]/85 sm:text-base">
+                    {challenge.welcomeMessage}
+                  </p>
+                )}
+              </section>
             )}
 
-            <JoinPanel
-              challengeId={challenge.id}
-              state={state}
-              price={price}
-              returnPath={returnPath}
-              inviteCode={invite?.code}
-              next={next}
-            />
+            {scored.length > 0 && !hasEnded && (
+              <section className="rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 sm:p-7">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#D889A2]">
+                  Scoring
+                </p>
+                <h2 className="mt-1.5 font-display text-xl text-[#F7F4F0] sm:text-2xl">
+                  How points work
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#9BA7BE]">
+                  Score {challenge.streakMinPoints} points in a day to keep your streak alive. The
+                  longer it runs, the bigger each day’s bonus.
+                </p>
 
-            {canManage && (
-              <p className="mt-6 text-sm text-zinc-400">
-                You run this challenge.{" "}
-                <Link
-                  href={`/challenges/${challenge.id}/dashboard`}
-                  className="text-white underline underline-offset-4"
-                >
-                  Open dashboard
-                </Link>{" "}
-                or{" "}
-                <Link
-                  href={`/challenges/${challenge.id}/admin`}
-                  className="text-white underline underline-offset-4"
-                >
-                  manage it
-                </Link>
-                .
-              </p>
+                <div className="mt-6">
+                  <PointsCalculator activities={calculator} />
+                </div>
+
+                <details className="group mt-7 border-t border-[#F7F4F0]/[0.08] pt-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-[#F7F4F0]/85 transition-colors hover:text-white">
+                    <span>All {scored.length} ways to score</span>
+                    <ChevronDown className="h-4 w-4 text-[#9BA7BE] transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ul className="mt-4 gap-x-10 sm:columns-2">
+                    {scored.map((activity) => (
+                      <li
+                        key={activity.id}
+                        className="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-[#F7F4F0]/[0.07] py-2.5 text-sm"
+                      >
+                        <span className="text-[#F7F4F0]/90">{activity.name}</span>
+                        <span className="shrink-0 text-right font-mono text-xs text-[#9BA7BE] tabular-nums">
+                          {activity.scoring}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </section>
             )}
-          </div>
 
-          <div className="order-first lg:order-none">
-            <CountdownBoard
-              startDate={challenge.startDate}
-              endDate={challenge.endDate}
-              today={serverToday()}
-            />
-            <p className="mt-4 hidden text-zinc-400 lg:block">{phaseNote()}</p>
-          </div>
-        </section>
+            {people.length > 0 && !hasEnded && (
+              <section className="rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 sm:p-7">
+                <div className="flex items-baseline justify-between gap-4">
+                  <div>
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#D889A2]">
+                      Roster
+                    </p>
+                    <h2 className="mt-1 font-display text-xl text-[#F7F4F0]">Who’s in</h2>
+                  </div>
+                  <span className="font-mono text-xs text-[#9BA7BE] tabular-nums">
+                    {challenge.participantCount}{" "}
+                    {challenge.participantCount === 1 ? "player" : "players"}
+                  </span>
+                </div>
 
-        {winners.length > 0 && (
-          <section className="mx-auto max-w-6xl px-5 pb-16">
-            <WinnersBanner winners={winners} />
-          </section>
-        )}
-
-        {(challenge.welcomeVideoUrl || challenge.welcomeMessage) && !hasEnded && (
-          <section className="mx-auto max-w-4xl space-y-5 px-5 pb-20">
-            {challenge.welcomeVideoUrl && (
-              <WelcomeVideo
-                url={challenge.welcomeVideoUrl}
-                title={`Welcome to ${challenge.name}`}
-              />
-            )}
-            {challenge.welcomeMessage && (
-              <p className="max-w-2xl whitespace-pre-wrap text-lg text-zinc-300">
-                {challenge.welcomeMessage}
-              </p>
-            )}
-          </section>
-        )}
-
-        {scored.length > 0 && !hasEnded && (
-          <section className="border-y border-zinc-800 bg-zinc-950">
-            <div className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
-              <h2 className="text-balance text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-                How scoring works
-              </h2>
-              <p className="mb-10 mt-4 max-w-xl text-lg text-zinc-400">
-                Score {challenge.streakMinPoints} points in a day to keep your streak going. The
-                longer it runs, the bigger each day’s bonus.
-              </p>
-              <PointsCalculator activities={calculator} />
-
-              <details className="group mt-12">
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 hover:text-zinc-300">
-                  All {scored.length} ways to score
-                </summary>
-                <ul className="mt-4 gap-x-16 sm:columns-2">
-                  {scored.map((activity) => (
-                    <li
-                      key={activity.id}
-                      className="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-zinc-800 py-3"
-                    >
-                      <span>{activity.name}</span>
-                      <span className="shrink-0 text-right text-zinc-400 tabular-nums">
-                        {activity.scoring}
+                <ul className="mt-5 grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
+                  {people.map((person) => (
+                    <li key={person.id} className="flex items-center gap-3 py-0.5">
+                      <UserAvatar
+                        user={{
+                          ...person,
+                          name: person.name ?? null,
+                          avatarUrl: person.avatarUrl ?? null,
+                        }}
+                        size="sm"
+                        disableLink
+                      />
+                      <span className="truncate text-sm font-medium text-[#F7F4F0]/90">
+                        {person.name ?? person.username}
                       </span>
                     </li>
                   ))}
                 </ul>
-              </details>
-            </div>
-          </section>
-        )}
 
-        {people.length > 0 && !hasEnded && (
-          <section className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
-            <h2 className="text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-              Who’s in
-            </h2>
-            <ul className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-              {people.map((person) => (
-                <li key={person.id} className="flex items-center gap-3">
-                  <UserAvatar
-                    user={{
-                      ...person,
-                      name: person.name ?? null,
-                      avatarUrl: person.avatarUrl ?? null,
-                    }}
-                    disableLink
-                  />
-                  <span className="truncate font-medium">{person.name ?? person.username}</span>
-                </li>
-              ))}
-            </ul>
-            {morePeople > 0 && <p className="mt-6 text-zinc-400">And {morePeople} more.</p>}
-          </section>
-        )}
+                {morePeople > 0 && (
+                  <p className="mt-4 text-xs text-[#9BA7BE]">And {morePeople} more already in.</p>
+                )}
+              </section>
+            )}
+          </div>
+
+          {/* Right column: sticky registration card (desktop) + fixed CTA bar (mobile) */}
+          <aside className="lg:sticky lg:top-24">
+            <div className="hidden rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(247,244,240,0.06)] lg:block">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#9BA7BE]">
+                {hasEnded ? "Summary" : "Registration"}
+              </p>
+
+              <dl className="mt-4 divide-y divide-[#F7F4F0]/[0.08] text-sm">
+                <div className="flex items-baseline justify-between gap-4 py-3 first:pt-0">
+                  <dt className="text-[#9BA7BE]">Dates</dt>
+                  <dd className="text-right font-medium text-[#F7F4F0]">
+                    {formatDateRange(challenge.startDate, challenge.endDate)}
+                  </dd>
+                </div>
+                {!hasEnded && (
+                  <div className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-[#9BA7BE]">Entry</dt>
+                    <dd className="text-right font-mono font-medium text-[#F7F4F0]">
+                      {price
+                        ? `${price.isMinimum ? "From " : ""}${formatPrice(price.cents, price.currency)}`
+                        : "Free"}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between gap-4 py-3 last:pb-0">
+                  <dt className="text-[#9BA7BE]">{hasEnded ? "Played" : "Joined"}</dt>
+                  <dd className="text-right font-mono font-medium text-[#F7F4F0] tabular-nums">
+                    {challenge.participantCount === 1
+                      ? "1 person"
+                      : `${challenge.participantCount} people`}
+                  </dd>
+                </div>
+              </dl>
+
+              {state === "owes-payment" && (
+                <p className="mt-5 rounded-xl border border-[#ECD078]/25 bg-[#ECD078]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#ECD078]">
+                  Your spot is saved, but you can’t log workouts until you complete payment.
+                </p>
+              )}
+
+              <div className="mt-6">
+                <JoinPanel
+                  challengeId={challenge.id}
+                  state={state}
+                  price={price}
+                  returnPath={returnPath}
+                  inviteCode={invite?.code}
+                  next={next}
+                />
+              </div>
+
+              {canManage && (
+                <div className="mt-5 flex items-center justify-between border-t border-[#F7F4F0]/[0.08] pt-4 text-xs text-[#9BA7BE]">
+                  <span>Organizer</span>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href={`/challenges/${challenge.id}/dashboard`}
+                      className="font-medium text-[#F7F4F0] transition-colors hover:text-[#ECD078]"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      href={`/challenges/${challenge.id}/admin`}
+                      className="font-medium text-[#F7F4F0] transition-colors hover:text-[#ECD078]"
+                    >
+                      Manage
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile fixed CTA bar */}
+            <div className="lg:hidden">
+              <JoinPanel
+                challengeId={challenge.id}
+                state={state}
+                price={price}
+                returnPath={returnPath}
+                inviteCode={invite?.code}
+                next={next}
+              />
+            </div>
+          </aside>
+        </div>
       </main>
     </div>
   );
-
-  function phaseNote(): string {
-    if (phase.status === "upcoming") return `Starts ${formatDateRange(challenge!.startDate, challenge!.endDate).split(" to ")[0]}.`;
-    if (phase.status === "active") return `${phaseLabel(phase)}. You can still join.`;
-    return "The results are in.";
-  }
 }

@@ -481,6 +481,7 @@ private struct AccountProfileEditor: View {
                 }
             }
         }
+        .marchCanvas()
         .navigationTitle("Edit Profile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -666,6 +667,7 @@ private struct AccountInvitationsView: View {
                 }
             }
         }
+        .marchCanvas()
         .navigationTitle("Invite Friends")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: challengeID) { await load() }

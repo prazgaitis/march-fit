@@ -56,7 +56,7 @@ interface InitialFeedResponse {
 
 function DashboardSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-4">
       <div className="h-24 animate-pulse rounded-xl bg-zinc-900/50" />
       {[1, 2, 3].map((i) => (
         <div key={i} className="h-48 animate-pulse rounded-xl bg-zinc-900/50" />
@@ -116,7 +116,7 @@ async function DashboardContent({ challengeSlug }: { challengeSlug: string }) {
   if (!challenge) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-4">
       {dateOnlyToUtcMs(challenge.startDate) > Date.now() && (
         <OnboardingCard
           challengeId={challenge._id}

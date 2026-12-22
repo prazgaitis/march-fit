@@ -135,7 +135,7 @@ struct StoryStrip: View {
     private func portrait(_ name: String, _ url: URL?, mine: Bool) -> some View {
         VStack(spacing: 7) {
             MemberAvatar(name: name, url: url, size: 62).padding(4)
-                .overlay(Circle().stroke(LinearGradient(colors: [.indigo, .pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
+                .overlay(Circle().stroke(LinearGradient(colors: [.marchRose, .marchBonus], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             Text(mine ? "Your story" : name).font(.caption).lineLimit(1).foregroundStyle(.secondary)
         }.frame(width: 76)
     }

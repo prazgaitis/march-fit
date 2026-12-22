@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { cookies } from "next/headers";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Young_Serif } from "next/font/google";
 import { ConvexProviderWrapper } from "@/components/providers/convex-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/next";
@@ -19,12 +19,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const youngSerif = Young_Serif({
+  weight: "400",
+  variable: "--font-young-serif",
+  subsets: ["latin"],
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
+  themeColor: "#141A27",
 };
 
 export const metadata: Metadata = {
@@ -66,9 +72,9 @@ export default async function RootLayout({
 
   return (
     <ConvexProviderWrapper initialToken={token ?? null}>
-      <html lang="en">
+      <html lang="en" className="dark">
         <body
-          className={`${geistSans.variable} ${geistMono.variable} bg-black text-white antialiased`}
+          className={`${geistSans.variable} ${geistMono.variable} ${youngSerif.variable} bg-[#141A27] text-[#F7F4F0] antialiased`}
         >
           {children}
           <Toaster />

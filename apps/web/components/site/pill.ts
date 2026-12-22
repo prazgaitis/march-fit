@@ -1,6 +1,6 @@
-/** The one prominent action on pages outside the dashboard. */
+/** Tactile primary and secondary actions in the Midnight Navy colorway. */
 export const primaryPill =
-  "inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-white px-8 text-base font-bold text-black transition-colors hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#ECD078] px-5 text-sm font-semibold text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#F2DB90] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ECD078] disabled:pointer-events-none disabled:opacity-50";
 
 export const secondaryPill =
-  "inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-zinc-700 px-8 text-base font-bold text-white transition-colors hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#F7F4F0]/14 bg-[#F7F4F0]/[0.05] px-5 text-sm font-medium text-[#F7F4F0] transition-all hover:border-[#F7F4F0]/25 hover:bg-[#F7F4F0]/[0.09] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ECD078] disabled:pointer-events-none disabled:opacity-50";

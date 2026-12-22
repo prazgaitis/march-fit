@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { api } from "@repo/backend";
 import type { Doc } from "@repo/backend/_generated/dataModel";
 
@@ -47,47 +48,69 @@ export default async function ChallengesPage() {
   const past = others.filter((c) => c.endDate < today);
 
   return (
-    <div className="min-h-dvh bg-black text-white">
+    <div className="min-h-dvh bg-[#141A27] text-[#F7F4F0]">
       <SiteHeader user={user} />
-      <main className="mx-auto max-w-6xl space-y-16 px-5 pb-20 pt-8 sm:pt-12">
+      <main className="mx-auto max-w-5xl space-y-10 px-5 pb-20 pt-8 sm:pt-12">
+        <div>
+          <h1 className="font-display text-3xl tracking-[-0.02em] text-[#F7F4F0]">Challenges</h1>
+          <p className="mt-1.5 text-sm text-[#9BA7BE]">
+            Jump into an active challenge or browse past years.
+          </p>
+        </div>
+
         {open.length > 0 && (
-          <section>
-            <h1 className="mb-6 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
+          <section className="space-y-3">
+            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#9BA7BE]">
               Open to join
-            </h1>
-            {open.map((challenge) => (
-              <div
-                key={challenge.id}
-                className="flex flex-col gap-6 border-t border-zinc-800 py-8 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <h2 className="text-2xl font-bold sm:text-3xl">{challenge.name}</h2>
-                  <p className="mt-1 text-zinc-400">
-                    {formatDateRange(challenge.startDate, challenge.endDate)}.{" "}
-                    {phaseLabel(getChallengePhase(challenge, today))}.
-                  </p>
-                </div>
-                <Link href={`/challenges/${challenge.id}`} className={primaryPill}>
-                  See details
-                </Link>
-              </div>
-            ))}
+            </h2>
+            <div className="space-y-3">
+              {open.map((challenge) => {
+                const phase = getChallengePhase(challenge, today);
+                const dot =
+                  phase.status === "active"
+                    ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"
+                    : "bg-[#ECD078] shadow-[0_0_8px_rgba(236,208,120,0.75)]";
+                return (
+                  <div
+                    key={challenge.id}
+                    className="flex flex-col gap-5 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-5 shadow-[inset_0_1px_0_rgba(247,244,240,0.06)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                  >
+                    <div>
+                      <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#ECD078]">
+                        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+                        <span>{phaseLabel(phase)}</span>
+                      </div>
+                      <h3 className="font-display text-xl text-[#F7F4F0]">{challenge.name}</h3>
+                      <p className="mt-1 text-sm text-[#9BA7BE]">
+                        {formatDateRange(challenge.startDate, challenge.endDate)}
+                      </p>
+                    </div>
+                    <Link href={`/challenges/${challenge.id}`} className={`${primaryPill} shrink-0`}>
+                      View challenge
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
 
         <ChallengeRows
-          title="Yours"
+          title="Your challenges"
           challenges={joined}
           today={today}
           hrefFor={(id) => `/challenges/${id}/dashboard`}
           empty="You haven’t joined a challenge yet."
         />
+
         {past.length > 0 && (
           <ChallengeRows
-            title="Finished"
+            title="Past challenges"
             challenges={past}
             today={today}
             hrefFor={(id) => `/challenges/${id}`}
+            muted
           />
         )}
       </main>
@@ -101,36 +124,70 @@ function ChallengeRows({
   today,
   hrefFor,
   empty,
+  muted = false,
 }: {
   title: string;
   challenges: ListedChallenge[];
   today: string;
   hrefFor: (id: string) => string;
   empty?: string;
+  muted?: boolean;
 }) {
   return (
-    <section>
-      <h2 className="mb-4 text-2xl font-black uppercase tracking-tight">{title}</h2>
+    <section className="space-y-3">
+      <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#9BA7BE]">
+        {title}
+      </h2>
       {challenges.length === 0 ? (
-        <p className="text-zinc-400">{empty}</p>
+        <div className="rounded-2xl border border-[#F7F4F0]/[0.08] bg-[#192030]/60 px-5 py-6 text-sm text-[#9BA7BE]">
+          {empty}
+        </div>
       ) : (
-        <ul>
-          {challenges.map((challenge) => (
-            <li key={challenge.id} className="border-t border-zinc-800">
-              <Link
-                href={hrefFor(challenge.id)}
-                className="-mx-3 grid gap-x-6 rounded-lg px-3 py-4 transition-colors hover:bg-zinc-900 sm:grid-cols-[1fr_auto_8rem] sm:items-baseline"
-              >
-                <span className="text-lg font-semibold">{challenge.name}</span>
-                <span className="text-zinc-400">
-                  {formatDateRange(challenge.startDate, challenge.endDate)}
-                </span>
-                <span className="text-zinc-400 sm:text-right">
-                  {phaseLabel(getChallengePhase(challenge, today))}
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="divide-y divide-[#F7F4F0]/[0.07] overflow-hidden rounded-2xl border border-[#F7F4F0]/10 bg-[#192030]">
+          {challenges.map((challenge) => {
+            const phase = getChallengePhase(challenge, today);
+            const dot =
+              phase.status === "active"
+                ? "bg-emerald-400"
+                : phase.status === "upcoming"
+                  ? "bg-[#ECD078]"
+                  : "bg-[#9BA7BE]/45";
+
+            return (
+              <li key={challenge.id}>
+                <Link
+                  href={hrefFor(challenge.id)}
+                  className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#F7F4F0]/[0.04]"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                    <div className="min-w-0">
+                      <span
+                        className={`block truncate text-sm font-medium sm:text-base ${
+                          muted ? "text-[#F7F4F0]/75 group-hover:text-[#F7F4F0]" : "text-[#F7F4F0]"
+                        }`}
+                      >
+                        {challenge.name}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[#9BA7BE] sm:hidden">
+                        {formatDateRange(challenge.startDate, challenge.endDate)} ·{" "}
+                        {phaseLabel(phase)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-5">
+                    <span className="hidden text-xs text-[#9BA7BE] sm:inline">
+                      {formatDateRange(challenge.startDate, challenge.endDate)}
+                    </span>
+                    <span className="hidden w-28 text-right font-mono text-xs text-[#9BA7BE] sm:inline">
+                      {phaseLabel(phase)}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[#9BA7BE]/60 transition-transform group-hover:translate-x-0.5 group-hover:text-[#F7F4F0]" />
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

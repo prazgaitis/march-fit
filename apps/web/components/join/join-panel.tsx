@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -88,19 +88,20 @@ export function JoinPanel({
 
   if (state === "invite-only") {
     return (
-      <p className="text-lg text-zinc-300">
+      <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3.5 text-sm leading-relaxed text-zinc-400">
         This challenge is invite-only. Ask someone who’s in it to send you their invite link.
-      </p>
+      </div>
     );
   }
 
   if (state === "ended") {
     return next ? (
-      <Link href={`/challenges/${next.id}`} className={primaryPill}>
+      <Link href={`/challenges/${next.id}`} className={`${primaryPill} w-full`}>
         See {next.name}
+        <ArrowRight className="h-4 w-4" />
       </Link>
     ) : (
-      <Link href="/challenges" className={secondaryPill}>
+      <Link href="/challenges" className={`${secondaryPill} w-full`}>
         See other challenges
       </Link>
     );
@@ -111,23 +112,27 @@ export function JoinPanel({
     price && (price.isMinimum ? `${amount} minimum. You choose the amount at checkout.` : null);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-black px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static lg:border-0 lg:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#F7F4F0]/10 bg-[#141A27]/95 px-5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       {error && (
-        <p role="alert" className="mb-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="mb-3 rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-red-300"
+        >
           {error}
         </p>
       )}
 
       {state === "signed-out" ? (
-        <Link href={authHref("/sign-up", returnPath)} className={`${primaryPill} w-full lg:w-auto`}>
+        <Link href={authHref("/sign-up", returnPath)} className={`${primaryPill} w-full`}>
           Sign up to join
+          <ArrowRight className="h-4 w-4" />
         </Link>
       ) : (
         <button
           type="button"
           onClick={handleJoin}
           disabled={isWorking}
-          className={`${primaryPill} w-full lg:w-auto`}
+          className={`${primaryPill} w-full`}
         >
           {isWorking && <Loader2 className="h-4 w-4 animate-spin" />}
           {isWorking
@@ -141,17 +146,18 @@ export function JoinPanel({
                   ? `Join from ${amount}`
                   : `Join for ${amount}`
                 : "Join challenge"}
+          {!isWorking && <ArrowRight className="h-4 w-4" />}
         </button>
       )}
 
       {(priceNote || state === "signed-out") && (
-        <p className="mt-2 text-center text-sm text-zinc-400 lg:mt-4 lg:text-left">
+        <p className="mt-2.5 text-center text-xs text-[#9BA7BE]">
           {state === "signed-out" ? (
             <>
               Already have an account?{" "}
               <Link
                 href={authHref("/sign-in", returnPath)}
-                className="font-semibold text-white underline underline-offset-4"
+                className="font-medium text-[#ECD078] underline decoration-[#ECD078]/40 underline-offset-4 hover:decoration-[#ECD078]"
               >
                 Sign in
               </Link>

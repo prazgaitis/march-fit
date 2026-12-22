@@ -60,8 +60,8 @@ export function StoriesRow({
               onClick={() => onStoryPress(myStoryIndex)}
               className="flex shrink-0 flex-col items-center gap-1.5"
             >
-              <div className="rounded-full bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-500 p-[2.5px]">
-                <div className="rounded-full bg-black p-[2px]">
+              <div className="rounded-full bg-gradient-to-br from-[#D889A2] to-[#ECD078] p-[2.5px]">
+                <div className="rounded-full bg-[#141A27] p-[2px]">
                   <Avatar className="h-16 w-16">
                     <AvatarImage
                       src={currentUser.avatarUrl ?? undefined}
@@ -100,8 +100,8 @@ export function StoriesRow({
                         </AvatarFallback>
                       </Avatar>
                     </div>
-                    <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 ring-2 ring-black">
-                      <Plus className="h-3 w-3 text-white" />
+                    <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#ECD078] text-[#192030] ring-2 ring-[#141A27]">
+                      <Plus className="h-3 w-3" strokeWidth={2.5} />
                     </div>
                   </div>
                   <span className="w-16 truncate text-center text-[11px] text-zinc-400">
@@ -122,8 +122,8 @@ export function StoriesRow({
               onClick={() => onStoryPress(originalIndex)}
               className="flex shrink-0 flex-col items-center gap-1.5"
             >
-              <div className="rounded-full bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-500 p-[2.5px]">
-                <div className="rounded-full bg-black p-[2px]">
+              <div className="rounded-full bg-gradient-to-br from-[#D889A2] to-[#ECD078] p-[2.5px]">
+                <div className="rounded-full bg-[#141A27] p-[2px]">
                   <Avatar className="h-16 w-16">
                     <AvatarImage
                       src={story.user.avatarUrl ?? undefined}

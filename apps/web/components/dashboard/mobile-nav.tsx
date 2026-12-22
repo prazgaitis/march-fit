@@ -33,7 +33,7 @@ export function MobileNav({ challengeId, challengeName, currentUserId, challenge
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-zinc-950 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[#F7F4F0]/10 bg-[#141A27]/95 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-5 items-center">
@@ -148,7 +148,7 @@ function MoreDrawer({
           <span className="text-[10px] font-medium">More</span>
         </button>
       </DrawerTrigger>
-      <DrawerContent className="border-zinc-800 bg-zinc-950">
+      <DrawerContent className="border-[#F7F4F0]/10 bg-[#141A27]">
         <DrawerTitle className="sr-only">Navigation</DrawerTitle>
         <nav className="flex flex-col gap-1 overflow-y-auto px-4 pb-8 pt-2">
           {overflowItems.map((item) => {
@@ -172,7 +172,7 @@ function MoreDrawer({
               </Link>
             );
           })}
-          <div className="mt-2 border-t border-zinc-800 pt-4">
+          <div className="mt-2 border-t border-[#F7F4F0]/10 pt-4">
             <p className="px-3 pb-2 font-bold text-white">{challengeName}</p>
             <ChallengeSwitchLinks
               challengeId={challengeId}

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = push
+        MarchTheme.apply()
         return true
     }
 
@@ -66,6 +67,7 @@ struct Home: View {
                     if feed.challenge != nil {
                         NavigationStack {
                             timeline(feed)
+                                .background(Color.marchGround.ignoresSafeArea())
                                 .navigationDestination(item: $mentionID) { id in profile(id, in: feed) }
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
                                 .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +102,8 @@ struct Home: View {
                             } else {
                                 history(feed, personal: true)
                             }
-                        }.toolbar {
+                        }
+                        .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
                                 NavigationLink { settings(feed) } label: {
                                     Label("Settings", systemImage: "gearshape")
@@ -109,6 +112,7 @@ struct Home: View {
                         }
                     }.tabItem { Label("Profile", systemImage: "person") }.tag(2)
                 }.id(feed.challenge?.id)
+                    .background(Color.marchGround.ignoresSafeArea())
                     .sheet(isPresented: $composing) {
                         if let challenge = feed.challenge, feed.archive == nil {
                             WorkoutComposer(challenge: challenge, account: feed.account, story: storyMode, saved: {})
@@ -214,7 +218,7 @@ struct Home: View {
                                 .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .overlay(alignment: .bottom) {
-                                    if tabs.selected == tab { Capsule().fill(Color.indigo).frame(width: 60, height: 4) }
+                                    if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
                                 }
                         }.accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
                     }
@@ -265,46 +269,48 @@ struct Home: View {
 
     private func settings(_ feed: Feed) -> some View {
         List {
-            AccountSettings(feed: feed, onChange: {
-                Task { await refresh(syncHealth: false) }
-            })
-            Section("Workout imports") {
-                let enabled = health.account == feed.account
-                let paused = enabled && feed.strava && !health.dualImport
-                if enabled {
-                    LabeledContent("Apple Health", value: paused ? "Paused" : "Enabled")
-                }
-                if !enabled || paused {
-                    Button("Connect Apple Health", systemImage: "heart.fill") { confirm = true }.disabled(busy)
-                }
-                if feed.strava {
-                    Text("Use both to include workouts missing from Strava. When recordings match, the first one imported counts. Different start times or categories may still create duplicates.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                if enabled {
-                    if !paused {
-                        Button("Sync now") { Task { await refresh() } }.disabled(busy)
+            Group {
+                AccountSettings(feed: feed, onChange: {
+                    Task { await refresh(syncHealth: false) }
+                })
+                Section("Workout imports") {
+                    let enabled = health.account == feed.account
+                    let paused = enabled && feed.strava && !health.dualImport
+                    if enabled {
+                        LabeledContent("Apple Health", value: paused ? "Paused" : "Enabled")
                     }
-                    Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
+                    if !enabled || paused {
+                        Button("Connect Apple Health", systemImage: "heart.fill") { confirm = true }.disabled(busy)
+                    }
+                    if feed.strava {
+                        Text("Use both to include workouts missing from Strava. When recordings match, the first one imported counts. Different start times or categories may still create duplicates.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if enabled {
+                        if !paused {
+                            Button("Sync now") { Task { await refresh() } }.disabled(busy)
+                        }
+                        Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
+                    }
+                    if !health.message.isEmpty {
+                        Text(health.message).font(.footnote)
+                    }
                 }
-                if !health.message.isEmpty {
-                    Text(health.message).font(.footnote)
+                PushSettingsSection(account: feed.account)
+                Section("Display") {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
+                    }
                 }
-            }
-            PushSettingsSection(account: feed.account)
-            Section("Display") {
-                Picker("Appearance", selection: $appearance) {
-                    ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
+                Section("About") {
+                    PrivacyButton()
+                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 }
-            }
-            Section("About") {
-                PrivacyButton()
-                LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
-            }
-            Section {
-                Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
-            }
-        }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+                Section {
+                    Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
+                }
+            }.listRowBackground(Color.marchSurface)
+        }.marchCanvas().navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
     }
 
     private func history(_ feed: Feed, personal: Bool) -> some View {
@@ -326,7 +332,7 @@ struct Home: View {
                             Image(systemName: "arrow.right").font(.caption.bold()).foregroundStyle(.secondary)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityHint("Open challenge feed")
-                }
+                }.listRowBackground(Color.marchSurface)
             }
             if !personal, feed.challenge != nil, feed.archive == nil {
                 community(feed)
@@ -344,8 +350,8 @@ struct Home: View {
                         challengeRow(challenge, active: false)
                     }
                 }
-            }
-        }.navigationTitle(personal ? "Profile" : "Challenges")
+            }.listRowBackground(Color.marchSurface)
+        }.marchCanvas().navigationTitle(personal ? "Profile" : "Challenges")
             .refreshable { await refresh() }
     }
 
@@ -356,7 +362,7 @@ struct Home: View {
             } label: {
                 Label("Forum", systemImage: "bubble.left.and.bubble.right")
             }
-        }
+        }.listRowBackground(Color.marchSurface)
         ChallengeEvents(feed: feed)
     }
 
@@ -374,11 +380,11 @@ struct Home: View {
                             .navigationDestination(for: String.self) { id in profile(id, in: past) }
                     } label: {
                         Label("Leaderboard", systemImage: "trophy")
-                    }
+                    }.listRowBackground(Color.marchSurface)
                     community(past)
                 }
             }
-        }.navigationTitle(challenge.name)
+        }.marchCanvas().navigationTitle(challenge.name)
     }
 
     @MainActor private func refresh(afterLogin: Bool = false, syncHealth: Bool = true) async {

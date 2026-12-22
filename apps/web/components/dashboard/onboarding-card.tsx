@@ -194,9 +194,9 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
               className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-zinc-900/60"
             >
               {step.complete ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-green-400" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               ) : (
-                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-indigo-500/60 text-[10px] font-semibold text-indigo-400">
+                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-white/25 text-[10px] font-semibold text-zinc-300">
                   {index + 1}
                 </div>
               )}
