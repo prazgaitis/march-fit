@@ -41,7 +41,8 @@
   inset-inline: 0;
   height: 145cqw;
   display: grid;
-  place-items: center;
+  /* Center the column itself, so letters wider than the tile overhang both sides. */
+  place-content: center;
   font-size: 96cqw;
   line-height: 1;
 }

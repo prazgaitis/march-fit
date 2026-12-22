@@ -45,3 +45,4 @@ home page still advertised March 2026 and said nothing about how the challenge w
 - Screenshots at 390 and 1440 px: signed out, non-member, unpaid, paid, invited, finished.
 - Not checked: a real Stripe payment. Local data includes the live payment settings.
 - Follow-up: replaced slogan headings with plain ones, used the app icon tile as the logo, and tidied the site header and dashboard sidebar.
+- Sign-in, sign-up, forgot and reset password share one layout (`components/auth/auth-ui.tsx`) with the flip board. Fixed wide letters (M, W) sitting off-centre and clipping in flip tiles.
