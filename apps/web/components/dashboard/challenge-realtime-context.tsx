@@ -11,24 +11,10 @@ import {
 } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '@repo/backend';
+import { memberStats } from '@/lib/challenge-stats';
 import type { Id } from '@repo/backend/_generated/dataModel';
 
-interface LeaderboardUser {
-  id: string;
-  name: string | null;
-  username: string;
-  avatarUrl: string | null;
-}
-
-export interface LeaderboardEntry {
-  participantId: string;
-  totalPoints: number;
-  currentStreak: number;
-  user: LeaderboardUser;
-}
-
 export interface ChallengeStats {
-  totalActivities: number;
   totalParticipants: number;
   totalPoints: number;
   daysRemaining: number;
@@ -39,12 +25,11 @@ export interface ChallengeStats {
 
 export interface ChallengeSummary {
   stats: ChallengeStats;
-  leaderboard: LeaderboardEntry[];
   latestActivityId: string | null;
   timestamp: string;
 }
 
-// --- Summary context (leaderboard, stats) ---
+// --- Summary context (stats) ---
 interface ChallengeSummaryContextValue {
   summary: ChallengeSummary;
   connectionState: 'connecting' | 'open' | 'error';
@@ -82,33 +67,33 @@ export function ChallengeRealtimeProvider({
   );
 
   // Use Convex query for live updates
-  const liveData = useQuery(api.queries.challenges.getDashboardData, {
-    challengeId: challengeId as Id<"challenges">,
-    userId: userId as Id<"users">,
-  });
+  const challengeSummary = useQuery(
+    api.queries.challenges.getDashboardSummary,
+    { challengeId: challengeId as Id<"challenges"> },
+  );
+  const participation = useQuery(
+    api.queries.participations.getByUserAndChallenge,
+    {
+      challengeId: challengeId as Id<"challenges">,
+      userId: userId as Id<"users">,
+    },
+  );
+  const isLive = challengeSummary !== undefined && participation !== undefined;
 
   const summary: ChallengeSummary = useMemo(() => {
-    if (!liveData) return initialSummary;
-
-    const { stats, leaderboard, latestActivityId } = liveData;
-
-    const formattedLeaderboard: LeaderboardEntry[] = leaderboard.map((entry: LeaderboardEntry) => ({
-      participantId: entry.participantId,
-      totalPoints: entry.totalPoints,
-      currentStreak: entry.currentStreak,
-      user: entry.user,
-    }));
+    if (challengeSummary === undefined || participation === undefined) {
+      return initialSummary;
+    }
 
     return {
         stats: {
             ...initialSummary.stats,
-            ...stats,
+            ...memberStats(challengeSummary.pointTotals, participation),
         },
-        leaderboard: formattedLeaderboard,
-        latestActivityId: latestActivityId ?? null,
+        latestActivityId: challengeSummary.latestActivityId,
         timestamp: new Date().toISOString(),
     };
-  }, [liveData, initialSummary]);
+  }, [challengeSummary, participation, initialSummary]);
 
   useEffect(() => {
     if (
@@ -128,9 +113,9 @@ export function ChallengeRealtimeProvider({
   const summaryValue = useMemo(
     () => ({
       summary,
-      connectionState: (liveData ? 'open' : 'connecting') as 'connecting' | 'open' | 'error',
+      connectionState: (isLive ? 'open' : 'connecting') as 'connecting' | 'open' | 'error',
     }),
-    [summary, liveData],
+    [summary, isLive],
   );
 
   const notificationValue = useMemo(
@@ -151,7 +136,7 @@ export function ChallengeRealtimeProvider({
 }
 
 /**
- * Use for components that need the full summary (leaderboard, stats).
+ * Use for components that need the summary stats.
  * Re-renders on every Convex update.
  */
 export function useChallengeSummary() {

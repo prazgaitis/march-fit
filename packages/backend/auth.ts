@@ -98,7 +98,8 @@ function getTrustedOrigins(siteUrl?: string): string[] {
  * This provides the adapter and HTTP route registration for Better Auth
  */
 export const authComponent = createClient<DataModel>(components.betterAuth, {
-  verbose: true,
+  // Verbose output includes request headers, so session cookies reach the logs.
+  verbose: verboseAuthLogging,
 });
 
 /**

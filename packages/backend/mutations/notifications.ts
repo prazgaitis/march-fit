@@ -9,12 +9,12 @@ export const markAllAsRead = mutation({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const notifications = await ctx.db
+    const unread = await ctx.db
       .query("notifications")
-      .withIndex("userId", (q) => q.eq("userId", args.userId))
+      .withIndex("userReadAt", (q) =>
+        q.eq("userId", args.userId).eq("readAt", undefined),
+      )
       .collect();
-
-    const unread = notifications.filter((n) => !n.readAt);
     const now = Date.now();
 
     await Promise.all(

@@ -1,4 +1,4 @@
-import type { StoryItem, StorySlide } from "@/lib/home/contract";
+import { STORY_MAX_AGE_MS, type StoryItem, type StorySlide } from "@/lib/home/contract";
 import { getOptimizedMediaUrl, getOptimizedVideoPlaybackUrl, resolveMediaIds } from "@/lib/media-optimizer";
 
 /** Minimal activity shape needed to build story slides */
@@ -125,5 +125,5 @@ export function buildStoriesFromFeed(
 }
 
 export function homeStories(items: Parameters<typeof buildStoriesFromFeed>[0], challengeId: string, optimized: boolean) {
-  return buildStoriesFromFeed(items, challengeId, 48 * 60 * 60 * 1000, 20, optimized);
+  return buildStoriesFromFeed(items, challengeId, STORY_MAX_AGE_MS, 20, optimized);
 }

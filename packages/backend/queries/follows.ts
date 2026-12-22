@@ -1,5 +1,6 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
 import { getCurrentUser } from "../lib/ids";
 
 /**
@@ -220,11 +221,21 @@ export const getSuggestions = query({
 
     const limit = Math.min(Math.max(args.limit ?? 10, 1), 50);
 
-    const [participations, follows, affinities] = await Promise.all([
-      ctx.db
+    // Look participants up one at a time. Reading the whole challenge here would
+    // re-run this query for every viewer each time anyone's points change.
+    const isParticipant = async (userId: Id<"users">) =>
+      (await ctx.db
         .query("userChallenges")
-        .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-        .collect(),
+        .withIndex("userChallengeUnique", (q) =>
+          q.eq("userId", userId).eq("challengeId", args.challengeId),
+        )
+        .first()) !== null;
+
+    if (!(await isParticipant(currentUser._id))) {
+      return [];
+    }
+
+    const [follows, affinities] = await Promise.all([
       ctx.db
         .query("follows")
         .withIndex("followerId", (q) => q.eq("followerId", currentUser._id))
@@ -239,11 +250,6 @@ export const getSuggestions = query({
         .order("desc")
         .take(limit * 5),
     ]);
-
-    const participantIds = new Set(participations.map((p) => p.userId));
-    if (!participantIds.has(currentUser._id)) {
-      return [];
-    }
 
     const alreadyFollowing = new Set(follows.map((follow) => follow.followingId));
 
@@ -261,8 +267,8 @@ export const getSuggestions = query({
       const authorId = affinity.authorUserId;
       if (authorId === currentUser._id) continue;
       if (alreadyFollowing.has(authorId)) continue;
-      if (!participantIds.has(authorId)) continue;
       if (affinity.score <= 0) continue;
+      if (!(await isParticipant(authorId))) continue;
 
       const user = await ctx.db.get(authorId);
       if (!user) continue;

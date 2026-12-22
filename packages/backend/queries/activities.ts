@@ -525,17 +525,19 @@ export const getUserStories = query({
     const maxItems = args.limit ?? 20;
     const currentUser = await getCurrentUser(ctx);
 
-    const activities = await ctx.db
+    // Read newest first and stop once there are enough activities with media.
+    const withMedia: Doc<"activities">[] = [];
+    const activities = ctx.db
       .query("activities")
-      .withIndex("userId", (q) => q.eq("userId", args.userId))
+      .withIndex("challengeAuthor", (q) =>
+        q.eq("challengeId", args.challengeId).eq("userId", args.userId),
+      )
       .filter(notDeleted)
-      .order("desc")
-      .collect();
-
-    // Filter to this challenge and only activities with media
-    const withMedia = activities
-      .filter((a) => a.challengeId === args.challengeId && hasAnyMedia(a))
-      .slice(0, maxItems);
+      .order("desc");
+    for await (const activity of activities) {
+      if (withMedia.length >= maxItems) break;
+      if (hasAnyMedia(activity)) withMedia.push(activity);
+    }
 
     if (withMedia.length === 0) return [];
 

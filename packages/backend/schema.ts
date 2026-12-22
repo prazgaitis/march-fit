@@ -433,6 +433,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("userId", ["userId"])
+    .index("userReadAt", ["userId", "readAt"])
     .index("actorId", ["actorId"]),
 
   // Follows (user follow relationships)

@@ -23,10 +23,13 @@ export interface StoryItem {
   slides: StorySlide[];
 }
 
+export const STORY_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
 export const storyQueryOptions = {
   includeEngagementCounts: true,
   includeMediaUrls: true,
   candidateLimit: 100,
+  storyMaxAgeMs: STORY_MAX_AGE_MS,
 } as const;
 
 export type ChallengeSummary = {

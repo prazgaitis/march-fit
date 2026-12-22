@@ -1,6 +1,8 @@
 import "server-only";
 
 import { convexBetterAuthNextJs } from "@convex-dev/better-auth/nextjs";
+import { getSessionCookie } from "better-auth/cookies";
+import { headers } from "next/headers";
 import { FunctionReference, OptionalRestArgs } from "convex/server";
 import { Preloaded } from "convex/react";
 
@@ -91,12 +93,25 @@ export const betterAuthHandler = {
   POST: proxyHandler("POST"),
 };
 
-export async function isAuthenticated() {
-  return getBetterAuthUtils().isAuthenticated();
+/**
+ * Without a session cookie or bearer token Convex can only answer 401, so skip
+ * the request. Uptime checks and crawlers hit public pages around the clock.
+ */
+async function hasCredentials() {
+  const requestHeaders = await headers();
+  return (
+    requestHeaders.has("authorization") ||
+    getSessionCookie(new Headers(requestHeaders)) !== null
+  );
 }
 
 export async function getToken() {
+  if (!(await hasCredentials())) return undefined;
   return getBetterAuthUtils().getToken();
+}
+
+export async function isAuthenticated() {
+  return Boolean(await getToken());
 }
 
 export async function preloadAuthQuery<Query extends FunctionReference<"query">>(
