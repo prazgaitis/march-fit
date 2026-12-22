@@ -31,6 +31,8 @@
 	<string>$(GOOGLE_IOS_CLIENT_PREFIX).apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
 	<string>$(GOOGLE_WEB_CLIENT_ID)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>YoungSerif-Regular.ttf</string>
