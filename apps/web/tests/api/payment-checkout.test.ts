@@ -270,6 +270,7 @@ describe("Payment checkout flow", () => {
     it("marks payment as failed and updates participation", async () => {
       await createTestParticipation(t, userId as string, challengeId as string, {
         paymentStatus: "pending",
+        paymentReference: "cs_test_fail",
       });
 
       const paymentRecordId = await createTestPaymentRecord(
@@ -321,8 +322,6 @@ describe("Payment checkout flow", () => {
       const result = await t.mutation(
         internal.mutations.payments.completeVerification,
         {
-          userId,
-          challengeId,
           sessionId: "cs_test_verify",
           stripePaymentIntentId: "pi_test_verify",
         }
@@ -349,8 +348,6 @@ describe("Payment checkout flow", () => {
       const result = await t.mutation(
         internal.mutations.payments.completeVerification,
         {
-          userId,
-          challengeId,
           sessionId: "cs_test_already",
         }
       );
@@ -376,8 +373,6 @@ describe("Payment checkout flow", () => {
       });
 
       await t.mutation(internal.mutations.payments.completeVerification, {
-        userId,
-        challengeId,
         sessionId: "cs_test_verify_invite_credit",
       });
 
@@ -395,8 +390,6 @@ describe("Payment checkout flow", () => {
     it("throws when payment record not found", async () => {
       await expect(
         t.mutation(internal.mutations.payments.completeVerification, {
-          userId,
-          challengeId,
           sessionId: "cs_nonexistent",
         })
       ).rejects.toThrow("Payment record not found");

@@ -59,7 +59,10 @@ export default async function InviteAcceptPage({ params }: InviteAcceptPageProps
     ),
   ]);
 
-  if (participation) {
+  const requiresPayment = paymentInfo.requiresPayment && paymentInfo.priceInCents > 0;
+
+  // Someone who backed out of checkout is registered but still has to pay.
+  if (participation && (!requiresPayment || participation.paymentStatus === "paid")) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Card className="max-w-md">
@@ -82,8 +85,6 @@ export default async function InviteAcceptPage({ params }: InviteAcceptPageProps
   const categoryMap = new Map<string, Category>(
     categories.map((c: Category) => [c._id, { _id: c._id, name: c.name }] as const)
   );
-
-  const requiresPayment = paymentInfo.requiresPayment && paymentInfo.priceInCents > 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">

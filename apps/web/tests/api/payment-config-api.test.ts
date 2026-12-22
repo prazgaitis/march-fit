@@ -125,6 +125,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
           testMode: false,
           priceInCents: 3000,
           stripeSecretKey: rawSecretKey,
+          stripeWebhookSecret: "whsec_test",
         }
       );
 
@@ -330,6 +331,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
           testMode: false,
           priceInCents: 3000,
           stripeSecretKey: "sk_live_abc",
+          stripeWebhookSecret: "whsec_test",
           stripePublishableKey: "pk_live_abc",
         }
       );
@@ -350,6 +352,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
           testMode: false,
           priceInCents: 3000,
           stripeSecretKey: "sk_live_abc",
+          stripeWebhookSecret: "whsec_test",
           // stripePublishableKey omitted
         }
       );
@@ -370,6 +373,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
           testMode: true,
           priceInCents: 3000,
           stripeTestSecretKey: "sk_test_abc",
+          stripeTestWebhookSecret: "whsec_test",
           stripeTestPublishableKey: "pk_test_abc",
         }
       );
@@ -415,6 +419,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
           stripeSecretKey: "sk_live_secret",
           stripePublishableKey: "pk_live_public",
           stripeTestSecretKey: "sk_test_secret",
+          stripeTestWebhookSecret: "whsec_test",
           stripeTestPublishableKey: "pk_test_public",
           stripeWebhookSecret: "whsec_live123",
           allowCustomAmount: true,
@@ -435,7 +440,7 @@ describe("Payment Config HTTP API — internal mutations/queries", () => {
       expect(config!.hasLiveKeys).toBe(true);
       expect(config!.hasTestKeys).toBe(true);
       expect(config!.hasWebhookSecret).toBe(true);
-      expect(config!.hasTestWebhookSecret).toBe(false);
+      expect(config!.hasTestWebhookSecret).toBe(true);
 
       // Publishable keys returned as-is
       expect(config!.stripePublishableKey).toBe("pk_live_public");

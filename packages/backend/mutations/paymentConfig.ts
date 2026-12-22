@@ -1,39 +1,18 @@
 import { mutation, internalMutation } from "../_generated/server";
-import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import { ConvexError, v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { encryptKey } from "../lib/stripe";
-import { requireCurrentUser } from "../lib/ids";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
-// Helper to check if user is challenge admin
-async function requireChallengeAdmin(
-  ctx: { db: any; auth: any },
-  challengeId: Id<"challenges">
-) {
-  const user = await requireCurrentUser(ctx as any);
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
+/** Stripe's confirmations can't be trusted without the active mode's webhook secret. */
+function assertWebhookSecret(config: Partial<Doc<"challengePaymentConfig">>) {
+  if (!config.priceInCents) return;
+  const [secretKey, webhookSecret, mode] = config.testMode
+    ? [config.stripeTestSecretKey, config.stripeTestWebhookSecret, "test"]
+    : [config.stripeSecretKey, config.stripeWebhookSecret, "live"];
+  if (secretKey && !webhookSecret) {
+    throw new ConvexError(`Add the ${mode} webhook secret before taking payments.`);
   }
-
-  // Check if global admin or challenge creator
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-
-  // Check challenge-specific admin role
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId)
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-
-  return { user, challenge };
 }
 
 /**
@@ -96,10 +75,12 @@ export const savePaymentConfig = mutation({
       if (configData.stripeWebhookSecret) patchData.stripeWebhookSecret = configData.stripeWebhookSecret;
       if (configData.stripeTestWebhookSecret) patchData.stripeTestWebhookSecret = configData.stripeTestWebhookSecret;
 
+      assertWebhookSecret({ ...existingConfig, ...patchData });
       await ctx.db.patch(existingConfig._id, patchData);
       return { configId: existingConfig._id, updated: true };
     } else {
       // Create new config
+      assertWebhookSecret(configData);
       const configId = await ctx.db.insert("challengePaymentConfig", {
         ...configData,
         createdAt: now,
@@ -128,6 +109,7 @@ export const toggleTestMode = mutation({
       throw new Error("Payment config not found");
     }
 
+    assertWebhookSecret({ ...config, testMode: !config.testMode });
     await ctx.db.patch(config._id, {
       testMode: !config.testMode,
       updatedAt: Date.now(),
@@ -219,9 +201,11 @@ export const savePaymentConfigInternal = internalMutation({
       if (configData.stripeWebhookSecret) patchData.stripeWebhookSecret = configData.stripeWebhookSecret;
       if (configData.stripeTestWebhookSecret) patchData.stripeTestWebhookSecret = configData.stripeTestWebhookSecret;
 
+      assertWebhookSecret({ ...existingConfig, ...patchData });
       await ctx.db.patch(existingConfig._id, patchData);
       return { configId: existingConfig._id, updated: true };
     } else {
+      assertWebhookSecret(configData);
       const configId = await ctx.db.insert("challengePaymentConfig", {
         ...configData,
         createdAt: now,

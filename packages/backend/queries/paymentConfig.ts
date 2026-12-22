@@ -1,5 +1,6 @@
 import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import { decryptKey, maskKey } from "../lib/stripe";
 
 /**
@@ -10,6 +11,8 @@ export const getPaymentConfig = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return null;
+
     const config = await ctx.db
       .query("challengePaymentConfig")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -117,6 +120,8 @@ export const listPayments = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return null;
+
     const payments = await ctx.db
       .query("paymentRecords")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -157,6 +162,8 @@ export const getPaymentStats = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return null;
+
     const payments = await ctx.db
       .query("paymentRecords")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))

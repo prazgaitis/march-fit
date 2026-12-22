@@ -485,8 +485,15 @@ export default function PaymentsAdminPage() {
               <div className="rounded border border-zinc-700 bg-zinc-800/50 p-3">
                 <div className="mb-2 flex items-center gap-2">
                   <Key className="h-3 w-3 text-blue-400" />
-                  <span className="text-xs font-medium text-zinc-300">Webhook Secrets (Optional)</span>
+                  <span className="text-xs font-medium text-zinc-300">Webhook Secrets (required to take payments)</span>
                 </div>
+                <p className="mb-3 text-[10px] text-zinc-500">
+                  In Stripe, send the checkout.session completed, expired, async_payment_succeeded
+                  and async_payment_failed events to{" "}
+                  <span className="font-mono text-zinc-400">
+                    {process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? "<Convex site URL>"}/stripe/webhook
+                  </span>
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label className="text-[10px] text-zinc-500">Test Webhook Secret (whsec_...)</Label>

@@ -70,7 +70,7 @@ export const getVerifyData = internalQuery({
       )
       .first();
 
-    if (!paymentRecord) {
+    if (!paymentRecord || paymentRecord.challengeId !== args.challengeId) {
       return { error: "Payment record not found" } as const;
     }
 
