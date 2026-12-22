@@ -337,8 +337,6 @@ describe("Signup email triggering", () => {
       const result = await t.mutation(
         internal.mutations.payments.completeVerification,
         {
-          userId,
-          challengeId,
           sessionId: "cs_test_verify_no_email",
           stripePaymentIntentId: "pi_verify_123",
         },
@@ -370,8 +368,6 @@ describe("Signup email triggering", () => {
       const result = await t.mutation(
         internal.mutations.payments.completeVerification,
         {
-          userId,
-          challengeId,
           sessionId: "cs_test_already_done",
         },
       );

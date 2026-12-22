@@ -61,17 +61,18 @@ export function createStripeClient(secretKey: string): Stripe {
 }
 
 /**
- * Verify a Stripe webhook signature
+ * Verify a Stripe webhook signature. Convex's runtime only has async crypto, so
+ * the synchronous constructEvent always throws there.
  */
-export function verifyWebhookSignature(
+export async function verifyWebhookSignature(
   payload: string,
   signature: string,
   webhookSecret: string
-): Stripe.Event {
+): Promise<Stripe.Event> {
   const stripe = new Stripe(webhookSecret, {
     apiVersion: "2025-04-30.basil" as Stripe.LatestApiVersion,
   });
-  return stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+  return stripe.webhooks.constructEventAsync(payload, signature, webhookSecret);
 }
 
 /**

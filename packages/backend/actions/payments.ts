@@ -282,7 +282,7 @@ export const verifyCheckoutSession = action({
       return { success: true, alreadyCompleted: true };
     }
 
-    const { userId, config } = verifyData;
+    const { config } = verifyData;
 
     if (!config) {
       throw new Error("Payment not configured");
@@ -308,12 +308,11 @@ export const verifyCheckoutSession = action({
 
     // Update DB records via internal mutation
     const result = await ctx.runMutation(internal.mutations.payments.completeVerification, {
-      userId: userId as any,
-      challengeId: args.challengeId,
       sessionId: args.sessionId,
       stripePaymentIntentId: (session.payment_intent as string) || undefined,
       stripeCustomerId: (session.customer as string) || undefined,
       stripeCustomerEmail: session.customer_email ?? undefined,
+      amountInCents: session.amount_total ?? undefined,
     });
 
     return result;

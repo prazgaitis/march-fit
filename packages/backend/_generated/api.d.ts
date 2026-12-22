@@ -46,6 +46,7 @@ import type * as lib_activityWrites from "../lib/activityWrites.js";
 import type * as lib_apiKey from "../lib/apiKey.js";
 import type * as lib_categoryLeaderPoints from "../lib/categoryLeaderPoints.js";
 import type * as lib_categoryPoints from "../lib/categoryPoints.js";
+import type * as lib_challengeAdmin from "../lib/challengeAdmin.js";
 import type * as lib_challengePoints from "../lib/challengePoints.js";
 import type * as lib_cloudflareApi from "../lib/cloudflareApi.js";
 import type * as lib_dateOnly from "../lib/dateOnly.js";
@@ -197,6 +198,7 @@ declare const fullApi: ApiFromModules<{
   "lib/apiKey": typeof lib_apiKey;
   "lib/categoryLeaderPoints": typeof lib_categoryLeaderPoints;
   "lib/categoryPoints": typeof lib_categoryPoints;
+  "lib/challengeAdmin": typeof lib_challengeAdmin;
   "lib/challengePoints": typeof lib_challengePoints;
   "lib/cloudflareApi": typeof lib_cloudflareApi;
   "lib/dateOnly": typeof lib_dateOnly;

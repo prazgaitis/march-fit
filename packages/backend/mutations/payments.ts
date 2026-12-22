@@ -1,7 +1,7 @@
-import { mutation, internalMutation } from "../_generated/server";
+import { mutation, internalMutation, type MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { requireCurrentUser } from "../lib/ids";
 
 /**
@@ -237,7 +237,7 @@ export const prepareCheckout = internalMutation({
         paymentReference: args.stripeCheckoutSessionId,
         updatedAt: now,
       });
-    } else {
+    } else if (existingParticipation.paymentStatus !== "paid") {
       // Update existing participation to pending
       await ctx.db.patch(existingParticipation._id, {
         ...(invitedByUserId && !existingParticipation.invitedByUserId
@@ -251,197 +251,180 @@ export const prepareCheckout = internalMutation({
   },
 });
 
+type StripePaymentDetails = {
+  stripePaymentIntentId?: string;
+  stripeCustomerId?: string;
+  stripeCustomerEmail?: string;
+  amountInCents?: number; // Actual amount paid (may exceed the minimum in donation mode)
+};
+
+/**
+ * Record a confirmed payment and make its owner a paid member. The webhook and
+ * the confirmation page can both report the same payment, in either order.
+ */
+async function settlePayment(
+  ctx: MutationCtx,
+  paymentRecord: Doc<"paymentRecords">,
+  { amountInCents, ...stripe }: StripePaymentDetails,
+) {
+  const now = Date.now();
+  const { challengeId, userId } = paymentRecord;
+  const participation = await ctx.db
+    .query("userChallenges")
+    .withIndex("userChallengeUnique", (q) =>
+      q.eq("userId", userId).eq("challengeId", challengeId),
+    )
+    .first();
+
+  const alreadyCompleted = paymentRecord.status === "completed";
+  if (alreadyCompleted && participation) return { success: true, alreadyCompleted };
+
+  const paid = {
+    paymentStatus: "paid" as const,
+    paymentReceivedAt: now,
+    paymentReference: stripe.stripePaymentIntentId || paymentRecord.stripeCheckoutSessionId,
+    updatedAt: now,
+  };
+  let participationId = participation?._id;
+  if (participation) {
+    // Someone who left and then paid again is rejoining.
+    await ctx.db.patch(participation._id, { ...paid, leftAt: undefined });
+    if (participation.paymentStatus !== "paid") {
+      await creditInviteAttributionOnPayment(ctx, participation, now);
+    }
+  } else {
+    console.warn("Creating missing participation for session:", paymentRecord.stripeCheckoutSessionId);
+    participationId = await ctx.db.insert("userChallenges", {
+      userId,
+      challengeId,
+      joinedAt: now,
+      totalPoints: 0,
+      currentStreak: 0,
+      modifierFactor: 1,
+      ...paid,
+    });
+  }
+
+  if (!alreadyCompleted) {
+    await ctx.db.patch(paymentRecord._id, {
+      ...stripe,
+      ...(amountInCents !== undefined && { amountInCents }),
+      status: "completed",
+      failureReason: undefined,
+      completedAt: now,
+      updatedAt: now,
+    });
+  }
+  if (!paymentRecord.userChallengeId) {
+    await ctx.db.patch(paymentRecord._id, { userChallengeId: participationId });
+  }
+
+  await scheduleSignupEmails(ctx, challengeId, userId);
+  return { success: true, ...(alreadyCompleted && { alreadyCompleted }) };
+}
+
+const stripePaymentDetails = {
+  stripePaymentIntentId: v.optional(v.string()),
+  stripeCustomerId: v.optional(v.string()),
+  stripeCustomerEmail: v.optional(v.string()),
+  amountInCents: v.optional(v.number()),
+};
+
+function findPaymentRecord(ctx: MutationCtx, sessionId: string) {
+  return ctx.db
+    .query("paymentRecords")
+    .withIndex("stripeCheckoutSessionId", (q) => q.eq("stripeCheckoutSessionId", sessionId))
+    .first();
+}
+
+type SettleResult = { success: boolean; alreadyCompleted?: boolean; error?: string };
+
 /**
  * Internal mutation to handle successful payment (called by webhook)
  */
 export const handlePaymentSuccess = internalMutation({
   args: {
     stripeCheckoutSessionId: v.string(),
-    stripePaymentIntentId: v.optional(v.string()),
-    stripeCustomerId: v.optional(v.string()),
-    stripeCustomerEmail: v.optional(v.string()),
-    amountInCents: v.optional(v.number()), // Actual amount paid (may exceed minimum in donation mode)
+    ...stripePaymentDetails,
     // Metadata from Stripe session — used to self-heal if prepareCheckout never ran
     challengeId: v.optional(v.id("challenges")),
     userId: v.optional(v.id("users")),
   },
-  handler: async (ctx, args) => {
-    const now = Date.now();
+  handler: async (
+    ctx,
+    { stripeCheckoutSessionId, challengeId, userId, ...details },
+  ): Promise<SettleResult> => {
+    let paymentRecord = await findPaymentRecord(ctx, stripeCheckoutSessionId);
 
-    // Find the payment record
-    let paymentRecord = await ctx.db
-      .query("paymentRecords")
-      .withIndex("stripeCheckoutSessionId", (q) =>
-        q.eq("stripeCheckoutSessionId", args.stripeCheckoutSessionId)
-      )
-      .first();
+    if (paymentRecord && challengeId && paymentRecord.challengeId !== challengeId) {
+      return { success: false, error: "Payment belongs to another challenge" };
+    }
 
     // Self-heal: if no payment record exists but we have metadata, create one
     if (!paymentRecord) {
-      if (!args.challengeId || !args.userId) {
-        console.error("Payment record not found and no metadata to self-heal for session:", args.stripeCheckoutSessionId);
+      if (!challengeId || !userId) {
         return { success: false, error: "Payment record not found" };
       }
-
-      console.warn("Self-healing: creating missing payment record for session:", args.stripeCheckoutSessionId);
-      const paymentRecordId = await ctx.db.insert("paymentRecords", {
-        challengeId: args.challengeId,
-        userId: args.userId,
-        stripeCheckoutSessionId: args.stripeCheckoutSessionId,
-        stripePaymentIntentId: args.stripePaymentIntentId,
-        stripeCustomerId: args.stripeCustomerId,
-        stripeCustomerEmail: args.stripeCustomerEmail,
-        amountInCents: args.amountInCents ?? 0,
+      console.warn("Creating missing payment record for session:", stripeCheckoutSessionId);
+      const now = Date.now();
+      const id = await ctx.db.insert("paymentRecords", {
+        challengeId,
+        userId,
+        stripeCheckoutSessionId,
+        amountInCents: details.amountInCents ?? 0,
         currency: "usd",
-        status: "completed",
-        completedAt: now,
+        status: "pending",
         createdAt: now,
         updatedAt: now,
       });
-      paymentRecord = (await ctx.db.get(paymentRecordId))!;
+      paymentRecord = (await ctx.db.get(id))!;
     }
 
-    // Idempotency: Stripe can retry webhooks for the same session.
-    if (paymentRecord.status === "completed") {
-      // Even if already completed, ensure participation exists (covers partial self-heal)
-      const existingParticipation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", paymentRecord.userId).eq("challengeId", paymentRecord.challengeId)
-        )
-        .first();
-
-      if (!existingParticipation) {
-        console.warn("Self-healing: creating missing participation for already-completed payment:", args.stripeCheckoutSessionId);
-        await ctx.db.insert("userChallenges", {
-          userId: paymentRecord.userId,
-          challengeId: paymentRecord.challengeId,
-          joinedAt: now,
-          totalPoints: 0,
-          currentStreak: 0,
-          modifierFactor: 1,
-          paymentStatus: "paid",
-          paymentReceivedAt: now,
-          paymentReference: args.stripePaymentIntentId || args.stripeCheckoutSessionId,
-          updatedAt: now,
-        });
-        await scheduleSignupEmails(ctx, paymentRecord.challengeId, paymentRecord.userId);
-      }
-
-      return { success: true, alreadyCompleted: true };
-    }
-
-    // Update payment record — use actual amount paid if provided (donation mode)
-    await ctx.db.patch(paymentRecord._id, {
-      status: "completed",
-      stripePaymentIntentId: args.stripePaymentIntentId,
-      stripeCustomerId: args.stripeCustomerId,
-      stripeCustomerEmail: args.stripeCustomerEmail,
-      ...(args.amountInCents !== undefined && { amountInCents: args.amountInCents }),
-      completedAt: now,
-      updatedAt: now,
-    });
-
-    // Find and update user challenge participation
-    let participation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", paymentRecord.userId).eq("challengeId", paymentRecord.challengeId)
-      )
-      .first();
-
-    if (participation) {
-      const transitionedToPaid = participation.paymentStatus !== "paid";
-
-      await ctx.db.patch(participation._id, {
-        paymentStatus: "paid",
-        paymentReceivedAt: now,
-        paymentReference: args.stripePaymentIntentId || args.stripeCheckoutSessionId,
-        updatedAt: now,
-      });
-
-      if (transitionedToPaid) {
-        await creditInviteAttributionOnPayment(ctx, participation, now);
-      }
-
-      // Update the payment record with userChallengeId if not set
-      if (!paymentRecord.userChallengeId) {
-        await ctx.db.patch(paymentRecord._id, {
-          userChallengeId: participation._id,
-        });
-      }
-
-      // Trigger on_signup emails now that payment is confirmed
-      await scheduleSignupEmails(ctx, paymentRecord.challengeId, paymentRecord.userId);
-    } else {
-      // Self-heal: create missing participation record
-      console.warn("Self-healing: creating missing participation for session:", args.stripeCheckoutSessionId);
-      const participationId = await ctx.db.insert("userChallenges", {
-        userId: paymentRecord.userId,
-        challengeId: paymentRecord.challengeId,
-        joinedAt: now,
-        totalPoints: 0,
-        currentStreak: 0,
-        modifierFactor: 1,
-        paymentStatus: "paid",
-        paymentReceivedAt: now,
-        paymentReference: args.stripePaymentIntentId || args.stripeCheckoutSessionId,
-        updatedAt: now,
-      });
-
-      await ctx.db.patch(paymentRecord._id, {
-        userChallengeId: participationId,
-      });
-
-      await scheduleSignupEmails(ctx, paymentRecord.challengeId, paymentRecord.userId);
-    }
-
-    return { success: true };
+    return settlePayment(ctx, paymentRecord, details);
   },
 });
 
 /**
- * Internal mutation to handle failed payment (called by webhook)
+ * Internal mutation to handle a failed or expired checkout (called by webhook)
  */
 export const handlePaymentFailure = internalMutation({
   args: {
     stripeCheckoutSessionId: v.string(),
+    challengeId: v.optional(v.id("challenges")),
+    expired: v.optional(v.boolean()),
     failureReason: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
-    const now = Date.now();
-
-    // Find the payment record
-    const paymentRecord = await ctx.db
-      .query("paymentRecords")
-      .withIndex("stripeCheckoutSessionId", (q) =>
-        q.eq("stripeCheckoutSessionId", args.stripeCheckoutSessionId)
-      )
-      .first();
-
-    if (!paymentRecord) {
+  handler: async (ctx, args): Promise<SettleResult> => {
+    const paymentRecord = await findPaymentRecord(ctx, args.stripeCheckoutSessionId);
+    if (
+      !paymentRecord ||
+      (args.challengeId && paymentRecord.challengeId !== args.challengeId)
+    ) {
       console.error("Payment record not found for session:", args.stripeCheckoutSessionId);
       return { success: false, error: "Payment record not found" };
     }
+    if (paymentRecord.status === "completed") return { success: true, alreadyCompleted: true };
 
-    // Update payment record
+    const now = Date.now();
     await ctx.db.patch(paymentRecord._id, {
       status: "failed",
       failureReason: args.failureReason,
       updatedAt: now,
     });
 
-    // Update user challenge participation
+    // An old checkout can expire after the member paid or started a new one.
     const participation = await ctx.db
       .query("userChallenges")
       .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", paymentRecord.userId).eq("challengeId", paymentRecord.challengeId)
+        q.eq("userId", paymentRecord.userId).eq("challengeId", paymentRecord.challengeId),
       )
       .first();
-
-    if (participation) {
+    if (
+      participation?.paymentStatus === "pending" &&
+      participation.paymentReference === args.stripeCheckoutSessionId
+    ) {
       await ctx.db.patch(participation._id, {
-        paymentStatus: "failed",
+        paymentStatus: args.expired ? "unpaid" : "failed",
         updatedAt: now,
       });
     }
@@ -455,90 +438,10 @@ export const handlePaymentFailure = internalMutation({
  * Called by the verifyCheckoutSession action.
  */
 export const completeVerification = internalMutation({
-  args: {
-    userId: v.id("users"),
-    challengeId: v.id("challenges"),
-    sessionId: v.string(),
-    stripePaymentIntentId: v.optional(v.string()),
-    stripeCustomerId: v.optional(v.string()),
-    stripeCustomerEmail: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    // Find payment record
-    const paymentRecord = await ctx.db
-      .query("paymentRecords")
-      .withIndex("stripeCheckoutSessionId", (q) =>
-        q.eq("stripeCheckoutSessionId", args.sessionId)
-      )
-      .first();
-
-    if (!paymentRecord) {
-      throw new Error("Payment record not found");
-    }
-
-    // If already completed, just return success
-    if (paymentRecord.status === "completed") {
-      return { success: true, alreadyCompleted: true };
-    }
-
-    // Update payment record
-    const now = Date.now();
-    await ctx.db.patch(paymentRecord._id, {
-      status: "completed",
-      stripePaymentIntentId: args.stripePaymentIntentId,
-      stripeCustomerId: args.stripeCustomerId,
-      stripeCustomerEmail: args.stripeCustomerEmail,
-      completedAt: now,
-      updatedAt: now,
-    });
-
-    // Update participation
-    const participation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", args.userId).eq("challengeId", args.challengeId)
-      )
-      .first();
-
-    if (participation) {
-      const transitionedToPaid = participation.paymentStatus !== "paid";
-
-      await ctx.db.patch(participation._id, {
-        paymentStatus: "paid",
-        paymentReceivedAt: now,
-        paymentReference: args.stripePaymentIntentId || args.sessionId,
-        updatedAt: now,
-      });
-
-      if (transitionedToPaid) {
-        await creditInviteAttributionOnPayment(ctx, participation, now);
-      }
-
-      // Trigger on_signup emails now that payment is confirmed
-      await scheduleSignupEmails(ctx, args.challengeId, args.userId);
-    } else {
-      // Self-heal: create missing participation record
-      console.warn("Self-healing: creating missing participation in completeVerification for session:", args.sessionId);
-      const participationId = await ctx.db.insert("userChallenges", {
-        userId: args.userId,
-        challengeId: args.challengeId,
-        joinedAt: now,
-        totalPoints: 0,
-        currentStreak: 0,
-        modifierFactor: 1,
-        paymentStatus: "paid",
-        paymentReceivedAt: now,
-        paymentReference: args.stripePaymentIntentId || args.sessionId,
-        updatedAt: now,
-      });
-
-      await ctx.db.patch(paymentRecord._id, {
-        userChallengeId: participationId,
-      });
-
-      await scheduleSignupEmails(ctx, args.challengeId, args.userId);
-    }
-
-    return { success: true };
+  args: { sessionId: v.string(), ...stripePaymentDetails },
+  handler: async (ctx, { sessionId, ...details }): Promise<SettleResult> => {
+    const paymentRecord = await findPaymentRecord(ctx, sessionId);
+    if (!paymentRecord) throw new Error("Payment record not found");
+    return settlePayment(ctx, paymentRecord, details);
   },
 });
