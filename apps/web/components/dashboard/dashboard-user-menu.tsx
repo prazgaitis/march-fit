@@ -64,14 +64,14 @@ export function DashboardUserMenu({
       <div className="flex flex-col items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="rounded-full ring-2 ring-zinc-700 transition-all hover:ring-zinc-600 focus:outline-none focus:ring-indigo-500">
+            <button className="rounded-full ring-2 ring-white/[0.12] transition-all hover:ring-white/30 focus:outline-none focus-visible:ring-white/40">
               <UserAvatar user={userData} size="sm" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             side="right"
             align="end"
-            className="w-56 bg-zinc-900 border-zinc-800"
+            className="w-56 border-[#F7F4F0]/12 bg-[#192030]"
           >
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
@@ -81,20 +81,20 @@ export function DashboardUserMenu({
                 <p className="text-xs text-zinc-400">@{userData.username}</p>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-zinc-800" />
+            <DropdownMenuSeparator className="bg-white/[0.08]" />
 
             {isAdmin && (
               <>
                 <DropdownMenuItem asChild>
                   <Link
                     href={`/challenges/${challengeId}/admin`}
-                    className="flex cursor-pointer items-center gap-2 text-indigo-400"
+                    className="flex cursor-pointer items-center gap-2 text-[#D889A2]"
                   >
                     <Shield className="h-4 w-4" />
                     Admin Dashboard
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-zinc-800" />
+                <DropdownMenuSeparator className="bg-white/[0.08]" />
               </>
             )}
 
@@ -128,7 +128,7 @@ export function DashboardUserMenu({
               </Link>
             </DropdownMenuItem>
 
-            <DropdownMenuSeparator className="bg-zinc-800" />
+            <DropdownMenuSeparator className="bg-white/[0.08]" />
 
             <DropdownMenuItem
               onClick={handleSignOut}
@@ -146,7 +146,7 @@ export function DashboardUserMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex w-full items-center justify-between rounded-lg p-2 text-left transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <button className="flex w-full items-center justify-between rounded-xl p-2 text-left transition hover:bg-white/[0.05] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30">
           <div className="flex items-center gap-3">
             <UserAvatar user={userData} size="sm" />
             <div className="flex flex-col">
@@ -162,20 +162,20 @@ export function DashboardUserMenu({
       <DropdownMenuContent
         side="top"
         align="start"
-        className="w-[--radix-dropdown-menu-trigger-width] bg-zinc-900 border-zinc-800"
+        className="w-[--radix-dropdown-menu-trigger-width] border-[#F7F4F0]/12 bg-[#192030]"
       >
         {isAdmin && (
           <>
             <DropdownMenuItem asChild>
               <Link
                 href={`/challenges/${challengeId}/admin`}
-                className="flex cursor-pointer items-center gap-2 text-indigo-400"
+                className="flex cursor-pointer items-center gap-2 text-[#D889A2]"
               >
                 <Shield className="h-4 w-4" />
                 Admin Dashboard
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-zinc-800" />
+            <DropdownMenuSeparator className="bg-white/[0.08]" />
           </>
         )}
 
@@ -209,7 +209,7 @@ export function DashboardUserMenu({
           </Link>
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator className="bg-zinc-800" />
+        <DropdownMenuSeparator className="bg-white/[0.08]" />
 
         <DropdownMenuItem
           onClick={handleSignOut}

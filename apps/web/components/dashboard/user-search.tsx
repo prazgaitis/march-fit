@@ -37,12 +37,12 @@ export function UserSearch({ challengeId }: UserSearchProps) {
           placeholder="Search users..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-10 rounded-full bg-zinc-900 pl-10 pr-4 text-sm placeholder:text-zinc-500 focus-visible:ring-zinc-700"
+          className="h-10 rounded-xl border-[#F7F4F0]/10 bg-[#192030] pl-10 pr-4 text-sm text-[#F7F4F0] placeholder:text-[#9BA7BE]/70 focus-visible:ring-[#ECD078]/35"
         />
       </div>
 
       {query.trim() && (
-        <div className="absolute left-0 right-0 top-full z-10 mt-2 rounded-xl border border-zinc-800 bg-zinc-900 p-2 shadow-xl">
+        <div className="absolute left-0 right-0 top-full z-10 mt-2 rounded-xl border border-[#F7F4F0]/12 bg-[#192030] p-2 shadow-xl">
           {filteredUsers.length === 0 ? (
             <p className="px-3 py-2 text-sm text-muted-foreground">
               No users found

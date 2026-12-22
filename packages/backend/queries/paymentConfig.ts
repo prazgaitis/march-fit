@@ -81,6 +81,7 @@ export const getPublicPaymentInfo = query({
         requiresPayment: false,
         priceInCents: 0,
         currency: "usd",
+        allowCustomAmount: false,
         testMode: false,
       };
     }
@@ -95,6 +96,7 @@ export const getPublicPaymentInfo = query({
         requiresPayment: false,
         priceInCents: 0,
         currency: "usd",
+        allowCustomAmount: false,
         testMode: config.testMode,
       };
     }
@@ -103,6 +105,7 @@ export const getPublicPaymentInfo = query({
       requiresPayment: true,
       priceInCents: config.priceInCents,
       currency: config.currency,
+      allowCustomAmount: config.allowCustomAmount ?? false,
       testMode: config.testMode,
       // Include publishable key for client-side Stripe
       stripePublishableKey: config.testMode

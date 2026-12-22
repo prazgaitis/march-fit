@@ -101,6 +101,31 @@ export const listPublic = query({
 });
 
 /**
+ * The public challenge to promote: the one running on `today`, otherwise the
+ * next to start. The caller passes the date so the result stays cacheable.
+ */
+export const getFeatured = query({
+  args: { today: v.string() },
+  handler: async (ctx, args) => {
+    const challenges = await ctx.db.query("challenges").order("desc").take(50);
+
+    const open = challenges
+      .filter((c) => !c.visibility || c.visibility === "public")
+      .map((c) => ({
+        id: c._id,
+        name: c.name,
+        startDate: coerceDateOnlyToString(c.startDate),
+        endDate: coerceDateOnlyToString(c.endDate),
+        streakMinPoints: c.streakMinPoints,
+      }))
+      .filter((c) => c.endDate >= args.today)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+    return open[0] ?? null;
+  },
+});
+
+/**
  * Get challenges for the current user
  */
 export const listForUser = query({

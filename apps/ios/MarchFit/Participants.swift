@@ -58,13 +58,14 @@ struct Leaderboard: View {
                     }
                     if let entries {
                         Section("\(entries.count) participants") {
-                            ForEach(filtered) { member in row(member) }
-                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary) }
+                            ForEach(filtered) { member in row(member).listRowBackground(Color.clear) }
+                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary).listRowBackground(Color.clear) }
                         }
-                    } else if !failure { ProgressView() }
-                    if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } } }
+                    } else if !failure { ProgressView().listRowBackground(Color.clear) }
+                    if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } }.listRowBackground(Color.clear) }
                 }
                 .listStyle(.plain)
+                .marchCanvas()
                 .task { await load() }
                 .refreshable { await load() }
             case .cumulative:
@@ -73,6 +74,7 @@ struct Leaderboard: View {
                 WeeklyCategoryLeaderboardView(feed: feed, search: search)
             }
         }
+        .marchCanvas()
         .searchable(text: $search, prompt: "Name or username")
         .navigationTitle("Leaderboard").navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -199,7 +201,7 @@ struct MemberProfile: View {
             }
         }.navigationDestination(item: $mentionID) { id in
             MemberProfile(feed: feed, userID: id)
-        }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
+        }.marchCanvas().navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
             .task { await load() }.refreshable { await load() }
     }
 

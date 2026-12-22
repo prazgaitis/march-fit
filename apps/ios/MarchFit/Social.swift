@@ -151,7 +151,7 @@ struct PeopleSheet: View {
                     }
                 } else if failed { Button("Retry") { Task { await load() } } }
                 else { ProgressView() }
-            }.navigationTitle(activity == nil ? "Members" : "Likes")
+            }.marchCanvas().navigationTitle(activity == nil ? "Members" : "Likes")
                 .searchable(text: $search)
                 .toolbar { Button("Done") { dismiss() } }
         }.task { await load() }
@@ -190,29 +190,31 @@ struct Comments: View {
     var body: some View {
         NavigationStack {
             List {
-                if failed { Button("Couldn’t update comments. Retry loading") { run() } }
-                if items.isEmpty && !busy && !failed {
-                    ContentUnavailableView("No comments yet", systemImage: "bubble.left.and.bubble.right", description: Text("Be the first to cheer them on."))
-                }
-                ForEach(items) { item in
-                    HStack(alignment: .top, spacing: 12) {
-                        MemberAvatar(name: item.author.title, url: item.author.avatarUrl, size: 34)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(item.author.title).font(.subheadline.bold())
-                            Text(item.notes)
-                            Button("Reply") { mention = item.author; typing = true }.font(.caption.bold())
-                        }
-                        Spacer()
-                        Button { run("likeComment", comment: item.id) } label: {
-                            VStack { Image(systemName: item.liked ? "heart.fill" : "heart"); Text("\(item.likes)") }
-                                .foregroundStyle(item.liked ? Color.red : .secondary).font(.caption)
-                        }.accessibilityLabel(item.liked ? "Unlike comment" : "Like comment")
-                    }.padding(.vertical, 5).buttonStyle(.borderless)
-                        .swipeActions { if item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
-                }
-                if busy { ProgressView() }
-                else if cursor != nil { Button("Older comments") { run(more: true) } }
-            }.listStyle(.plain).navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
+                Group {
+                    if failed { Button("Couldn’t update comments. Retry loading") { run() } }
+                    if items.isEmpty && !busy && !failed {
+                        ContentUnavailableView("No comments yet", systemImage: "bubble.left.and.bubble.right", description: Text("Be the first to cheer them on."))
+                    }
+                    ForEach(items) { item in
+                        HStack(alignment: .top, spacing: 12) {
+                            MemberAvatar(name: item.author.title, url: item.author.avatarUrl, size: 34)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(item.author.title).font(.subheadline.bold())
+                                Text(item.notes)
+                                Button("Reply") { mention = item.author; typing = true }.font(.caption.bold())
+                            }
+                            Spacer()
+                            Button { run("likeComment", comment: item.id) } label: {
+                                VStack { Image(systemName: item.liked ? "heart.fill" : "heart"); Text("\(item.likes)") }
+                                    .foregroundStyle(item.liked ? Color.red : .secondary).font(.caption)
+                            }.accessibilityLabel(item.liked ? "Unlike comment" : "Like comment")
+                        }.padding(.vertical, 5).buttonStyle(.borderless)
+                            .swipeActions { if item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
+                    }
+                    if busy { ProgressView() }
+                    else if cursor != nil { Button("Older comments") { run(more: true) } }
+                }.listRowBackground(Color.clear)
+            }.listStyle(.plain).marchCanvas().navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }
                 .safeAreaInset(edge: .bottom) {
                     VStack(alignment: .leading) {
@@ -286,32 +288,34 @@ struct Inbox: View {
 
     var body: some View {
         List {
-            if failed { Button("Couldn’t update notifications. Retry") { Task { await load() } } }
-            if let page {
-                if page.items.isEmpty { ContentUnavailableView("No notifications yet", systemImage: "bell") }
-                ForEach(page.items) { item in
-                    NavigationLink {
-                        let challenge = item.challengeId ?? api.challenge
-                        if let thread = item.threadId {
-                            ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
-                        } else if let activity = item.activityId {
-                            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
-                        } else {
-                            MemberProfile(feed: context(challenge), userID: item.actor.id)
-                        }
-                    } label: {
-                        HStack {
-                            MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
-                            VStack(alignment: .leading) {
-                                Text(item.actor.title).bold() + Text(" " + item.message)
-                                Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(.secondary)
+            Group {
+                if failed { Button("Couldn’t update notifications. Retry") { Task { await load() } } }
+                if let page {
+                    if page.items.isEmpty { ContentUnavailableView("No notifications yet", systemImage: "bell") }
+                    ForEach(page.items) { item in
+                        NavigationLink {
+                            let challenge = item.challengeId ?? api.challenge
+                            if let thread = item.threadId {
+                                ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
+                            } else if let activity = item.activityId {
+                                WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
+                            } else {
+                                MemberProfile(feed: context(challenge), userID: item.actor.id)
                             }
-                            if item.unread { Circle().fill(Color.marchLink).frame(width: 7, height: 7) }
-                        }.padding(.vertical, 5)
+                        } label: {
+                            HStack {
+                                MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
+                                VStack(alignment: .leading) {
+                                    Text(item.actor.title).bold() + Text(" " + item.message)
+                                    Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(.secondary)
+                                }
+                                if item.unread { Circle().fill(Color.marchLink).frame(width: 7, height: 7) }
+                            }.padding(.vertical, 5)
+                        }
                     }
-                }
-            } else if !failed { ProgressView() }
-        }.navigationTitle("Notifications").listStyle(.plain)
+                } else if !failed { ProgressView() }
+            }.listRowBackground(Color.clear)
+        }.marchCanvas().navigationTitle("Notifications").listStyle(.plain)
             .toolbar { Button("Mark all read") { Task { await load(read: true) } } }
             .task { await load() }.refreshable { await load() }
     }

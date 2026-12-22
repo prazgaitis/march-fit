@@ -131,3 +131,25 @@ export function formatTimeAgo(date: Date | number): string {
     day: "numeric",
   }).format(new Date(ts));
 }
+
+/** Older records store dates as UTC timestamps instead of `YYYY-MM-DD`. */
+export function toDateOnly(value: string | number): string {
+  return typeof value === "string" ? value : formatDateOnlyFromUtcMs(value);
+}
+
+/** "March 1 to 30, 2027", or both months when the range crosses one. */
+export function formatDateRange(start: string, end: string, locale = "en-US"): string {
+  const format = (value: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(
+      new Date(parseDateOnlyToUtcMs(value)),
+    );
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${format(start, { month: "long", day: "numeric" })} to ${format(end, { day: "numeric" })}, ${end.slice(0, 4)}`;
+  }
+  const first = format(start, {
+    month: "long",
+    day: "numeric",
+    ...(start.slice(0, 4) === end.slice(0, 4) ? {} : { year: "numeric" }),
+  });
+  return `${first} to ${format(end, { month: "long", day: "numeric", year: "numeric" })}`;
+}

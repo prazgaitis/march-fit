@@ -1,108 +1,111 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-
-import { getCurrentUser } from "@/lib/auth";
-import { fetchAuthQuery, getToken } from "@/lib/server-auth";
-import { dateOnlyToUtcMs } from "@/lib/date-only";
+import { ArrowRight } from "lucide-react";
 import { api } from "@repo/backend";
+import type { Doc, Id } from "@repo/backend/_generated/dataModel";
+
+import { RibbonMark } from "@/components/brand/ribbon-mark";
+import { primaryPill } from "@/components/site/pill";
+import { SiteHeader } from "@/components/site/site-header";
+import { getCurrentUser } from "@/lib/auth";
+import { chooseHomePath, getChallengePhase, phaseLabel } from "@/lib/challenge-phase";
+import { getConvexClient } from "@/lib/convex-server";
+import { formatDateRange, toDateOnly } from "@/lib/date-only";
+import { getToken } from "@/lib/server-auth";
+import { getCachedFeaturedChallenge, getFeaturedChallenge, serverToday } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  title: "March Fitness",
+  description:
+    "A month-long fitness competition with friends. Log your workouts, earn points, see who wins.",
+};
+
+async function getHomePath(userId: Id<"users">): Promise<string> {
+  try {
+    const [joined, featured] = await Promise.all([
+      getConvexClient().query(api.queries.participations.getUserChallenges, {
+        userId,
+      }),
+      getFeaturedChallenge(),
+    ]);
+    return chooseHomePath(
+      (joined as Doc<"challenges">[]).map((c) => ({
+        id: c._id,
+        startDate: toDateOnly(c.startDate),
+        endDate: toDateOnly(c.endDate),
+      })),
+      featured,
+      serverToday(),
+    );
+  } catch (error) {
+    console.error("[home] could not choose a challenge", error);
+    return "/challenges";
+  }
+}
+
 export default async function Home() {
-  const homeStart = performance.now();
-
-  // Fast check: if no token, skip all auth work and render landing page
-  const token = await getToken();
-  if (!token) {
-    console.log(
-      `[perf] home (anon): ${Math.round(performance.now() - homeStart)}ms`,
-    );
-    // Fall through to render landing page below
-  } else {
-    // Logged-in user: fetch user + challenges in parallel instead of sequentially
+  // Without a token there's nobody to look up, so go straight to the public page.
+  if (await getToken()) {
     const user = await getCurrentUser();
-    console.log(
-      `[perf] home getCurrentUser: ${Math.round(performance.now() - homeStart)}ms`,
-    );
-
-    if (user) {
-      let redirectTo = "/challenges";
-
-      try {
-        const challenges = await fetchAuthQuery<
-          Array<{ id: string; startDate: string; endDate: string }>
-        >(api.queries.challenges.listForUser, { userId: user._id, limit: 20 });
-
-        const now = Date.now();
-        const active = challenges?.find((c) => {
-          const start = dateOnlyToUtcMs(c.startDate);
-          const end = dateOnlyToUtcMs(c.endDate);
-          return now >= start && now <= end;
-        });
-
-        if (active) {
-          redirectTo = `/challenges/${active.id}/dashboard`;
-        }
-      } catch {
-        // If query fails, fall through to /challenges
-      }
-
-      redirect(redirectTo);
-    }
+    if (user) redirect(await getHomePath(user._id));
   }
 
+  const challenge = await getCachedFeaturedChallenge();
+  const joinHref = challenge ? `/challenges/${challenge.id}` : "/sign-up";
+  const joinLabel = challenge ? `Join ${challenge.name}` : "Create an account";
+  const phase = challenge ? getChallengePhase(challenge, serverToday()) : null;
+
   return (
-    <main className="min-h-screen bg-black text-white">
-      <section className="relative flex min-h-screen flex-col overflow-hidden px-6 py-10 sm:px-12 lg:px-24">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-10 -top-28 h-[30rem] w-[30rem] rounded-full bg-indigo-500/40 blur-[140px]" />
-          <div className="absolute bottom-0 right-0 h-[28rem] w-[28rem] translate-x-1/3 translate-y-1/3 rounded-full bg-fuchsia-500/30 blur-[160px]" />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black via-black/60 to-transparent" />
-        </div>
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#141A27] text-[#F7F4F0]">
+      {/* Warm rose & buttercream ambient glow on midnight navy */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_55%_45%_at_42%_-5%,rgba(216,137,162,0.14),transparent_70%),radial-gradient(ellipse_50%_45%_at_60%_0%,rgba(236,208,120,0.1),transparent_70%)]"
+      />
 
-        <header className="relative z-10 flex items-center justify-between text-xs uppercase tracking-[0.4em] text-zinc-500">
-          <span>March 2026 Edition</span>
-        </header>
+      <SiteHeader user={null} />
 
-        <div className="relative z-10 mt-auto flex flex-col gap-12 pb-24 pt-16 sm:pt-24">
-          <div className="space-y-6">
-            <p className="text-sm uppercase tracking-[0.6em] text-zinc-400">Disrupt your routine</p>
-            <h1 className="font-black uppercase leading-[0.85]">
-              <span className="block text-[clamp(4.5rem,15vw,18rem)]">March</span>
-              <span className="block bg-gradient-to-r from-white via-zinc-100 to-zinc-500 bg-clip-text text-[clamp(4.5rem,15vw,18rem)] text-transparent">
-                Fitness
+      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-20 pt-8 sm:pb-24 sm:pt-10">
+        <div className="flex w-full max-w-lg flex-col items-center text-center">
+          <div className="flex h-36 w-36 items-center justify-center rounded-[28px] border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(247,244,240,0.08)] sm:h-40 sm:w-40">
+            <RibbonMark mode="clasp" className="h-full w-full" />
+          </div>
+
+          <h1 className="mt-8 font-display text-5xl leading-[1.02] tracking-[-0.02em] text-[#F7F4F0] sm:text-6xl">
+            March Fitness
+          </h1>
+
+          {/* Signature two-ribbon rule */}
+          <div className="mt-5 flex h-1.5 w-36 overflow-hidden rounded-full">
+            <span className="h-full w-1/2 bg-[#D889A2]" />
+            <span className="h-full w-1/2 bg-[#ECD078]" />
+          </div>
+
+          {challenge && phase && (
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#ECD078]/20 bg-[#ECD078]/10 px-3.5 py-1 font-mono text-xs font-medium text-[#ECD078]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ECD078]" />
+              <span>
+                {phaseLabel(phase)} · {formatDateRange(challenge.startDate, challenge.endDate)}
               </span>
-              <span className="block text-[clamp(4.5rem,15vw,18rem)]">Club</span>
-            </h1>
-          </div>
+            </div>
+          )}
 
-          <div className="max-w-xl space-y-4 text-lg text-zinc-300">
-            <p>
-              Where competition meets community.
-            </p>
-          </div>
+          <p className="mt-6 max-w-md text-balance text-base leading-relaxed text-[#9BA7BE] sm:text-lg">
+            A month-long fitness competition with friends. Log your workouts, earn points, see who
+            wins.
+          </p>
 
-          <div className="flex flex-wrap gap-4">
-            <Link
-              href="/sign-up"
-              className="inline-flex items-center justify-center rounded-full border border-white/30 bg-white px-10 py-4 text-base font-semibold uppercase tracking-[0.2em] text-black transition hover:border-white hover:bg-black hover:text-white"
-            >
-              Join The Club
-            </Link>
-            <Link
-              href="/sign-in"
-              className="inline-flex items-center justify-center rounded-full border border-white/30 px-10 py-4 text-base font-semibold uppercase tracking-[0.2em] text-white transition hover:border-white hover:bg-white/10"
-            >
-              Member Login
+          <div className="mt-8 flex w-full justify-center sm:w-auto">
+            <Link href={joinHref} className={`${primaryPill} w-full sm:w-auto`}>
+              {joinLabel}
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
-
-        <footer className="relative z-10 mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-6 text-xs uppercase tracking-[0.35em] text-zinc-500">
-          <span>Competition for a good cause</span>
-          <span>24/7 · Worldwide</span>
-        </footer>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -171,7 +171,7 @@ private struct EventGameRow: View {
 
     private var accent: Color {
         switch game.type {
-        case .partnerWeek: .indigo
+        case .partnerWeek: .marchRose
         case .huntWeek: .red
         case .prWeek: .marchBonus
         }
@@ -260,7 +260,7 @@ private struct ChallengeEventDetail: View {
 
     private var accent: Color {
         switch game.type {
-        case .partnerWeek: .indigo
+        case .partnerWeek: .marchRose
         case .huntWeek: .red
         case .prWeek: .marchBonus
         }
@@ -338,6 +338,7 @@ private struct ChallengeEventDetail: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .marchCanvas()
         .navigationTitle(game.name)
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {

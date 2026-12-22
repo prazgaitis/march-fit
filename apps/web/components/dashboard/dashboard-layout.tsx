@@ -3,7 +3,6 @@
 import { ReactNode } from "react";
 import { Plus } from "lucide-react";
 import type { Doc } from "@repo/backend/_generated/dataModel";
-import { formatDateShortFromDateOnly } from "@/lib/date-only";
 
 import { ActivityLogDialogLazy as ActivityLogDialog } from "./activity-log-dialog-lazy";
 import { AnnouncementBanner } from "./announcement-banner";
@@ -12,6 +11,7 @@ import { PaymentRequiredBanner } from "./payment-required-banner";
 import { DashboardNav } from "./dashboard-nav";
 import { DashboardUserMenu } from "./dashboard-user-menu";
 import { UserSearch } from "./user-search";
+import { ChallengeSwitcher } from "./challenge-switcher";
 import { ChallengeSidebar } from "./challenge-sidebar";
 import { MobileNav } from "./mobile-nav";
 
@@ -36,26 +36,27 @@ export function DashboardLayout({
   hideRightSidebar = false,
 }: DashboardLayoutProps) {
   return (
-    <div className="flex min-h-dvh bg-black text-white lg:fixed lg:inset-0 lg:overflow-hidden">
+    <div className="flex min-h-dvh bg-[#141A27] text-[#F7F4F0] lg:fixed lg:inset-0 lg:overflow-hidden">
       {/* Left Sidebar - Collapsed (lg) */}
-      <aside className="hidden w-[72px] flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800 lg:flex xl:hidden">
-        <div className="flex h-full flex-col items-center py-4">
-          {/* Logo/Icon */}
-          <div className="mb-4 h-10 w-10 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" />
+      <aside className="hidden w-[68px] flex-shrink-0 flex-col overflow-hidden border-r border-[#F7F4F0]/[0.08] bg-[#141A27] lg:flex xl:hidden">
+        <div className="flex h-full flex-col items-center py-3.5">
+          <div className="mb-3">
+            <ChallengeSwitcher challenge={challenge} currentUserId={currentUserId} collapsed />
+          </div>
 
           {/* Navigation */}
-          <div className="flex-1">
+          <div className="flex flex-1 flex-col items-center">
             {/* Log Activity Button */}
-            <div className="mb-1">
+            <div className="mb-3">
               <ActivityLogDialog
                 challengeId={challenge.id}
                 challengeStartDate={challenge.startDate}
                 trigger={
                   <button
-                    className="flex items-center justify-center rounded-full p-3 text-indigo-400 transition-colors hover:bg-zinc-900 hover:text-indigo-300"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECD078] text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#F2DB90] active:scale-[0.98]"
                     title="Log activity"
                   >
-                    <Plus className="h-6 w-6" />
+                    <Plus className="h-[18px] w-[18px]" strokeWidth={2.25} />
                   </button>
                 }
               />
@@ -69,7 +70,7 @@ export function DashboardLayout({
           </div>
 
           {/* User Menu - Bottom */}
-          <div className="border-t border-zinc-800 pt-4">
+          <div className="pt-3">
             <DashboardUserMenu
               challengeId={challenge.id}
               currentUserId={currentUserId}
@@ -81,31 +82,24 @@ export function DashboardLayout({
       </aside>
 
       {/* Left Sidebar - Full (xl) */}
-      <aside className="hidden w-72 flex-shrink-0 flex-col overflow-hidden border-r border-zinc-800 xl:flex">
+      <aside className="hidden w-64 flex-shrink-0 flex-col overflow-hidden border-r border-[#F7F4F0]/[0.08] bg-[#141A27] xl:flex">
         <div className="flex h-full flex-col">
           {/* Challenge Header */}
-          <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-indigo-400">
-              Challenge
-            </p>
-            <h1 className="mt-1 text-lg font-bold text-white">{challenge.name}</h1>
-            <p className="mt-1 text-xs text-muted-foreground" suppressHydrationWarning>
-              {formatDateShortFromDateOnly(challenge.startDate)} –{" "}
-              {formatDateShortFromDateOnly(challenge.endDate)}
-            </p>
+          <div className="p-4 pb-3">
+            <ChallengeSwitcher challenge={challenge} currentUserId={currentUserId} />
           </div>
 
           {/* Navigation */}
-          <div className="flex-1 px-2">
+          <div className="flex-1 px-4">
             {/* Log Activity Button */}
-            <div className="mb-1">
+            <div className="mb-4">
               <ActivityLogDialog
                 challengeId={challenge.id}
                 challengeStartDate={challenge.startDate}
                 trigger={
-                  <button className="flex w-full items-center gap-4 rounded-full px-4 py-3 text-indigo-400 transition-colors hover:bg-zinc-900 hover:text-indigo-300">
-                    <Plus className="h-6 w-6 flex-shrink-0" />
-                    <span className="text-lg font-medium">Log activity</span>
+                  <button className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#ECD078] text-sm font-semibold text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#F2DB90] active:scale-[0.99]">
+                    <Plus className="h-4 w-4" strokeWidth={2.25} />
+                    Log activity
                   </button>
                 }
               />
@@ -115,7 +109,7 @@ export function DashboardLayout({
           </div>
 
           {/* User Menu - Bottom */}
-          <div className="border-t border-zinc-800 p-4">
+          <div className="border-t border-[#F7F4F0]/[0.08] p-4">
             <DashboardUserMenu
               challengeId={challenge.id}
               currentUserId={currentUserId}
@@ -135,9 +129,9 @@ export function DashboardLayout({
         {children}
       </main>
 
-      {/* Right Sidebar - Fixed (xl only) */}
+      {/* Right Sidebar - Fixed (lg+) */}
       {!hideRightSidebar && (
-        <aside className="hidden min-h-0 w-96 flex-shrink-0 flex-col border-l border-zinc-800 lg:flex">
+        <aside className="hidden min-h-0 w-96 flex-shrink-0 flex-col border-l border-[#F7F4F0]/[0.08] bg-[#141A27] lg:flex">
           <div className="p-4">
             <UserSearch challengeId={challenge.id} />
           </div>
@@ -148,7 +142,7 @@ export function DashboardLayout({
       )}
 
       {/* Mobile Bottom Nav */}
-      <MobileNav challengeId={challenge.id} currentUserId={currentUserId} challengeStartDate={challenge.startDate} />
+      <MobileNav challengeId={challenge.id} challengeName={challenge.name} currentUserId={currentUserId} challengeStartDate={challenge.startDate} />
     </div>
   );
 }

@@ -2,20 +2,112 @@ import AuthenticationServices
 import SwiftUI
 
 extension Color {
+    static let marchGround = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.078, green: 0.102, blue: 0.153, alpha: 1) // #141A27
+            : UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // #F7F4F0
+    })
+    static let marchSurface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.114, green: 0.149, blue: 0.227, alpha: 1) // #1D263A
+            : UIColor.white
+    })
+    static let marchInk = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // #F7F4F0
+            : UIColor(red: 0.122, green: 0.188, blue: 0.302, alpha: 1) // #1F304D
+    })
     static let marchMuted = Color(uiColor: UIColor { traits in
-        UIColor(white: traits.userInterfaceStyle == .dark ? 0.68 : 0.38, alpha: 1)
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.608, green: 0.655, blue: 0.745, alpha: 1) // #9BA7BE
+            : UIColor(red: 0.361, green: 0.420, blue: 0.510, alpha: 1) // #5C6B82
+    })
+    static let marchRose = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.847, green: 0.537, blue: 0.635, alpha: 1) // #D889A2
+            : UIColor(red: 0.851, green: 0.482, blue: 0.525, alpha: 1) // #D97B86
     })
     static let marchBonus = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.70, blue: 0.20, alpha: 1)
-            : UIColor(red: 0.62, green: 0.29, blue: 0.02, alpha: 1)
+            ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // #ECD078
+            : UIColor(red: 0.769, green: 0.592, blue: 0.173, alpha: 1) // #C4972C
     })
-    static let marchIndigo = Color(red: 0.31, green: 0.27, blue: 0.9)
+    static let marchIndigo = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // Buttercream CTA in dark
+            : UIColor(red: 0.122, green: 0.188, blue: 0.302, alpha: 1) // Ink Navy CTA in light
+    })
+    static let marchCtaForeground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.098, green: 0.125, blue: 0.188, alpha: 1) // Midnight Navy ink on Buttercream
+            : UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // Cream ink on Ink Navy
+    })
     static let marchLink = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.60, green: 0.63, blue: 1, alpha: 1)
-            : UIColor(red: 0.27, green: 0.22, blue: 0.79, alpha: 1)
+            ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // Buttercream links in dark
+            : UIColor(red: 0.851, green: 0.482, blue: 0.525, alpha: 1) // Dusty Rose links in light
     })
+}
+
+extension Font {
+    static func marchDisplay(_ size: CGFloat) -> Font {
+        .custom("YoungSerif-Regular", size: size)
+    }
+}
+
+enum MarchTheme {
+    static let uiGround = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.078, green: 0.102, blue: 0.153, alpha: 1) // #141A27
+            : UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // #F7F4F0
+    }
+
+    static let uiInk = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // #F7F4F0
+            : UIColor(red: 0.122, green: 0.188, blue: 0.302, alpha: 1) // #1F304D
+    }
+
+    static func apply() {
+        let standard = UINavigationBarAppearance()
+        standard.configureWithOpaqueBackground()
+        standard.backgroundColor = uiGround
+        standard.shadowColor = uiInk.withAlphaComponent(0.08)
+
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+
+        for bar in [standard, edge] {
+            if let largeFont = UIFont(name: "YoungSerif-Regular", size: 32) {
+                bar.largeTitleTextAttributes = [.font: largeFont, .foregroundColor: uiInk]
+            } else {
+                bar.largeTitleTextAttributes = [.foregroundColor: uiInk]
+            }
+            if let inlineFont = UIFont(name: "YoungSerif-Regular", size: 18) {
+                bar.titleTextAttributes = [.font: inlineFont, .foregroundColor: uiInk]
+            } else {
+                bar.titleTextAttributes = [.foregroundColor: uiInk]
+            }
+        }
+        UINavigationBar.appearance().standardAppearance = standard
+        UINavigationBar.appearance().scrollEdgeAppearance = edge
+        UINavigationBar.appearance().compactAppearance = standard
+
+        let tab = UITabBarAppearance()
+        tab.configureWithDefaultBackground()
+        tab.backgroundColor = uiGround.withAlphaComponent(0.94)
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
+
+        UIWindow.appearance().backgroundColor = uiGround
+    }
+}
+
+extension View {
+    func marchCanvas() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Color.marchGround.ignoresSafeArea())
+    }
 }
 
 struct SignIn: View {
@@ -40,11 +132,11 @@ struct SignIn: View {
             ScrollView {
                 VStack(spacing: 26) {
                     FlipBoard(header: true)
-                        .frame(height: reduced ? 110 : 54)
+                        .frame(height: 70)
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("Welcome back").font(.title2.bold())
+                            Text("Welcome back").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
                             Text("Sign in to your account to continue.").foregroundStyle(Color.marchMuted)
                         }
                         SignInWithAppleButton(.signIn) { request in
@@ -135,22 +227,22 @@ struct SignIn: View {
                         Button(action: submit) {
                             Text(busy ? "Signing in…" : "Sign In").fontWeight(.semibold)
                                 .frame(maxWidth: .infinity, minHeight: 46)
-                                .foregroundStyle(.white).background(Color.marchIndigo, in: RoundedRectangle(cornerRadius: 9))
+                                .foregroundStyle(Color.marchCtaForeground).background(Color.marchIndigo, in: RoundedRectangle(cornerRadius: 11))
                         }.disabled(busy || email.isEmpty || password.isEmpty)
                             .opacity(email.isEmpty || password.isEmpty ? 0.8 : 1)
                     }.padding(24)
-                        .background(scheme == .dark ? Color(white: 0.045) : .white, in: RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.primary.opacity(0.10)))
-                        .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.07), radius: 24, y: 12)
+                        .background(Color.marchSurface, in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.marchInk.opacity(0.10)))
+                        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.06), radius: 24, y: 12)
                     PrivacyButton()
                 }.font(.subheadline).frame(maxWidth: 400).padding(20)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }.scrollDismissesKeyboard(.interactively)
         }.background {
             ZStack {
-                Color(.systemBackground)
-                RadialGradient(colors: [.indigo.opacity(0.20), .clear], center: .topLeading, startRadius: 0, endRadius: 450)
-                RadialGradient(colors: [.purple.opacity(0.15), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 400)
+                Color.marchGround
+                RadialGradient(colors: [Color.marchRose.opacity(scheme == .dark ? 0.16 : 0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Color.marchBonus.opacity(scheme == .dark ? 0.12 : 0.08), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 400)
             }.ignoresSafeArea()
         }
     }

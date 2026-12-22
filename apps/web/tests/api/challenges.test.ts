@@ -12,6 +12,20 @@ describe('Challenges Logic', () => {
     t = createTestContext();
   });
 
+  describe('getFeatured', () => {
+    it('picks the running public challenge, then the next one', async () => {
+      const userId = await createTestUser(t);
+      await createTestChallenge(t, userId, { name: 'Next', startDate: '2027-03-01', endDate: '2027-03-30' });
+      await createTestChallenge(t, userId, { name: 'Now', startDate: '2027-02-01', endDate: '2027-02-28' });
+      await createTestChallenge(t, userId, { name: 'Private', startDate: '2027-01-01', endDate: '2027-12-31', visibility: 'private' });
+
+      const featured = (today: string) => t.query(api.queries.challenges.getFeatured, { today });
+      expect((await featured('2027-02-28'))?.name).toBe('Now');
+      expect((await featured('2027-03-01'))?.name).toBe('Next');
+      expect(await featured('2027-03-31')).toBeNull();
+    });
+  });
+
   describe('listForUser', () => {
     it('should return user challenges', async () => {
       // Setup

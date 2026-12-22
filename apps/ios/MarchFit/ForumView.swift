@@ -128,6 +128,7 @@ struct ForumView: View {
                 )
             }
         }
+        .marchCanvas()
         .navigationTitle("Forum")
         .navigationBarTitleDisplayMode(.inline)
         .alert(
@@ -392,6 +393,7 @@ struct ForumThreadView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .marchCanvas()
         .navigationTitle("Thread")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: postID) { await load() }
@@ -717,7 +719,7 @@ struct ForumThreadView: View {
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.marchSurface, in: RoundedRectangle(cornerRadius: 10))
 
                 Button {
                     Task { await sendReply() }

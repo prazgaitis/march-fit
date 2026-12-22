@@ -110,7 +110,7 @@ function SuggestionRow({
         onClick={handleFollow}
         disabled={isToggling}
         className={cn(
-          "ml-auto shrink-0 rounded-full border border-indigo-500/60 font-semibold text-indigo-400 transition-all hover:bg-indigo-500 hover:text-white active:scale-95 disabled:opacity-50",
+          "ml-auto shrink-0 rounded-full border border-[#ECD078]/35 font-semibold text-[#ECD078] transition-all hover:border-[#ECD078] hover:bg-[#ECD078] hover:text-[#192030] active:scale-95 disabled:opacity-50",
           isFeed ? "px-4 py-1.5 text-sm" : "px-3 py-1 text-xs",
         )}
       >

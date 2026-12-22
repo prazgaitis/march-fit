@@ -5,12 +5,15 @@ import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
+import { WelcomeVideo } from "@/components/challenges/welcome-video";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { OnboardingCard } from "@/components/dashboard/onboarding-card";
 import { StoriesSection } from "@/components/dashboard/stories-section";
 import { getCurrentUser } from "@/lib/auth";
 import { fetchAuthQuery } from "@/lib/server-auth";
 import { dateOnlyToUtcMs } from "@/lib/date-only";
+
+const WELCOME_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface ChallengeDashboardPageProps {
   params: Promise<{ id: string }>;
@@ -53,7 +56,7 @@ interface InitialFeedResponse {
 
 function DashboardSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-4">
       <div className="h-24 animate-pulse rounded-xl bg-zinc-900/50" />
       {[1, 2, 3].map((i) => (
         <div key={i} className="h-48 animate-pulse rounded-xl bg-zinc-900/50" />
@@ -113,7 +116,7 @@ async function DashboardContent({ challengeSlug }: { challengeSlug: string }) {
   if (!challenge) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 space-y-4">
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-4">
       {dateOnlyToUtcMs(challenge.startDate) > Date.now() && (
         <OnboardingCard
           challengeId={challenge._id}
@@ -121,6 +124,23 @@ async function DashboardContent({ challengeSlug }: { challengeSlug: string }) {
           challengeStartDate={challenge.startDate}
         />
       )}
+      {/* The join page shows this to newcomers; members see it through week one. */}
+      {(challenge.welcomeVideoUrl || challenge.welcomeMessage) &&
+        dateOnlyToUtcMs(challenge.startDate) + WELCOME_MS > Date.now() && (
+          <section className="space-y-3">
+            {challenge.welcomeVideoUrl && (
+              <WelcomeVideo
+                url={challenge.welcomeVideoUrl}
+                title={`Welcome to ${challenge.name}`}
+              />
+            )}
+            {challenge.welcomeMessage && (
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
+                {challenge.welcomeMessage}
+              </p>
+            )}
+          </section>
+        )}
       <StoriesSection
         challengeId={challenge._id}
         challengeStartDate={challenge.startDate}

@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Trophy } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -30,7 +31,7 @@ export function UserButton({ user }: { user: UserButtonUser }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center rounded-full ring-2 ring-zinc-700 transition hover:ring-indigo-500 focus:outline-none focus-visible:ring-indigo-500"
+          className="inline-flex items-center rounded-full ring-2 ring-white/[0.12] transition hover:ring-white/30 focus:outline-none focus-visible:ring-white/40"
           aria-label="User menu"
         >
           <UserAvatar
@@ -46,7 +47,7 @@ export function UserButton({ user }: { user: UserButtonUser }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-56 bg-zinc-900 border-zinc-800"
+        className="w-56 border-[#F7F4F0]/12 bg-[#192030]"
         sideOffset={8}
       >
         <DropdownMenuLabel className="font-normal">
@@ -57,7 +58,16 @@ export function UserButton({ user }: { user: UserButtonUser }) {
             )}
           </div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator className="bg-zinc-800" />
+        <DropdownMenuSeparator className="bg-white/[0.08]" />
+        <DropdownMenuItem asChild>
+          <Link
+            href="/challenges"
+            className="flex cursor-pointer items-center gap-2 px-2 py-3 text-sm"
+          >
+            <Trophy className="h-4 w-4" />
+            Your challenges
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={async () => {
             await betterAuthClient.signOut();
