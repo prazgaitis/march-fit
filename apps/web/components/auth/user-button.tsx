@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Trophy } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -58,6 +59,15 @@ export function UserButton({ user }: { user: UserButtonUser }) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-zinc-800" />
+        <DropdownMenuItem asChild>
+          <Link
+            href="/challenges"
+            className="flex cursor-pointer items-center gap-2 px-2 py-3 text-sm"
+          >
+            <Trophy className="h-4 w-4" />
+            Your challenges
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={async () => {
             await betterAuthClient.signOut();

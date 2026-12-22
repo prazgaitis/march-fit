@@ -13,8 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { IphoneAppLink, useIphoneAppUrl } from "@/components/site/iphone-app-link";
 import { StravaConnectButton } from "@/components/integrations/strava-connect-button";
-import { parseDateOnlyToUtcMs } from "@/lib/date-only";
+import { getChallengePhase, phaseLabel } from "@/lib/challenge-phase";
+import { formatDateOnlyFromLocalDate } from "@/lib/date-only";
 import {
   CheckCircle2,
   UserPlus,
@@ -26,15 +28,13 @@ import {
   Mail,
   User,
   ChevronDown,
+  Smartphone,
 } from "lucide-react";
 
 function computeOnboardingTitle(startDate: string): string {
-  const startMs = parseDateOnlyToUtcMs(startDate);
-  const now = Date.now();
-  const daysUntilStart = Math.ceil((startMs - now) / (1000 * 60 * 60 * 24));
-  if (daysUntilStart > 1) return `${daysUntilStart} days to go`;
-  if (daysUntilStart === 1) return "Starts tomorrow";
-  return "Prep checklist";
+  const today = formatDateOnlyFromLocalDate(new Date());
+  const phase = getChallengePhase({ startDate, endDate: startDate }, today);
+  return phase.status === "upcoming" ? phaseLabel(phase) : "Prep checklist";
 }
 
 interface OnboardingCardProps {
@@ -52,6 +52,8 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
   useEffect(() => {
     setTitle(computeOnboardingTitle(challengeStartDate));
   }, [challengeStartDate]);
+
+  const iphoneAppUrl = useIphoneAppUrl();
 
   // Data fetching
   const currentUser = useQuery(api.queries.users.current);
@@ -145,6 +147,17 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
       complete: stravaConnected ?? false,
       icon: CheckCircle2,
     },
+    ...(iphoneAppUrl
+      ? [
+          {
+            key: "iphone",
+            label: "Get the iPhone app",
+            description: "Log workouts and sync Apple Health. Sign in with this same account.",
+            complete: false,
+            icon: Smartphone,
+          },
+        ]
+      : []),
     {
       key: "invite",
       label: "Invite friends",
@@ -223,6 +236,9 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
                     challengeId={challengeId}
                     connected={stravaConnected ?? false}
                   />
+                )}
+                {step.key === "iphone" && (
+                  <IphoneAppLink className="text-sm font-semibold text-white underline underline-offset-4" />
                 )}
                 {step.key === "invite" && (
                   <InviteStep

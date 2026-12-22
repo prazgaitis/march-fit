@@ -3,7 +3,6 @@
 import { ReactNode } from "react";
 import { Plus } from "lucide-react";
 import type { Doc } from "@repo/backend/_generated/dataModel";
-import { formatDateShortFromDateOnly } from "@/lib/date-only";
 
 import { ActivityLogDialogLazy as ActivityLogDialog } from "./activity-log-dialog-lazy";
 import { AnnouncementBanner } from "./announcement-banner";
@@ -12,6 +11,7 @@ import { PaymentRequiredBanner } from "./payment-required-banner";
 import { DashboardNav } from "./dashboard-nav";
 import { DashboardUserMenu } from "./dashboard-user-menu";
 import { UserSearch } from "./user-search";
+import { ChallengeSwitcher } from "./challenge-switcher";
 import { ChallengeSidebar } from "./challenge-sidebar";
 import { MobileNav } from "./mobile-nav";
 
@@ -85,14 +85,7 @@ export function DashboardLayout({
         <div className="flex h-full flex-col">
           {/* Challenge Header */}
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-indigo-400">
-              Challenge
-            </p>
-            <h1 className="mt-1 text-lg font-bold text-white">{challenge.name}</h1>
-            <p className="mt-1 text-xs text-muted-foreground" suppressHydrationWarning>
-              {formatDateShortFromDateOnly(challenge.startDate)} –{" "}
-              {formatDateShortFromDateOnly(challenge.endDate)}
-            </p>
+            <ChallengeSwitcher challenge={challenge} currentUserId={currentUserId} />
           </div>
 
           {/* Navigation */}
@@ -148,7 +141,7 @@ export function DashboardLayout({
       )}
 
       {/* Mobile Bottom Nav */}
-      <MobileNav challengeId={challenge.id} currentUserId={currentUserId} challengeStartDate={challenge.startDate} />
+      <MobileNav challengeId={challenge.id} challengeName={challenge.name} currentUserId={currentUserId} challengeStartDate={challenge.startDate} />
     </div>
   );
 }

@@ -1,0 +1,102 @@
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 1.15%;
+  width: 100%;
+  user-select: none;
+}
+
+.tile {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1 / 1.45;
+  border-radius: 6%/4%;
+  perspective: 40rem;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.top {
+  top: 0;
+  border-radius: 6cqw 6cqw 0 0;
+  background: linear-gradient(#3b3b3e, #29292c);
+}
+
+.bottom {
+  bottom: 0;
+  border-radius: 0 0 6cqw 6cqw;
+  background: linear-gradient(#232326, #19191b);
+}
+
+/* Each half holds the whole character and shows only its own side of it. */
+.glyph {
+  position: absolute;
+  inset-inline: 0;
+  height: 145cqw;
+  display: grid;
+  place-items: center;
+  font-size: 96cqw;
+  line-height: 1;
+}
+
+.top .glyph {
+  top: 0;
+}
+
+.bottom .glyph {
+  bottom: 0;
+}
+
+.wide {
+  transform: scaleX(0.78);
+}
+
+.seam {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 0.5px);
+  height: max(1px, 1.4cqw);
+  background: #000;
+}
+
+.fall {
+  transform-origin: bottom;
+  animation: fall 150ms ease-in var(--flap-delay) both;
+}
+
+.land {
+  transform-origin: top;
+  animation: land 170ms ease-out calc(var(--flap-delay) + 150ms) both;
+}
+
+@keyframes fall {
+  to {
+    transform: rotateX(-90deg);
+    filter: brightness(0.55);
+  }
+}
+
+@keyframes land {
+  from {
+    transform: rotateX(90deg);
+    filter: brightness(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fall {
+    display: none;
+  }
+
+  .land {
+    animation: none;
+  }
+}

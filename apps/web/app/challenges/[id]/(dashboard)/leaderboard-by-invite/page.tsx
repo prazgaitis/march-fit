@@ -3,6 +3,7 @@ import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
+import { InviteCard } from "@/components/dashboard/invite-card";
 import { getCurrentUser } from "@/lib/auth";
 import { InviteLeaderboardList } from "./invite-leaderboard-list";
 
@@ -30,6 +31,9 @@ export default async function InviteLeaderboardPage({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6">
+      <div className="mb-8">
+        <InviteCard challengeId={challenge._id} />
+      </div>
       <h1 className="mb-2 text-2xl font-bold">Invite Leaderboard</h1>
       <p className="mb-6 text-sm text-muted-foreground">
         Ranked by number of people invited to {challenge.name}

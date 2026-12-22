@@ -4,6 +4,8 @@ import { FormEvent, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+import { BrandMark } from "@/components/brand/brand-mark";
+import { authHref, safeReturnPath } from "@/lib/auth-links";
 import { betterAuthClient } from "@/lib/better-auth/client";
 import { PasswordInput } from "@/components/ui/password-input";
 
@@ -43,7 +45,7 @@ function GoogleIcon({ className }: { className?: string }) {
 export function BetterAuthSignIn() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect_url") ?? "/challenges";
+  const redirectTo = safeReturnPath(searchParams.get("redirect_url"));
 
   const session = betterAuthClient.useSession();
 
@@ -73,24 +75,14 @@ export function BetterAuthSignIn() {
 
   return (
     <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-black px-4 py-12 sm:px-6">
-      {/* Background gradient orbs */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-indigo-500/20 blur-[120px]" />
-        <div className="absolute -bottom-20 -right-20 h-[24rem] w-[24rem] rounded-full bg-fuchsia-500/15 blur-[120px]" />
-      </div>
-
       <div className="relative z-10 w-full max-w-sm">
         {/* Logo */}
-        <div className="mb-8 text-center">
-          <Link href="/" className="inline-block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-500">
-              March Fitness
-            </span>
-          </Link>
+        <div className="mb-8 flex justify-center">
+          <BrandMark />
         </div>
 
         {/* Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-zinc-950/80 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
           <div className="mb-6 space-y-1">
             <h1 className="text-xl font-bold text-white sm:text-2xl">
               Welcome back
@@ -142,7 +134,7 @@ export function BetterAuthSignIn() {
               <div className="w-full border-t border-white/[0.06]" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-zinc-950/80 px-3 text-zinc-600">or</span>
+              <span className="bg-zinc-950 px-3 text-zinc-600">or</span>
             </div>
           </div>
 
@@ -198,7 +190,7 @@ export function BetterAuthSignIn() {
             <button
               type="submit"
               disabled={anyLoading}
-              className="relative w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+              className="relative w-full rounded-lg bg-white px-4 py-3 text-sm font-bold text-black transition hover:bg-zinc-200 disabled:opacity-50"
             >
               {isSubmitting ? "Signing in..." : "Sign In"}
             </button>
@@ -209,8 +201,8 @@ export function BetterAuthSignIn() {
         <p className="mt-6 text-center text-sm text-zinc-500">
           Don&apos;t have an account?{" "}
           <Link
-            href="/sign-up"
-            className="text-indigo-400 transition hover:text-indigo-300"
+            href={authHref("/sign-up", redirectTo)}
+            className="font-semibold text-white underline underline-offset-4"
           >
             Sign up
           </Link>

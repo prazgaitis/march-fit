@@ -8,6 +8,7 @@ import { Menu, Plus } from "lucide-react";
 import { ActivityLogDialogLazy as ActivityLogDialog } from "./activity-log-dialog-lazy";
 import { navItems } from "./dashboard-nav";
 import { buildMobileNavLayout, type MobileNavItem } from "./mobile-nav-layout";
+import { ChallengeSwitchLinks } from "./challenge-switcher";
 import { NotificationBadge } from "./notification-badge";
 import {
   Drawer,
@@ -19,11 +20,12 @@ import { cn } from "@/lib/utils";
 
 interface MobileNavProps {
   challengeId: string;
+  challengeName: string;
   currentUserId: string;
   challengeStartDate?: string;
 }
 
-export function MobileNav({ challengeId, currentUserId, challengeStartDate }: MobileNavProps) {
+export function MobileNav({ challengeId, challengeName, currentUserId, challengeStartDate }: MobileNavProps) {
   const pathname = usePathname();
 
   const { leftItems, rightItems, overflowItems } = buildMobileNavLayout(navItems);
@@ -104,6 +106,7 @@ export function MobileNav({ challengeId, currentUserId, challengeStartDate }: Mo
 
         <MoreDrawer
           challengeId={challengeId}
+          challengeName={challengeName}
           currentUserId={currentUserId}
           menuActive={menuActive}
           overflowItems={overflowItems}
@@ -116,12 +119,14 @@ export function MobileNav({ challengeId, currentUserId, challengeStartDate }: Mo
 
 function MoreDrawer({
   challengeId,
+  challengeName,
   currentUserId,
   menuActive,
   overflowItems,
   pathname,
 }: {
   challengeId: string;
+  challengeName: string;
   currentUserId: string;
   menuActive: boolean;
   overflowItems: MobileNavItem[];
@@ -145,7 +150,7 @@ function MoreDrawer({
       </DrawerTrigger>
       <DrawerContent className="border-zinc-800 bg-zinc-950">
         <DrawerTitle className="sr-only">Navigation</DrawerTitle>
-        <nav className="flex flex-col gap-1 px-4 pb-8 pt-2">
+        <nav className="flex flex-col gap-1 overflow-y-auto px-4 pb-8 pt-2">
           {overflowItems.map((item) => {
             const href = item.href(challengeId, currentUserId);
             const isActive = pathname === href;
@@ -167,6 +172,14 @@ function MoreDrawer({
               </Link>
             );
           })}
+          <div className="mt-2 border-t border-zinc-800 pt-4">
+            <p className="px-3 pb-2 font-bold text-white">{challengeName}</p>
+            <ChallengeSwitchLinks
+              challengeId={challengeId}
+              currentUserId={currentUserId}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
         </nav>
       </DrawerContent>
     </Drawer>
