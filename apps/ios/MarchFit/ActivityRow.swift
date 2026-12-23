@@ -1,5 +1,78 @@
 import SwiftUI
 
+/// Double-tapping media likes it, never unlikes it, and pops a heart where the finger landed.
+struct DoubleTapLike: ViewModifier {
+    private struct Heart: Identifiable {
+        let id = UUID()
+        let point: CGPoint
+        let tilt = Double.random(in: -16...16)
+    }
+
+    @EnvironmentObject private var social: Social
+    let id, challenge: String
+    let likes: Int
+    let liked: Bool
+    @State private var hearts: [Heart] = []
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            // Ahead of the media's own tap, so a double tap doesn't also open or play it.
+            .highPriorityGesture(SpatialTapGesture(count: 2).onEnded { tap in
+                hearts.append(Heart(point: tap.location))
+                let current = social.reactions[id] ?? Social.Reaction(liked: liked, count: likes)
+                if !current.liked { social.like(id, challenge: challenge, current: current) }
+            })
+            .overlay {
+                ForEach(hearts) { heart in
+                    HeartPop(tilt: heart.tilt) { hearts.removeAll { $0.id == heart.id } }
+                        .position(heart.point)
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
+    }
+}
+
+private struct HeartPop: View {
+    private struct Pose { var scale = 0.2, opacity = 0.0, lift = 0.0 }
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    let tilt: Double
+    let done: () -> Void
+    @State private var popped = false
+
+    var body: some View {
+        Image(systemName: "heart.fill")
+            .font(.system(size: 92))
+            .foregroundStyle(.red)
+            .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+            .rotationEffect(.degrees(reduced ? 0 : tilt))
+            .keyframeAnimator(initialValue: Pose(), trigger: popped) { heart, pose in
+                heart.scaleEffect(reduced ? 1 : pose.scale)
+                    .offset(y: reduced ? 0 : pose.lift)
+                    .opacity(pose.opacity)
+            } keyframes: { _ in
+                KeyframeTrack(\.scale) {
+                    SpringKeyframe(1, duration: 0.55, spring: .bouncy(duration: 0.35, extraBounce: 0.2))
+                    CubicKeyframe(1.15, duration: 0.35)
+                }
+                KeyframeTrack(\.opacity) {
+                    LinearKeyframe(1, duration: 0.08)
+                    LinearKeyframe(1, duration: 0.52)
+                    LinearKeyframe(0, duration: 0.3)
+                }
+                KeyframeTrack(\.lift) {
+                    LinearKeyframe(0, duration: 0.5)
+                    CubicKeyframe(-70, duration: 0.4)
+                }
+            }
+            .task {
+                popped = true
+                try? await Task.sleep(for: .seconds(1))
+                done()
+            }
+    }
+}
+
 struct ActivityRow: View {
     let post: Feed.Post
     let challengeID: String
@@ -11,6 +84,10 @@ struct ActivityRow: View {
         if !double { showingDetail = true; return }
         let current = social.reactions[post.id] ?? Social.Reaction(liked: post.likedByUser == true, count: post.likes ?? 0)
         if !current.liked { social.like(post.id, challenge: challengeID, current: current) }
+    }
+
+    private var doubleTapLike: DoubleTapLike {
+        DoubleTapLike(id: post.id, challenge: challengeID, likes: post.likes ?? 0, liked: post.likedByUser == true)
     }
 
     private var detail: URL {
@@ -82,13 +159,13 @@ struct ActivityRow: View {
 
             }
             if let video = post.videoUrl {
-                WorkoutVideoCard(url: video, posterURL: post.photo)
+                WorkoutVideoCard(url: video, posterURL: post.photo).modifier(doubleTapLike)
             } else if let photo = post.photo {
                 AsyncImage(url: photo) { phase in
                     if let image = phase.image { image.resizable().scaledToFit() }
                 }.padding(.horizontal, -16)
-                    .onTapGesture(count: 2) { openOrLike(true) }
                     .onTapGesture { openOrLike(false) }
+                    .modifier(doubleTapLike)
             }
             if let notes = post.notes, !notes.isEmpty {
                 noteText(notes).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
@@ -106,12 +183,14 @@ struct ActivityRow: View {
                 .onTapGesture { openOrLike(false) }
             HStack(spacing: 18) {
                 Reactions(id: post.id, challenge: challengeID, likes: post.likes ?? 0, comments: post.comments ?? 0, liked: post.likedByUser == true)
+                    .padding(.leading, -2) // the heart's own side bearing
                 Spacer()
-                ShareLink(item: detail) { Image(systemName: "square.and.arrow.up").frame(width: 32, height: 40) }
+                ShareLink(item: detail) { Image(systemName: "square.and.arrow.up").font(.system(size: 20)).frame(height: 44).contentShape(Rectangle().inset(by: -7)) }
                     .foregroundStyle(Color.marchMuted)
                 Button("Activity details", systemImage: "ellipsis") { showingDetail = true }.labelStyle(.iconOnly)
-                    .frame(width: 32, height: 44)
-            }.foregroundStyle(Color.marchMuted).font(.subheadline).labelStyle(.titleAndIcon)
+                    .font(.system(size: 20)).frame(height: 44).contentShape(Rectangle().inset(by: -7))
+            // The buttons keep full-height tap targets without the empty space around them.
+            }.padding(.vertical, -9).foregroundStyle(Color.marchMuted).font(.subheadline).labelStyle(.titleAndIcon)
         }.font(.subheadline).padding(.horizontal, 16).padding(.vertical, 15)
             .sheet(isPresented: $showingDetail) {
                 NavigationStack {
@@ -219,15 +298,17 @@ private struct StoryReader: View {
                 ForEach(story.slides.indices, id: \.self) { i in
                     let slide = story.slides[i]
                     VStack {
-                        if let video = slide.videoUrl, i == index {
-                            WorkoutVideoCard(url: video, posterURL: slide.mediaUrl)
-                        } else {
-                            AsyncImage(url: slide.mediaUrl) { phase in
-                            if let image = phase.image { image.resizable().scaledToFit() }
-                            else if phase.error != nil { ContentUnavailableView("Media unavailable", systemImage: "photo") }
-                            else { ProgressView() }
-                        }
-                        }
+                        Group {
+                            if let video = slide.videoUrl, i == index {
+                                WorkoutVideoCard(url: video, posterURL: slide.mediaUrl)
+                            } else {
+                                AsyncImage(url: slide.mediaUrl) { phase in
+                                    if let image = phase.image { image.resizable().scaledToFit() }
+                                    else if phase.error != nil { ContentUnavailableView("Media unavailable", systemImage: "photo") }
+                                    else { ProgressView() }
+                                }
+                            }
+                        }.modifier(DoubleTapLike(id: slide.activityId, challenge: challenge, likes: slide.likes, liked: slide.likedByUser))
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
                         Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)
                     }.tag(i)

@@ -9,6 +9,11 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 - [x] Switching tabs while scrolled keeps the bar in place
 - [x] Stories load once instead of once per tab
 
+## Likes
+- [x] Double-tapping a photo, video or story likes it and pops a heart where the finger landed
+- [x] A second double tap shows the heart again but never unlikes
+- [x] Like, comment, share and more icons are larger, closer together and aligned to the text; zero counts are hidden
+
 ## Notification links
 - [x] Server fills in the missing workout and challenge
 - [x] Web notification list uses the workout's own challenge

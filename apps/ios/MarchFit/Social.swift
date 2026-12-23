@@ -107,15 +107,22 @@ struct Reactions: View {
                 Image(systemName: reaction.liked ? "heart.fill" : "heart")
                     .foregroundStyle(reaction.liked ? Color.red : .marchMuted)
                     .symbolEffect(.bounce, value: reaction.liked)
-                    .frame(width: 36, height: 44)
+                    .font(.system(size: 22))
+                    .frame(height: 44).contentShape(Rectangle().inset(by: -7))
             }.accessibilityLabel(reaction.liked ? "Unlike" : "Like")
                 .sensoryFeedback(.impact(weight: .light), trigger: reaction.liked)
-            Button { likers = true } label: {
-                Text("\(reaction.count)").frame(minWidth: 32, minHeight: 44)
-            }.accessibilityLabel("View \(reaction.count) likes")
+            if reaction.count > 0 {
+                Button { likers = true } label: {
+                    Text("\(reaction.count)").padding(.leading, 6).frame(minWidth: 22, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }.accessibilityLabel("View \(reaction.count) likes")
+            }
             Button { thread = true } label: {
-                Label("\(count)", systemImage: "bubble.right").frame(minWidth: 68, minHeight: 44)
-            }.accessibilityLabel("View \(count) comments")
+                HStack(spacing: 6) {
+                    Image(systemName: "bubble.right").font(.system(size: 21))
+                    if count > 0 { Text("\(count)") }
+                }.frame(minHeight: 44).contentShape(Rectangle().inset(by: -7))
+            }.padding(.leading, 16).accessibilityLabel("View \(count) comments")
         }.buttonStyle(.plain)
         .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id) }
         .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count) }
