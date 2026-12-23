@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -78,7 +77,6 @@ export default async function ChallengeDashboardPage({
 }
 
 async function DashboardContent({ challengeSlug }: { challengeSlug: string }) {
-  const convex = getConvexClient();
   const dashStart = performance.now();
   const user = await getCurrentUser();
   if (!user) return null; // Layout handles redirect
@@ -90,7 +88,7 @@ async function DashboardContent({ challengeSlug }: { challengeSlug: string }) {
   );
 
   const [challenge, initialFeed] = await Promise.all([
-    convex.query(api.queries.challenges.getById, { challengeId }),
+    fetchAuthQuery(api.queries.challenges.getById, { challengeId }),
     fetchAuthQuery<InitialFeedResponse>(
       api.queries.activities.getChallengeFeed,
       {

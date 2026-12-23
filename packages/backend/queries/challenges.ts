@@ -3,6 +3,10 @@ import { v } from "convex/values";
 import type { Id, Doc } from "../_generated/dataModel";
 import { coerceDateOnlyToString, dateOnlyToUtcMs } from "../lib/dateOnly";
 import { notDeleted } from "../lib/activityFilters";
+import { canUserViewChallenge, canViewChallenge } from "../lib/challengeAccess";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import type { ObjectType } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
 
 /**
  * Internal query to get challenge with activity types (for scripts/migrations)
@@ -128,7 +132,7 @@ export const getFeatured = query({
 /**
  * Get challenges for the current user
  */
-export const listForUser = query({
+export const listForUser = internalQuery({
   args: {
     userId: v.id("users"),
     limit: v.optional(v.number()),
@@ -240,8 +244,10 @@ export const getByIdWithCount = query({
       .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
       .collect();
 
+    // Members read the announcement on the dashboard; this page is public.
+    const { announcement: _a, announcementUpdatedAt: _u, autoFlagRules: _r, ...shown } = challenge;
     return {
-      ...challenge,
+      ...shown,
       id: challenge._id,
       startDate: coerceDateOnlyToString(challenge.startDate),
       endDate: coerceDateOnlyToString(challenge.endDate),
@@ -253,58 +259,83 @@ export const getByIdWithCount = query({
 /**
  * Get a challenge by ID with related data
  */
+const getByIdArgs = {
+  challengeId: v.id("challenges"),
+};
+
+async function readById(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getByIdArgs>,
+) {
+  const challenge = await ctx.db.get(args.challengeId);
+  if (!challenge) {
+    return null;
+  }
+
+  // Get related data
+  const [activityTypes, bonusRules, integrationMappings] = await Promise.all([
+    ctx.db
+      .query("activityTypes")
+      .withIndex("challengeId", (q) =>
+        q.eq("challengeId", args.challengeId),
+      )
+      .collect(),
+    ctx.db
+      .query("bonusRules")
+      .withIndex("challengeId", (q) =>
+        q.eq("challengeId", args.challengeId),
+      )
+      .collect(),
+    ctx.db
+      .query("integrationMappings")
+      .withIndex("challengeId", (q) =>
+        q.eq("challengeId", args.challengeId),
+      )
+      .collect(),
+  ]);
+
+  return {
+    ...challenge,
+    startDate: coerceDateOnlyToString(challenge.startDate),
+    endDate: coerceDateOnlyToString(challenge.endDate),
+    id: challenge._id,
+    activityTypes,
+    bonusRules,
+    integrationMappings,
+  };
+}
+
 export const getById = query({
-  args: {
-    challengeId: v.id("challenges"),
-  },
+  args: getByIdArgs,
   handler: async (ctx, args) => {
-    const challenge = await ctx.db.get(args.challengeId);
-    if (!challenge) {
-      return null;
-    }
-
-    // Get related data
-    const [activityTypes, bonusRules, integrationMappings] = await Promise.all([
-      ctx.db
-        .query("activityTypes")
-        .withIndex("challengeId", (q) =>
-          q.eq("challengeId", args.challengeId),
-        )
-        .collect(),
-      ctx.db
-        .query("bonusRules")
-        .withIndex("challengeId", (q) =>
-          q.eq("challengeId", args.challengeId),
-        )
-        .collect(),
-      ctx.db
-        .query("integrationMappings")
-        .withIndex("challengeId", (q) =>
-          q.eq("challengeId", args.challengeId),
-        )
-        .collect(),
-    ]);
-
-    return {
-      ...challenge,
-      startDate: coerceDateOnlyToString(challenge.startDate),
-      endDate: coerceDateOnlyToString(challenge.endDate),
-      id: challenge._id,
-      activityTypes,
-      bonusRules,
-      integrationMappings,
-    };
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+    return readById(ctx, args);
   },
 });
 
+/** For callers that have already checked access. */
+export const getByIdWithRulesInternal = internalQuery({
+  args: getByIdArgs,
+  handler: readById,
+});
+
 /**
- * Challenge-wide numbers behind the dashboard sidebar.
- * Takes no viewer so every open dashboard shares one cached result. Each client
+ * Challenge-wide numbers behind the dashboard sidebar, with nobody's name.
+ * Only looks at the viewer for private challenges, so every open dashboard of a
+ * public one shares a cached result. Each client
  * combines it with its own participation to work out rank and points.
  */
 export const getDashboardSummary = query({
   args: { challengeId: v.id("challenges") },
   handler: async (ctx, args) => {
+    const challenge = await ctx.db.get(args.challengeId);
+    if (
+      !challenge ||
+      (challenge.visibility === "private" && !(await canViewChallenge(ctx, args.challengeId)))
+    ) {
+      return { pointTotals: [], latestActivityId: null };
+    }
+
     const [participations, latestActivity] = await Promise.all([
       ctx.db
         .query("userChallenges")
@@ -336,6 +367,8 @@ export const getDashboardData = query({
     userId: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return null;
+
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) {
       return null;
@@ -453,53 +486,76 @@ export const getDashboardData = query({
 /**
  * Get challenge participants
  */
+const getParticipantsArgs = {
+  challengeId: v.id("challenges"),
+  limit: v.optional(v.number()),
+  offset: v.optional(v.number()),
+};
+
+async function readParticipants(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getParticipantsArgs>,
+) {
+  const limit = args.limit ?? 20;
+  const offset = args.offset ?? 0;
+
+  const allParticipations = await ctx.db
+    .query("userChallenges")
+    .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    .collect();
+  const participations = allParticipations.filter((p) => !p.leftAt);
+  // Sort by denormalized totalPoints descending
+  participations.sort((a, b) => b.totalPoints - a.totalPoints);
+
+  // Apply pagination
+  const paginated = participations.slice(offset, offset + limit);
+
+  // Get user data
+  const result = await Promise.all(
+    paginated.map(async (participation) => {
+      const user = await ctx.db.get(participation.userId);
+      if (!user) {
+        return null;
+      }
+
+      return {
+        user: {
+          id: user._id,
+          username: user.username,
+          name: user.name,
+          avatarUrl: user.avatarUrl,
+        },
+        stats: {
+          totalPoints: participation.totalPoints,
+          currentStreak: participation.currentStreak,
+          modifierFactor: participation.modifierFactor,
+        },
+        role: participation.role ?? "member",
+        paymentStatus: participation.paymentStatus,
+      };
+    }),
+  );
+
+  return result.filter((item): item is NonNullable<typeof item> => item !== null);
+}
+
 export const getParticipants = query({
-  args: {
-    challengeId: v.id("challenges"),
-    limit: v.optional(v.number()),
-    offset: v.optional(v.number()),
-  },
+  args: getParticipantsArgs,
   handler: async (ctx, args) => {
-    const limit = args.limit ?? 20;
-    const offset = args.offset ?? 0;
-
-    const allParticipations = await ctx.db
-      .query("userChallenges")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
-    const participations = allParticipations.filter((p) => !p.leftAt);
-    // Sort by denormalized totalPoints descending
-    participations.sort((a, b) => b.totalPoints - a.totalPoints);
-
-    // Apply pagination
-    const paginated = participations.slice(offset, offset + limit);
-
-    // Get user data
-    const result = await Promise.all(
-      paginated.map(async (participation) => {
-        const user = await ctx.db.get(participation.userId);
-        if (!user) {
-          return null;
-        }
-
-        return {
-          user: {
-            id: user._id,
-            username: user.username,
-            name: user.name,
-            avatarUrl: user.avatarUrl,
-          },
-          stats: {
-            totalPoints: participation.totalPoints,
-            currentStreak: participation.currentStreak,
-            modifierFactor: participation.modifierFactor,
-          },
-          role: participation.role ?? "member",
-          paymentStatus: participation.paymentStatus,
-        };
-      }),
-    );
-
-    return result.filter((item): item is NonNullable<typeof item> => item !== null);
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+    return readParticipants(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getParticipantsInternal = internalQuery({
+  args: getParticipantsArgs,
+  handler: readParticipants,
+});
+
+/** Membership check for the HTTP API, which knows its user from an API key. */
+export const canUserView = internalQuery({
+  args: { userId: v.id("users"), challengeId: v.id("challenges") },
+  handler: async (ctx, args) =>
+    canUserViewChallenge(ctx, await ctx.db.get(args.userId), args.challengeId),
 });

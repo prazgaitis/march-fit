@@ -47,31 +47,6 @@ export const isFollowing = query({
   },
 });
 
-/**
- * Get follow counts for a user
- */
-export const getCounts = query({
-  args: {
-    userId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const [followers, following] = await Promise.all([
-      ctx.db
-        .query("follows")
-        .withIndex("followingId", (q) => q.eq("followingId", args.userId))
-        .collect(),
-      ctx.db
-        .query("follows")
-        .withIndex("followerId", (q) => q.eq("followerId", args.userId))
-        .collect(),
-    ]);
-
-    return {
-      followers: followers.length,
-      following: following.length,
-    };
-  },
-});
 
 /**
  * Get followers of a user
@@ -82,6 +57,8 @@ export const getFollowers = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await getCurrentUser(ctx))) return [];
+
     const limit = args.limit ?? 50;
 
     const follows = await ctx.db
@@ -118,6 +95,8 @@ export const getFollowing = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await getCurrentUser(ctx))) return [];
+
     const limit = args.limit ?? 50;
 
     const follows = await ctx.db
@@ -153,6 +132,16 @@ export const getProfileFollowData = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if (!(await getCurrentUser(ctx))) {
+      return {
+        followersCount: 0,
+        followingCount: 0,
+        isFollowing: false,
+        isFollowedBy: false,
+        isOwnProfile: false,
+      };
+    }
+
     // Get counts
     const [followers, following, currentUser] = await Promise.all([
       ctx.db

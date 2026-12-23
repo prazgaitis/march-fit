@@ -7,10 +7,10 @@
  *   npx convex run actions/fixSwimmingCategoryFlag:fixSwimmingCategoryFlag --prod
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 
-export const fixSwimmingCategoryFlag = action({
+export const fixSwimmingCategoryFlag = internalAction({
   args: {},
   handler: async (ctx) => {
     const swimmingCategory = await ctx.runQuery(

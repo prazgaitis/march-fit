@@ -63,7 +63,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "test@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       { emailSequenceId, emails: [] },
     );
@@ -90,7 +90,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "creator@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       {
         emailSequenceId,
@@ -129,7 +129,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "creator2@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       {
         emailSequenceId,
@@ -155,7 +155,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "creator3@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       {
         emailSequenceId,
@@ -185,7 +185,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "creator4@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       {
         emailSequenceId,
@@ -229,7 +229,7 @@ describe("getUsersByEmailsCsv", () => {
       challengeId as Id<"challenges">,
     );
 
-    const result = await t.query(
+    const result = await t.withIdentity({ subject: "admin", email: "creator5@example.com" }).query(
       api.queries.emailSequences.getUsersByEmailsCsv,
       {
         emailSequenceId,

@@ -1,17 +1,16 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LedgerContent } from "./ledger-content";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface LedgerPageProps {
   params: Promise<{ id: string; userId: string }>;
 }
 
 export default async function LedgerPage({ params }: LedgerPageProps) {
-  const convex = getConvexClient();
   const [currentUser, { id, userId }] = await Promise.all([
     getCurrentUser(),
     params,
@@ -20,7 +19,7 @@ export default async function LedgerPage({ params }: LedgerPageProps) {
 
   const challengeId = id as Id<"challenges">;
   const profileUserId = userId as Id<"users">;
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId,
   });
 

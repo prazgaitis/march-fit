@@ -9,7 +9,7 @@
  *   npx convex run actions/setMarch2026ActivityOrder:setMarch2026ActivityOrder
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal, api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -56,7 +56,7 @@ const DISPLAY_ORDER: Record<string, number> = {
   "Overindulge":              510,
 };
 
-export const setMarch2026ActivityOrder = action({
+export const setMarch2026ActivityOrder = internalAction({
   args: {},
   handler: async (ctx) => {
     const allChallenges = await ctx.runQuery(api.queries.challenges.listPublic, {

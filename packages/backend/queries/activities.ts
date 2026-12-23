@@ -4,182 +4,202 @@ import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
-import { notDeleted } from "../lib/activityFilters";
+import { notDeleted, withoutAdminNotes } from "../lib/activityFilters";
 import { hasAnyMedia } from "../lib/activityMedia";
 import { calculateFinalActivityScore } from "../lib/scoring";
 import { dateOnlyToUtcMs, normalizeDateOnlyInput } from "../lib/dateOnly";
+import { canViewActivity, canViewChallenge, emptyPage } from "../lib/challengeAccess";
+import type { ObjectType } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
 
 /**
  * Get a single activity by ID with all related data
  */
-export const getById = query({
-  args: {
-    activityId: v.id("activities"),
-  },
-  handler: async (ctx, args) => {
-    const activity = await ctx.db.get(args.activityId);
-    if (!activity || activity.deletedAt) {
-      return null;
-    }
+const getByIdArgs = {
+  activityId: v.id("activities"),
+};
 
-    const [user, activityType, challenge, allLikes, commentCount, currentUser, externalDataRecord, activityTagDocs] = await Promise.all([
-      ctx.db.get(activity.userId),
-      ctx.db.get(activity.activityTypeId),
-      ctx.db.get(activity.challengeId),
+async function readById(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getByIdArgs>,
+) {
+  const activity = await ctx.db.get(args.activityId);
+  if (!activity || activity.deletedAt) {
+    return null;
+  }
+
+  const [user, activityType, challenge, allLikes, commentCount, currentUser, externalDataRecord, activityTagDocs] = await Promise.all([
+    ctx.db.get(activity.userId),
+    ctx.db.get(activity.activityTypeId),
+    ctx.db.get(activity.challengeId),
+    ctx.db
+      .query("likes")
+      .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+      .collect(),
+    ctx.db
+      .query("comments")
+      .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+      .collect()
+      .then((comments) => comments.length),
+    getCurrentUser(ctx),
+    ctx.db
+      .query("activityExternalData")
+      .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+      .first(),
+    ctx.db
+      .query("activityTags")
+      .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+      .collect(),
+  ]);
+
+  const likeCount = allLikes.length;
+
+  // Fetch display info for the 2 most recent likers (for Instagram-style summary)
+  const recentLikers = likeCount > 0
+    ? await Promise.all(
+        [...allLikes]
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, 2)
+          .map(async (like) => {
+            const likerUser = await ctx.db.get(like.userId);
+            if (!likerUser) return null;
+            return {
+              id: likerUser._id as string,
+              name: likerUser.name ?? null,
+              username: likerUser.username,
+            };
+          }),
+      ).then((arr) => arr.filter((u) => u !== null))
+    : [];
+
+  if (!user || !activityType || !challenge) {
+    return null;
+  }
+
+  // Check like and repost status
+  let likedByUser = false;
+  let repostedByUser = false;
+  if (currentUser) {
+    const [userLike, userRepost] = await Promise.all([
       ctx.db
         .query("likes")
-        .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-        .collect(),
-      ctx.db
-        .query("comments")
-        .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-        .collect()
-        .then((comments) => comments.length),
-      getCurrentUser(ctx),
-      ctx.db
-        .query("activityExternalData")
-        .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+        .withIndex("activityUserUnique", (q) =>
+          q.eq("activityId", activity._id).eq("userId", currentUser._id)
+        )
         .first(),
       ctx.db
-        .query("activityTags")
-        .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-        .collect(),
+        .query("reposts")
+        .withIndex("activityUserUnique", (q) =>
+          q.eq("activityId", activity._id).eq("userId", currentUser._id)
+        )
+        .first(),
     ]);
+    likedByUser = userLike !== null;
+    repostedByUser = userRepost !== null;
+  }
 
-    const likeCount = allLikes.length;
+  const isOwner = currentUser ? currentUser._id === activity.userId : false;
+  const isAdmin = currentUser
+    ? currentUser.role === "admin" || challenge.creatorId === currentUser._id
+    : false;
 
-    // Fetch display info for the 2 most recent likers (for Instagram-style summary)
-    const recentLikers = likeCount > 0
-      ? await Promise.all(
-          [...allLikes]
-            .sort((a, b) => b.createdAt - a.createdAt)
-            .slice(0, 2)
-            .map(async (like) => {
-              const likerUser = await ctx.db.get(like.userId);
-              if (!likerUser) return null;
-              return {
-                id: likerUser._id as string,
-                name: likerUser.name ?? null,
-                username: likerUser.username,
-              };
-            }),
-        ).then((arr) => arr.filter((u) => u !== null))
+  // Gate admin comment visibility
+  let adminComment: string | null = null;
+  if (activity.adminComment) {
+    if (
+      activity.adminCommentVisibility === "participant" ||
+      isOwner ||
+      isAdmin
+    ) {
+      adminComment = activity.adminComment;
+    }
+  }
+
+  // Get media URLs in parallel instead of sequentially
+  const mediaUrls =
+    activity.mediaIds && activity.mediaIds.length > 0
+      ? (
+          await Promise.all(
+            activity.mediaIds.map((storageId) => ctx.storage.getUrl(storageId))
+          )
+        ).filter((url): url is string => url !== null)
       : [];
 
-    if (!user || !activityType || !challenge) {
-      return null;
-    }
+  // Hydrate tag info
+  const taggedUsers = await Promise.all(
+    activityTagDocs.map(async (tag) => {
+      const taggedUser = await ctx.db.get(tag.taggedUserId);
+      if (!taggedUser) return null;
+      return {
+        id: taggedUser._id as string,
+        username: taggedUser.username,
+        name: taggedUser.name ?? null,
+        relatedActivityId: tag.relatedActivityId ?? null,
+        dismissedAt: tag.dismissedAt ?? null,
+      };
+    }),
+  ).then((arr) => arr.filter((u) => u !== null));
 
-    // Check like and repost status
-    let likedByUser = false;
-    let repostedByUser = false;
-    if (currentUser) {
-      const [userLike, userRepost] = await Promise.all([
-        ctx.db
-          .query("likes")
-          .withIndex("activityUserUnique", (q) =>
-            q.eq("activityId", activity._id).eq("userId", currentUser._id)
-          )
-          .first(),
-        ctx.db
-          .query("reposts")
-          .withIndex("activityUserUnique", (q) =>
-            q.eq("activityId", activity._id).eq("userId", currentUser._id)
-          )
-          .first(),
-      ]);
-      likedByUser = userLike !== null;
-      repostedByUser = userRepost !== null;
-    }
+  const taggedYou = currentUser
+    ? activityTagDocs.some(
+        (tag) => tag.taggedUserId === currentUser._id && !tag.dismissedAt,
+      )
+    : false;
 
-    const isOwner = currentUser ? currentUser._id === activity.userId : false;
-    const isAdmin = currentUser
-      ? currentUser.role === "admin" || challenge.creatorId === currentUser._id
-      : false;
+  const shown = withoutAdminNotes(activity);
+  const hydratedActivity = externalDataRecord
+    ? { ...shown, externalData: externalDataRecord.externalData }
+    : shown;
 
-    // Gate admin comment visibility
-    let adminComment: string | null = null;
-    if (activity.adminComment) {
-      if (
-        activity.adminCommentVisibility === "participant" ||
-        isOwner ||
-        isAdmin
-      ) {
-        adminComment = activity.adminComment;
-      }
-    }
+  return {
+    activity: hydratedActivity,
+    user: {
+      id: user._id,
+      username: user.username,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      location: user.location ?? null,
+    },
+    activityType: {
+      id: activityType._id,
+      name: activityType.name,
+      categoryId: activityType.categoryId,
+      scoringConfig: activityType.scoringConfig,
+      isNegative: activityType.isNegative,
+    },
+    challenge: {
+      id: challenge._id,
+      name: challenge.name,
+    },
+    likes: likeCount,
+    comments: commentCount,
+    reposts: activity.repostCount ?? 0,
+    likedByUser,
+    repostedByUser,
+    mediaUrls,
+    cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
+    optimizedMediaIds: activity.optimizedMediaIds ?? [],
+    recentLikers,
+    taggedUsers,
+    taggedYou,
+    adminComment,
+    isOwner,
+    isAdmin,
+  };
+}
 
-    // Get media URLs in parallel instead of sequentially
-    const mediaUrls =
-      activity.mediaIds && activity.mediaIds.length > 0
-        ? (
-            await Promise.all(
-              activity.mediaIds.map((storageId) => ctx.storage.getUrl(storageId))
-            )
-          ).filter((url): url is string => url !== null)
-        : [];
-
-    // Hydrate tag info
-    const taggedUsers = await Promise.all(
-      activityTagDocs.map(async (tag) => {
-        const taggedUser = await ctx.db.get(tag.taggedUserId);
-        if (!taggedUser) return null;
-        return {
-          id: taggedUser._id as string,
-          username: taggedUser.username,
-          name: taggedUser.name ?? null,
-          relatedActivityId: tag.relatedActivityId ?? null,
-          dismissedAt: tag.dismissedAt ?? null,
-        };
-      }),
-    ).then((arr) => arr.filter((u) => u !== null));
-
-    const taggedYou = currentUser
-      ? activityTagDocs.some(
-          (tag) => tag.taggedUserId === currentUser._id && !tag.dismissedAt,
-        )
-      : false;
-
-    const hydratedActivity = externalDataRecord
-      ? { ...activity, externalData: externalDataRecord.externalData }
-      : activity;
-
-    return {
-      activity: hydratedActivity,
-      user: {
-        id: user._id,
-        username: user.username,
-        name: user.name,
-        avatarUrl: user.avatarUrl,
-        location: user.location ?? null,
-      },
-      activityType: {
-        id: activityType._id,
-        name: activityType.name,
-        categoryId: activityType.categoryId,
-        scoringConfig: activityType.scoringConfig,
-        isNegative: activityType.isNegative,
-      },
-      challenge: {
-        id: challenge._id,
-        name: challenge.name,
-      },
-      likes: likeCount,
-      comments: commentCount,
-      reposts: activity.repostCount ?? 0,
-      likedByUser,
-      repostedByUser,
-      mediaUrls,
-      cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
-      optimizedMediaIds: activity.optimizedMediaIds ?? [],
-      recentLikers,
-      taggedUsers,
-      taggedYou,
-      adminComment,
-      isOwner,
-      isAdmin,
-    };
+export const getById = query({
+  args: getByIdArgs,
+  handler: async (ctx, args) => {
+    if (!(await canViewActivity(ctx, args.activityId))) return null;
+    return readById(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getByIdInternal = internalQuery({
+  args: getByIdArgs,
+  handler: readById,
 });
 
 export const listByChallenge = internalQuery({
@@ -200,225 +220,241 @@ export const listByChallenge = internalQuery({
 /**
  * Get activities for a challenge (feed)
  */
-export const getChallengeFeed = query({
-  args: {
-    challengeId: v.id("challenges"),
-    followingOnly: v.optional(v.boolean()),
-    userId: v.optional(v.id("users")),
-    includeEngagementCounts: v.optional(v.boolean()),
-    includeMediaUrls: v.optional(v.boolean()),
-    paginationOpts: paginationOptsValidator,
-  },
-  handler: async (ctx, args) => {
-    const includeEngagementCounts = args.includeEngagementCounts ?? true;
-    const includeMediaUrls = args.includeMediaUrls ?? true;
-    const authDebugEnabled =
-      (process.env.AUTH_LOG_LEVEL ?? "").toUpperCase() === "DEBUG";
+const getChallengeFeedArgs = {
+  challengeId: v.id("challenges"),
+  followingOnly: v.optional(v.boolean()),
+  userId: v.optional(v.id("users")),
+  includeEngagementCounts: v.optional(v.boolean()),
+  includeMediaUrls: v.optional(v.boolean()),
+  paginationOpts: paginationOptsValidator,
+};
 
-    // Resolve current user once (not per-item)
-    const currentUser = await getCurrentUser(ctx);
+async function readChallengeFeed(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getChallengeFeedArgs>,
+) {
+  const includeEngagementCounts = args.includeEngagementCounts ?? true;
+  const includeMediaUrls = args.includeMediaUrls ?? true;
+  const authDebugEnabled =
+    (process.env.AUTH_LOG_LEVEL ?? "").toUpperCase() === "DEBUG";
 
-    if (args.followingOnly && authDebugEnabled) {
-      if (!currentUser) {
-        console.warn(
-          "[auth-debug] getChallengeFeed called with followingOnly=true but no authenticated user identity",
-          { challengeId: args.challengeId }
-        );
-      } else {
-        console.info(
-          "[auth-debug] getChallengeFeed followingOnly request",
-          { challengeId: args.challengeId, userId: currentUser._id }
-        );
-      }
-    }
+  // Resolve current user once (not per-item)
+  const currentUser = await getCurrentUser(ctx);
 
-    // Get following list if filtering
-    let followingIds: Set<Id<"users">> | null = null;
-    if (args.followingOnly && currentUser) {
-      const follows = await ctx.db
-        .query("follows")
-        .withIndex("followerId", (q) => q.eq("followerId", currentUser._id))
-        .collect();
-      followingIds = new Set(follows.map((f) => f.followingId));
-
-      if (authDebugEnabled) {
-        console.info("[auth-debug] following list resolved", {
-          userId: currentUser._id,
-          followingCount: followingIds.size,
-        });
-      }
-    }
-
-    if (args.followingOnly && !currentUser) {
-      return {
-        page: [],
-        isDone: true,
-        continueCursor: "",
-      };
-    }
-
-    if (args.followingOnly && followingIds && followingIds.size === 0) {
-      return {
-        page: [],
-        isDone: true,
-        continueCursor: "",
-      };
-    }
-
-    // Both indexes end in _creationTime, preserving the chronological feed.
-    const author = args.userId ?? (followingIds?.size === 1 ? [...followingIds][0] : undefined);
-    const activitiesTable = ctx.db.query("activities");
-    let activitiesQuery = (author
-      ? activitiesTable.withIndex("challengeAuthor", (q) =>
-          q.eq("challengeId", args.challengeId).eq("userId", author))
-      : activitiesTable.withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-    ).filter(notDeleted).order("desc");
-
-    if (!author && followingIds) {
-      const ids = [...followingIds];
-      activitiesQuery = activitiesQuery.filter((q) =>
-        q.or(...ids.map((id) => q.eq(q.field("userId"), id)))
+  if (args.followingOnly && authDebugEnabled) {
+    if (!currentUser) {
+      console.warn(
+        "[auth-debug] getChallengeFeed called with followingOnly=true but no authenticated user identity",
+        { challengeId: args.challengeId }
+      );
+    } else {
+      console.info(
+        "[auth-debug] getChallengeFeed followingOnly request",
+        { challengeId: args.challengeId, userId: currentUser._id }
       );
     }
+  }
 
-    // Share pending reads within this page, including authors who also liked posts.
-    const users = new Map<Id<"users">, Promise<Doc<"users"> | null>>();
-    const types = new Map<Id<"activityTypes">, Promise<Doc<"activityTypes"> | null>>();
-    function userFor(id: Id<"users">) {
-      if (!users.has(id)) users.set(id, ctx.db.get(id));
-      return users.get(id)!;
+  // Get following list if filtering
+  let followingIds: Set<Id<"users">> | null = null;
+  if (args.followingOnly && currentUser) {
+    const follows = await ctx.db
+      .query("follows")
+      .withIndex("followerId", (q) => q.eq("followerId", currentUser._id))
+      .collect();
+    followingIds = new Set(follows.map((f) => f.followingId));
+
+    if (authDebugEnabled) {
+      console.info("[auth-debug] following list resolved", {
+        userId: currentUser._id,
+        followingCount: followingIds.size,
+      });
     }
-    function typeFor(id: Id<"activityTypes">) {
-      if (!types.has(id)) types.set(id, ctx.db.get(id));
-      return types.get(id)!;
-    }
+  }
 
-    const activities = await activitiesQuery.paginate(args.paginationOpts);
+  if (args.followingOnly && !currentUser) {
+    return {
+      page: [],
+      isDone: true,
+      continueCursor: "",
+    };
+  }
 
-    const page = await Promise.all(
-      activities.page.map(async (activity) => {
-        // Skip expensive per-item lookups early when filtering by following.
-        if (
-          followingIds !== null &&
-          !followingIds.has(activity.userId)
-        ) {
-          return null;
-        }
+  if (args.followingOnly && followingIds && followingIds.size === 0) {
+    return {
+      page: [],
+      isDone: true,
+      continueCursor: "",
+    };
+  }
 
-        // Core lookups per item
-        const [user, activityType, userLike, userRepost] = await Promise.all([
-          userFor(activity.userId),
-          typeFor(activity.activityTypeId),
-          currentUser && !includeEngagementCounts
-            ? ctx.db
-                .query("likes")
-                .withIndex("activityUserUnique", (q) =>
-                  q.eq("activityId", activity._id).eq("userId", currentUser._id)
-                )
-                .first()
-            : null,
-          currentUser
-            ? ctx.db
-                .query("reposts")
-                .withIndex("activityUserUnique", (q) =>
-                  q.eq("activityId", activity._id).eq("userId", currentUser._id)
-                )
-                .first()
-            : null,
-        ]);
+  // Both indexes end in _creationTime, preserving the chronological feed.
+  const author = args.userId ?? (followingIds?.size === 1 ? [...followingIds][0] : undefined);
+  const activitiesTable = ctx.db.query("activities");
+  let activitiesQuery = (author
+    ? activitiesTable.withIndex("challengeAuthor", (q) =>
+        q.eq("challengeId", args.challengeId).eq("userId", author))
+    : activitiesTable.withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+  ).filter(notDeleted).order("desc");
 
-        // Counts can be expensive in large feeds. Allow clients to opt out.
-        const [allLikes, commentCount] = includeEngagementCounts
-          ? await Promise.all([
-              ctx.db
-                .query("likes")
-                .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-                .collect(),
-              ctx.db
-                .query("comments")
-                .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-                .collect()
-                .then((comments) => comments.length),
-            ])
-          : [[] as Array<{ userId: typeof activity.userId; createdAt: number }>, 0];
+  if (!author && followingIds) {
+    const ids = [...followingIds];
+    activitiesQuery = activitiesQuery.filter((q) =>
+      q.or(...ids.map((id) => q.eq(q.field("userId"), id)))
+    );
+  }
 
-        const likeCount = allLikes.length;
+  // Share pending reads within this page, including authors who also liked posts.
+  const users = new Map<Id<"users">, Promise<Doc<"users"> | null>>();
+  const types = new Map<Id<"activityTypes">, Promise<Doc<"activityTypes"> | null>>();
+  function userFor(id: Id<"users">) {
+    if (!users.has(id)) users.set(id, ctx.db.get(id));
+    return users.get(id)!;
+  }
+  function typeFor(id: Id<"activityTypes">) {
+    if (!types.has(id)) types.set(id, ctx.db.get(id));
+    return types.get(id)!;
+  }
 
-        // Fetch display info for the 2 most recent likers (for Instagram-style summary)
-        const recentLikers = includeEngagementCounts && likeCount > 0
-          ? await Promise.all(
-              [...allLikes]
-                .sort((a, b) => b.createdAt - a.createdAt)
-                .slice(0, 2)
-                .map(async (like) => {
-                  const likerUser = await userFor(like.userId);
-                  if (!likerUser) return null;
-                  return {
-                    id: likerUser._id as string,
-                    name: likerUser.name ?? null,
-                    username: likerUser.username,
-                  };
-                }),
-            ).then((arr) => arr.filter((u) => u !== null))
+  const activities = await activitiesQuery.paginate(args.paginationOpts);
+
+  const page = await Promise.all(
+    activities.page.map(async (activity) => {
+      // Skip expensive per-item lookups early when filtering by following.
+      if (
+        followingIds !== null &&
+        !followingIds.has(activity.userId)
+      ) {
+        return null;
+      }
+
+      // Core lookups per item
+      const [user, activityType, userLike, userRepost] = await Promise.all([
+        userFor(activity.userId),
+        typeFor(activity.activityTypeId),
+        currentUser && !includeEngagementCounts
+          ? ctx.db
+              .query("likes")
+              .withIndex("activityUserUnique", (q) =>
+                q.eq("activityId", activity._id).eq("userId", currentUser._id)
+              )
+              .first()
+          : null,
+        currentUser
+          ? ctx.db
+              .query("reposts")
+              .withIndex("activityUserUnique", (q) =>
+                q.eq("activityId", activity._id).eq("userId", currentUser._id)
+              )
+              .first()
+          : null,
+      ]);
+
+      // Counts can be expensive in large feeds. Allow clients to opt out.
+      const [allLikes, commentCount] = includeEngagementCounts
+        ? await Promise.all([
+            ctx.db
+              .query("likes")
+              .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+              .collect(),
+            ctx.db
+              .query("comments")
+              .withIndex("activityId", (q) => q.eq("activityId", activity._id))
+              .collect()
+              .then((comments) => comments.length),
+          ])
+        : [[] as Array<{ userId: typeof activity.userId; createdAt: number }>, 0];
+
+      const likeCount = allLikes.length;
+
+      // Fetch display info for the 2 most recent likers (for Instagram-style summary)
+      const recentLikers = includeEngagementCounts && likeCount > 0
+        ? await Promise.all(
+            [...allLikes]
+              .sort((a, b) => b.createdAt - a.createdAt)
+              .slice(0, 2)
+              .map(async (like) => {
+                const likerUser = await userFor(like.userId);
+                if (!likerUser) return null;
+                return {
+                  id: likerUser._id as string,
+                  name: likerUser.name ?? null,
+                  username: likerUser.username,
+                };
+              }),
+          ).then((arr) => arr.filter((u) => u !== null))
+        : [];
+
+      // Media URL generation can be expensive for paginated feeds.
+      // Allow clients to opt out and load media lazily.
+      const mediaUrls =
+        includeMediaUrls && activity.mediaIds && activity.mediaIds.length > 0
+          ? (
+              await Promise.all(
+                activity.mediaIds.map((storageId) => ctx.storage.getUrl(storageId))
+              )
+            ).filter((url): url is string => url !== null)
           : [];
 
-        // Media URL generation can be expensive for paginated feeds.
-        // Allow clients to opt out and load media lazily.
-        const mediaUrls =
-          includeMediaUrls && activity.mediaIds && activity.mediaIds.length > 0
-            ? (
-                await Promise.all(
-                  activity.mediaIds.map((storageId) => ctx.storage.getUrl(storageId))
-                )
-              ).filter((url): url is string => url !== null)
-            : [];
+      return {
+        activity: withoutAdminNotes(activity),
+        user: user
+          ? {
+              id: user._id,
+              username: user.username,
+              name: user.name,
+              avatarUrl: user.avatarUrl,
+              location: user.location ?? null,
+            }
+          : null,
+        activityType: activityType
+          ? {
+              id: activityType._id,
+              name: activityType.name,
+              categoryId: activityType.categoryId,
+              scoringConfig: activityType.scoringConfig,
+              isNegative: activityType.isNegative,
+            }
+          : null,
+        likes: likeCount,
+        comments: commentCount,
+        reposts: activity.repostCount ?? 0,
+        likedByUser: includeEngagementCounts ? allLikes.some((like) => like.userId === currentUser?._id) : userLike !== null,
+        repostedByUser: userRepost !== null,
+        mediaUrls,
+        cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
+        optimizedMediaIds: activity.optimizedMediaIds ?? [],
+        recentLikers,
+      };
+    })
+  );
 
-        return {
-          activity,
-          user: user
-            ? {
-                id: user._id,
-                username: user.username,
-                name: user.name,
-                avatarUrl: user.avatarUrl,
-                location: user.location ?? null,
-              }
-            : null,
-          activityType: activityType
-            ? {
-                id: activityType._id,
-                name: activityType.name,
-                categoryId: activityType.categoryId,
-                scoringConfig: activityType.scoringConfig,
-                isNegative: activityType.isNegative,
-              }
-            : null,
-          likes: likeCount,
-          comments: commentCount,
-          reposts: activity.repostCount ?? 0,
-          likedByUser: includeEngagementCounts ? allLikes.some((like) => like.userId === currentUser?._id) : userLike !== null,
-          repostedByUser: userRepost !== null,
-          mediaUrls,
-          cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
-          optimizedMediaIds: activity.optimizedMediaIds ?? [],
-          recentLikers,
-        };
-      })
-    );
+  // Filter results
+  let filteredPage = page.filter((item) => item !== null).filter(
+    (item) => item.user !== null && item.activityType !== null
+  );
 
-    // Filter results
-    let filteredPage = page.filter((item) => item !== null).filter(
-      (item) => item.user !== null && item.activityType !== null
-    );
+  // Apply following filter if enabled
+  // Note: following filter is primarily applied above before heavy lookups.
 
-    // Apply following filter if enabled
-    // Note: following filter is primarily applied above before heavy lookups.
+  return {
+    ...activities,
+    page: filteredPage,
+  };
+}
 
-    return {
-      ...activities,
-      page: filteredPage,
-    };
+export const getChallengeFeed = query({
+  args: getChallengeFeedArgs,
+  handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return emptyPage();
+    return readChallengeFeed(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getChallengeFeedInternal = internalQuery({
+  args: getChallengeFeedArgs,
+  handler: readChallengeFeed,
 });
 
 /**
@@ -434,6 +470,8 @@ export const previewScore = query({
     hasMedia: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+
     const user = await getCurrentUser(ctx);
     if (!user) {
       return null;
@@ -522,6 +560,8 @@ export const getUserStories = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const maxItems = args.limit ?? 20;
     const currentUser = await getCurrentUser(ctx);
 
@@ -597,37 +637,11 @@ export const getUserStories = query({
   },
 });
 
-/**
- * Get media URLs for an activity
- */
-export const getMediaUrls = query({
-  args: {
-    activityId: v.id("activities"),
-  },
-  handler: async (ctx, args) => {
-    const activity = await ctx.db.get(args.activityId);
-    if (!activity || activity.deletedAt) {
-      return { urls: [], cloudinaryPublicIds: [], optimizedMediaIds: [] };
-    }
-
-    const urls = activity.mediaIds
-      ? (await Promise.all(
-          activity.mediaIds.map((storageId) => ctx.storage.getUrl(storageId))
-        )).filter((url): url is string => url !== null)
-      : [];
-
-    return {
-      urls,
-      cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
-      optimizedMediaIds: activity.optimizedMediaIds ?? [],
-    };
-  },
-});
 
 /**
  * Debug: Get recent activities with bonus info
  */
-export const debugRecentActivities = query({
+export const debugRecentActivities = internalQuery({
   args: {},
   handler: async (ctx) => {
     const activities = await ctx.db
@@ -659,7 +673,7 @@ export const debugRecentActivities = query({
 /**
  * Debug: Check user roles and challenge ownership
  */
-export const debugUsers = query({
+export const debugUsers = internalQuery({
   args: {},
   handler: async (ctx) => {
     const users = await ctx.db.query("users").collect();
@@ -684,7 +698,7 @@ export const debugUsers = query({
 /**
  * Debug: Get achievements and user achievements
  */
-export const debugAchievements = query({
+export const debugAchievements = internalQuery({
   args: {},
   handler: async (ctx) => {
     const achievements = await ctx.db.query("achievements").collect();

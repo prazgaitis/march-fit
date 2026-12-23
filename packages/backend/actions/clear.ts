@@ -1,13 +1,13 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 
 /**
  * Clear all data from the database
  * This can be called from the Convex dashboard or CLI
  */
-export const clear = action({
+export const clear = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🗑️ Clearing Convex database...");

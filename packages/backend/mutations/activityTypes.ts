@@ -1,5 +1,6 @@
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
 const bonusThresholdsArg = v.optional(
   v.array(
@@ -67,6 +68,7 @@ export const createActivityType = mutation({
     validWeeks: v.optional(v.array(v.number())),
   },
   handler: async (ctx, args) => {
+    await requireChallengeAdmin(ctx, args.challengeId);
     const now = Date.now();
     return await ctx.db.insert("activityTypes", {
       challengeId: args.challengeId,
@@ -158,6 +160,7 @@ export const updateActivityType = mutation({
 
     const activityType = await ctx.db.get(activityTypeId);
     if (!activityType) throw new Error("Activity type not found");
+    await requireChallengeAdmin(ctx, activityType.challengeId);
 
     const updateData: Record<string, any> = { updatedAt: Date.now() };
 
@@ -189,6 +192,7 @@ export const deleteActivityType = mutation({
   handler: async (ctx, args) => {
     const activityType = await ctx.db.get(args.activityTypeId);
     if (!activityType) throw new Error("Activity type not found");
+    await requireChallengeAdmin(ctx, activityType.challengeId);
 
     // Count activities referencing this type (non-deleted)
     const linked = await ctx.db
@@ -216,7 +220,7 @@ export const deleteActivityType = mutation({
  * Uses heuristics based on name, scoringConfig, isNegative, and contributesToStreak.
  * Safe to run multiple times — only patches rows where kind is undefined.
  */
-export const backfillKind = mutation({
+export const backfillKind = internalMutation({
   args: {
     challengeId: v.id("challenges"),
     dryRun: v.optional(v.boolean()),

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 
 describe('Admin Participants - Payment Display', () => {
   let t: Awaited<ReturnType<typeof createTestContext>>;
@@ -42,12 +42,12 @@ describe('Admin Participants - Payment Display', () => {
       });
 
       // Execute
-      const participants = await t.query(api.queries.challenges.getParticipants, {
+      const participants = await (await asSiteAdmin(t)).query(api.queries.challenges.getParticipants, {
         challengeId,
         limit: 100,
       });
 
-      const paymentInfo = await t.query(api.queries.paymentConfig.getPublicPaymentInfo, {
+      const paymentInfo = await (await asSiteAdmin(t)).query(api.queries.paymentConfig.getPublicPaymentInfo, {
         challengeId,
       });
 
@@ -78,12 +78,12 @@ describe('Admin Participants - Payment Display', () => {
       });
 
       // Execute
-      const participants = await t.query(api.queries.challenges.getParticipants, {
+      const participants = await (await asSiteAdmin(t)).query(api.queries.challenges.getParticipants, {
         challengeId,
         limit: 100,
       });
 
-      const paymentInfo = await t.query(api.queries.paymentConfig.getPublicPaymentInfo, {
+      const paymentInfo = await (await asSiteAdmin(t)).query(api.queries.paymentConfig.getPublicPaymentInfo, {
         challengeId,
       });
 
@@ -129,7 +129,7 @@ describe('Admin Participants - Payment Display', () => {
       });
 
       // Execute
-      const paymentInfo = await t.query(api.queries.paymentConfig.getPublicPaymentInfo, {
+      const paymentInfo = await (await asSiteAdmin(t)).query(api.queries.paymentConfig.getPublicPaymentInfo, {
         challengeId,
       });
 
@@ -169,7 +169,7 @@ describe('Admin Participants - Payment Display', () => {
       });
 
       // Execute
-      const paymentInfo = await t.query(api.queries.paymentConfig.getPublicPaymentInfo, {
+      const paymentInfo = await (await asSiteAdmin(t)).query(api.queries.paymentConfig.getPublicPaymentInfo, {
         challengeId,
       });
 

@@ -1,5 +1,7 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { requireCurrentUser } from "../lib/ids";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Create a new badge definition
@@ -14,6 +16,8 @@ export const createBadge = mutation({
     achievementId: v.optional(v.id("achievements")),
   },
   handler: async (ctx, args) => {
+    await requireChallengeAdmin(ctx, args.challengeId);
+
     // If linking to an achievement, verify it belongs to the same challenge
     if (args.achievementId) {
       const achievement = await ctx.db.get(args.achievementId);
@@ -54,6 +58,8 @@ export const updateBadge = mutation({
     const badge = await ctx.db.get(args.badgeId);
     if (!badge) throw new Error("Badge not found");
 
+    await requireChallengeAdmin(ctx, badge.challengeId);
+
     const updateData: Record<string, any> = { updatedAt: Date.now() };
 
     if (args.name !== undefined) updateData.name = args.name;
@@ -92,6 +98,8 @@ export const deleteBadge = mutation({
     const badge = await ctx.db.get(args.badgeId);
     if (!badge) throw new Error("Badge not found");
 
+    await requireChallengeAdmin(ctx, badge.challengeId);
+
     // Cascade delete userBadges
     const userBadges = await ctx.db
       .query("userBadges")
@@ -123,6 +131,8 @@ export const awardBadge = mutation({
       throw new Error("Badge does not belong to this challenge");
     }
 
+    await requireChallengeAdmin(ctx, args.challengeId);
+
     // Check for existing award (deduplicate)
     const existing = await ctx.db
       .query("userBadges")
@@ -135,23 +145,14 @@ export const awardBadge = mutation({
       throw new Error("User already has this badge");
     }
 
-    // Get the current user (admin) from auth
-    const identity = await ctx.auth.getUserIdentity();
-    let awardedBy: any = undefined;
-    if (identity) {
-      const adminUser = await ctx.db
-        .query("users")
-        .withIndex("email", (q) => q.eq("email", identity.email!))
-        .first();
-      if (adminUser) awardedBy = adminUser._id;
-    }
+    const admin = await requireCurrentUser(ctx);
 
     return await ctx.db.insert("userBadges", {
       challengeId: args.challengeId,
       userId: args.userId,
       badgeId: args.badgeId,
       awardedAt: Date.now(),
-      awardedBy,
+      awardedBy: admin._id,
     });
   },
 });
@@ -166,6 +167,7 @@ export const removeBadge = mutation({
   handler: async (ctx, args) => {
     const userBadge = await ctx.db.get(args.userBadgeId);
     if (!userBadge) throw new Error("User badge not found");
+    await requireChallengeAdmin(ctx, userBadge.challengeId);
 
     await ctx.db.delete(args.userBadgeId);
     return { success: true };

@@ -1,4 +1,4 @@
-import { getConvexClient } from "@/lib/convex-server";
+import type { ComponentProps } from "react";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -13,7 +13,6 @@ interface IntegrationsAdminPageProps {
 export default async function IntegrationsAdminPage({
   params,
 }: IntegrationsAdminPageProps) {
-  const convex = getConvexClient();
   const { id } = await params;
   const challenge = await getChallengeOrThrow(id);
 
@@ -27,10 +26,10 @@ export default async function IntegrationsAdminPage({
 
   // Fetch activity types and Strava participants in parallel
   const [activityTypes, participantsWithStrava] = await Promise.all([
-    convex.query(api.queries.activityTypes.getByChallengeId, {
+    fetchAuthQuery(api.queries.activityTypes.getByChallengeId, {
       challengeId: challenge.id as Id<"challenges">,
     }),
-    convex.query(api.queries.integrations.getChallengeParticipantsWithStrava, {
+    fetchAuthQuery<ComponentProps<typeof IntegrationsTabs>["participantsWithStrava"]>(api.queries.integrations.getChallengeParticipantsWithStrava, {
       challengeId: challenge.id as Id<"challenges">,
     }),
   ]);
