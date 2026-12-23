@@ -12,6 +12,7 @@ The rules say Hi-Intensity Cardio is above 75% of max heart rate, but imports ne
 - [x] Import HIIT, cross training, mixed cardio, stairs, core and Pilates from Apple Health
 
 ## Notes
+- Activity types are set per challenge, so settings and permission text never name one. The rule only applies where a challenge has both a high- and a low-intensity type.
 - No max heart rate means Lo-Intensity. The age range only suggests a number, it never upgrades a workout.
 - Lifting, core and Pilates are never upgraded from Lo-Intensity.
 - Max heart rate is in its own table because other members' screens can load `users` records.

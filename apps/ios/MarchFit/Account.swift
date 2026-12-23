@@ -425,8 +425,7 @@ private struct HeartRateEditor: View {
 
     private var hint: String {
         if !valid { return "Enter a number from \(HeartRateSettings.limits.lowerBound) to \(HeartRateSettings.limits.upperBound)." }
-        if let max = Int(maximum) { return "Hi-Intensity is an average above \(max * 3 / 4) bpm." }
-        guard let decade else { return "Choose an age range to see a typical max." }
+        guard let decade else { return maximum.isEmpty ? "Choose an age range to see a typical max." : "" }
         let range = HeartRateSettings.suggested(decade)
         return "Usually \(range.lowerBound)–\(range.upperBound) at your age. Use a measured number if you have one."
     }
@@ -453,7 +452,7 @@ private struct HeartRateEditor: View {
                 }
 
                 Section {
-                    Text("Imported cardio counts as Hi-Intensity when your average heart rate is above 75% of your max. Without a max, it counts as Lo-Intensity.")
+                    Text("Optional. Some challenges use heart rate to choose the activity type for an imported workout, by comparing its average with your max. Without a max, those workouts get the lower-intensity type.")
                     Text("Changes apply to workouts imported from now on. Other members can’t see your max heart rate.")
                 }
                 .font(.footnote)

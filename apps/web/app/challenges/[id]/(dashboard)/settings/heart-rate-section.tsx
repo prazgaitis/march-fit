@@ -5,7 +5,6 @@ import { Heart, Loader2 } from "lucide-react";
 import { api } from "@repo/backend";
 import {
   AGE_DECADES,
-  HIGH_INTENSITY_SHARE,
   MAX_HEART_RATE_LIMITS,
   ageDecadeLabel,
   suggestedMaxHeartRate,
@@ -77,8 +76,9 @@ function HeartRateForm({ saved }: { saved: HeartRate }) {
           Max heart rate
         </CardTitle>
         <CardDescription>
-          Optional. Imported cardio counts as Hi-Intensity when your average heart rate is
-          above 75% of your max. Without a max, it counts as Lo-Intensity.
+          Optional. Some challenges use heart rate to choose the activity type for an imported
+          workout, by comparing its average with your max. Without a max, those workouts get the
+          lower-intensity type.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -115,11 +115,9 @@ function HeartRateForm({ saved }: { saved: HeartRate }) {
           <p id="maxHeartRateHelp" className="text-xs text-muted-foreground">
             {!valid
               ? `Enter a whole number from ${min} to ${limit}.`
-              : maxHeartRate !== null
-                ? `Hi-Intensity is an average above ${Math.floor(maxHeartRate * HIGH_INTENSITY_SHARE)} bpm.`
-                : suggested
-                  ? `Usually ${suggested.low}\u2013${suggested.high} at your age. Use a measured number if you have one.`
-                  : "Choose an age range to see a typical max."}
+              : suggested
+                ? `Usually ${suggested.low}\u2013${suggested.high} at your age. Use a measured number if you have one.`
+                : maxHeartRate === null && "Choose an age range to see a typical max."}
           </p>
         </div>
 

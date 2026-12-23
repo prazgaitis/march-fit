@@ -83,7 +83,7 @@ const GENERAL_SPORTS = [
   "Elliptical", "Workout", "CrossFit", "Crossfit", "HighIntensityIntervalTraining",
   "StairStepper", "Walk", "Hike", "Golf",
 ];
-// The rules list lifting and similar work as Lo-Intensity whatever the heart rate.
+// Heart rate never moves these from a low-intensity type to a high-intensity one.
 const LOW_INTENSITY_SPORTS = ["WeightTraining", "Pilates", "CoreTraining"];
 const SPORT_TYPE_MAPPING: Record<string, string[]> = {
   Run: ["Run", "TrailRun", "VirtualRun"],
@@ -111,7 +111,8 @@ interface ImportedSport {
 
 /**
  * Picks the activity type for an imported workout: the challenge's own mapping
- * first, then its name. Hi-Intensity always needs heart rate to back it up.
+ * first, then its name. Where a challenge has both a high- and a low-intensity
+ * type, heart rate decides between them. Other challenges keep the plain match.
  */
 export function chooseWorkoutType<T extends { _id: string; name: string }, M extends {
   externalType: string; activityTypeId: string;
@@ -142,9 +143,9 @@ export function chooseWorkoutType<T extends { _id: string; name: string }, M ext
   const high = isHighType(match) ? match : types.find(isHighType);
   const low = isLowType(match) ? match : types.find(isLowType);
   const alwaysLow = match === low && sports.some((sport) => LOW_INTENSITY_SPORTS.includes(sport));
-  const upgrade = high && !alwaysLow && isHighIntensity(workout.average_heartrate, maxHeartRate);
-  const type = upgrade ? high : low;
-  return type ? { type, mapping, otherIntensity: upgrade ? low : high } : null;
+  if (!high || !low) return { type: match, mapping };
+  const upgrade = !alwaysLow && isHighIntensity(workout.average_heartrate, maxHeartRate);
+  return { type: upgrade ? high : low, mapping, otherIntensity: upgrade ? low : high };
 }
 
 export interface WorkoutTypeResult {

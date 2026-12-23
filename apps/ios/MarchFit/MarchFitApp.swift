@@ -307,7 +307,7 @@ struct Home: View {
                     }
                 }
             } message: {
-                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Heart rate only decides Hi-Intensity or Lo-Intensity and isn’t shown. Stop sync anytime in Profile → Settings. Existing posts will remain.")
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Heart rate is only used to choose the activity type, in challenges that need it, and isn’t shown. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
         .sheet(isPresented: $healthConnected) {
             RibbonCelebration(motion: .highFive, title: "Apple Health connected", detail: "Your workouts will be added automatically.")

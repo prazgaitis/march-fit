@@ -45,7 +45,7 @@ targets:
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       INFOPLIST_KEY_NSHealthUpdateUsageDescription: March Fit only reads workouts to score your challenge. It does not write or change any data in Apple Health.
-      INFOPLIST_KEY_NSHealthShareUsageDescription: March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points. Heart rate is only used to tell Hi-Intensity from Lo-Intensity.
+      INFOPLIST_KEY_NSHealthShareUsageDescription: March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points. Heart rate is only used to choose the activity type, in challenges that need it.
     entitlements:
       path: MarchFit/MarchFit.entitlements
       properties:

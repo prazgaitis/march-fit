@@ -40,10 +40,10 @@ describe("Hi-Intensity rule", () => {
     expect(pick("Workout", 150, 180, [{ externalType: "Workout", activityTypeId: "run" }])).toBe("run");
   });
 
-  it("handles challenges missing a category", () => {
+  it("leaves challenges without both intensity types alone", () => {
     expect(pick("Workout", 170, 180, [], [types[1]])).toBe("lo");
     expect(pick("Workout", 170, 180, [], [types[0]])).toBe("hi");
-    expect(pick("Workout", 100, 180, [], [types[0]])).toBeUndefined();
+    expect(pick("Workout", undefined, undefined, [], [types[0]])).toBe("hi");
     expect(pick("Workout", 170, 180, [], [{ _id: "st", name: "Strength Training" }])).toBe("st");
   });
 
