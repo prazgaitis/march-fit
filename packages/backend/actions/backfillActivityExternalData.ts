@@ -11,11 +11,11 @@
  * Safe to re-run — skips activities whose companion rows already exist.
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
-export const backfillActivityExternalData = action({
+export const backfillActivityExternalData = internalAction({
   args: {},
   handler: async (ctx) => {
     const challenges: Array<{ _id: Id<"challenges">; name: string }> =

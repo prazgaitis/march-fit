@@ -1,7 +1,7 @@
-import { query } from "../_generated/server";
+import { internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 
-export const getById = query({
+export const getById = internalQuery({
   args: {
     workspaceId: v.id("workspaces"),
   },
@@ -10,7 +10,7 @@ export const getById = query({
   },
 });
 
-export const getBySlug = query({
+export const getBySlug = internalQuery({
   args: {
     slug: v.string(),
   },
@@ -22,7 +22,7 @@ export const getBySlug = query({
   },
 });
 
-export const listByOwner = query({
+export const listByOwner = internalQuery({
   args: {
     ownerId: v.id("users"),
   },
@@ -34,7 +34,7 @@ export const listByOwner = query({
   },
 });
 
-export const listForUser = query({
+export const listForUser = internalQuery({
   args: {
     userId: v.id("users"),
   },

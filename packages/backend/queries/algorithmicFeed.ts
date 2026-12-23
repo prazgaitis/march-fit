@@ -2,7 +2,7 @@ import { query, type QueryCtx } from "../_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { getCurrentUser } from "../lib/ids";
-import { notDeleted } from "../lib/activityFilters";
+import { notDeleted, withoutAdminNotes } from "../lib/activityFilters";
 import { hasAnyMedia } from "../lib/activityMedia";
 import {
   FOLLOWING_BOOST,
@@ -10,6 +10,7 @@ import {
   computeDecayedScore,
   orderForYou,
 } from "../lib/feedScoring";
+import { canViewChallenge } from "../lib/challengeAccess";
 
 async function rankCandidates(
   ctx: QueryCtx,
@@ -251,6 +252,8 @@ export const getRankedActivityIds = query({
     candidateLimit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const { scored } = await rankCandidates(ctx, args);
     return scored.map((s) => {
       if (s.repostedBy || s.taggedYou) {
@@ -277,6 +280,8 @@ export const getAlgorithmicFeed = query({
     storyMaxAgeMs: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return { page: [] };
+
     const includeEngagementCounts = args.includeEngagementCounts ?? true;
     const includeMediaUrls = args.includeMediaUrls ?? true;
     const { scored, currentUser, followingIds, affinityByAuthor } =
@@ -403,7 +408,7 @@ export const getAlgorithmicFeed = query({
           : 0;
 
         return {
-          activity,
+          activity: withoutAdminNotes(activity),
           user: {
             id: user._id,
             username: user.username,

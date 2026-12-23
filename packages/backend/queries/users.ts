@@ -1,13 +1,13 @@
-import { query } from "../_generated/server";
+import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { coerceDateOnlyToString, formatDateOnlyFromUtcMs } from "../lib/dateOnly";
-import { internalQuery } from "../_generated/server";
-import { notDeleted, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
+import { notDeleted, withoutAdminNotes, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
 import { ageDecade } from "../lib/heartRate";
 import { getCurrentUser } from "../lib/ids";
 import { maxHeartRateFor } from "../lib/importedWorkout";
 import { aggregateDailyStreakPoints, computeStreak } from "../lib/streak";
+import { canViewChallenge } from "../lib/challengeAccess";
 
 /**
  * Get current authenticated user
@@ -61,7 +61,7 @@ export const getByEmail = internalQuery({
 /**
  * Get user by ID
  */
-export const getById = query({
+export const getById = internalQuery({
   args: {
     userId: v.id("users"),
   },
@@ -70,40 +70,6 @@ export const getById = query({
   },
 });
 
-/**
- * Get user by email (for matching imported users)
- */
-export const getByEmailPublic = query({
-  args: {
-    email: v.string(),
-  },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("users")
-      .withIndex("email", (q) => q.eq("email", args.email))
-      .first();
-  },
-});
-
-/**
- * Check if user is participating in a challenge
- */
-export const isParticipating = query({
-  args: {
-    userId: v.id("users"),
-    challengeId: v.id("challenges"),
-  },
-  handler: async (ctx, args) => {
-    const participation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", args.userId).eq("challengeId", args.challengeId),
-      )
-      .first();
-
-    return participation !== null;
-  },
-});
 
 /**
  * Get user profile with challenge-specific stats
@@ -114,6 +80,8 @@ export const getProfile = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+
     const [user, challenge, participation] = await Promise.all([
       ctx.db.get(args.userId),
       ctx.db.get(args.challengeId),
@@ -199,7 +167,7 @@ export const getProfile = query({
             : [];
 
         return {
-          ...activity,
+          ...withoutAdminNotes(activity),
           activityTypeName:
             activityTypeMap.get(activity.activityTypeId)?.name ?? "Unknown",
           isNegative:
@@ -320,7 +288,7 @@ export const getProfile = query({
 /**
  * Get global user profile (across all challenges)
  */
-export const getGlobalProfile = query({
+export const getGlobalProfile = internalQuery({
   args: {
     userId: v.id("users"),
   },
@@ -435,6 +403,8 @@ export const getActivities = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return { page: [], isDone: true, continueCursor: null };
+
     // We need to filter by both userId and challengeId
     // First get all activities for this user, then filter
     const activities = await ctx.db
@@ -477,7 +447,7 @@ export const getActivities = query({
         ]);
 
         return {
-          activity,
+          activity: withoutAdminNotes(activity),
           activityType: activityType
             ? { id: activityType._id, name: activityType.name }
             : null,
@@ -507,6 +477,8 @@ export const getLedger = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+
     const [user, challenge] = await Promise.all([
       ctx.db.get(args.userId),
       ctx.db.get(args.challengeId),

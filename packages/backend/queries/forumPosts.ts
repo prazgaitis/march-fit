@@ -2,6 +2,7 @@ import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
+import { canViewChallenge, emptyPage } from "../lib/challengeAccess";
 
 /**
  * List forum posts for a challenge (top-level only).
@@ -13,6 +14,8 @@ export const listByChallenge = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return emptyPage();
+
     const currentUser = await getCurrentUser(ctx);
 
     // Fetch all top-level posts for this challenge
@@ -88,7 +91,7 @@ export const getById = query({
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
     const post = await ctx.db.get(args.postId);
-    if (!post || post.deletedAt) {
+    if (!post || post.deletedAt || !(await canViewChallenge(ctx, post.challengeId))) {
       return null;
     }
 

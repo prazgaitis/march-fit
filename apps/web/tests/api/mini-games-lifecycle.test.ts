@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api, internal } from '@repo/backend';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import { insertTestActivity } from "../helpers/activities";
 
 // Fixed base timestamp within the test challenge window (Jan 10 2024)
@@ -478,7 +478,7 @@ describe('Mini-Games Lifecycle & Configuration', () => {
         endsAt: TEST_NOW + 2 * WEEK_MS,
       });
 
-      const result = await t.query(api.queries.miniGames.list, { challengeId });
+      const result = await (await asSiteAdmin(t)).query(api.queries.miniGames.list, { challengeId });
       expect(result.length).toBe(2);
     });
 
@@ -500,7 +500,7 @@ describe('Mini-Games Lifecycle & Configuration', () => {
 
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
 
-      const game = await t.query(api.queries.miniGames.getById, { miniGameId });
+      const game = await (await asSiteAdmin(t)).query(api.queries.miniGames.getById, { miniGameId });
       expect(game).not.toBeNull();
       expect(game!.name).toBe("Test Game");
       expect(game!.participants.length).toBe(2);
@@ -532,7 +532,7 @@ describe('Mini-Games Lifecycle & Configuration', () => {
       // Start only the first
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId: game1Id });
 
-      const activeGames = await t.query(api.queries.miniGames.getActive, { challengeId });
+      const activeGames = await (await asSiteAdmin(t)).query(api.queries.miniGames.getActive, { challengeId });
       expect(activeGames.length).toBe(1);
       expect(activeGames[0].name).toBe("Active Game");
     });
@@ -556,7 +556,7 @@ describe('Mini-Games Lifecycle & Configuration', () => {
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
       await tWithAuth.mutation(api.mutations.miniGames.end, { miniGameId });
 
-      const history = await t.query(api.queries.miniGames.getUserHistory, {
+      const history = await (await asSiteAdmin(t)).query(api.queries.miniGames.getUserHistory, {
         challengeId,
         userId: user1,
       });

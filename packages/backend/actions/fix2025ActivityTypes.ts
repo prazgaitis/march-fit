@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -27,7 +27,7 @@ const SHOULD_NOT_CONTRIBUTE_TO_STREAK = [
   "Skiing Half Day",
 ];
 
-export const fix2025ActivityTypes = action({
+export const fix2025ActivityTypes = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🔧 Fixing contributesToStreak for March Fitness 2025...");

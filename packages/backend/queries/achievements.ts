@@ -8,6 +8,10 @@ import {
   computeCriteriaProgress,
   getCriteriaActivityTypeIds,
 } from "../lib/achievements";
+import { canViewChallenge } from "../lib/challengeAccess";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import type { ObjectType } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
 
 /**
  * Internal lookup by ID — used by HTTP API handlers (update/delete).
@@ -24,32 +28,48 @@ export const getByIdInternal = internalQuery({
 /**
  * Get all achievements for a challenge (with resolved activity type names).
  */
+const getByChallengeIdArgs = {
+  challengeId: v.id("challenges"),
+};
+
+async function readByChallengeId(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getByChallengeIdArgs>,
+) {
+  const achievements = await ctx.db
+    .query("achievements")
+    .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    .collect();
+
+  const result = await Promise.all(
+    achievements.map(async (achievement) => {
+      const activityTypes = await Promise.all(
+        getCriteriaActivityTypeIds(achievement.criteria).map((id) => ctx.db.get(id))
+      );
+      return {
+        ...achievement,
+        activityTypeNames: activityTypes
+          .filter((at) => at !== null)
+          .map((at) => at!.name),
+      };
+    })
+  );
+
+  return result;
+}
+
 export const getByChallengeId = query({
-  args: {
-    challengeId: v.id("challenges"),
-  },
+  args: getByChallengeIdArgs,
   handler: async (ctx, args) => {
-    const achievements = await ctx.db
-      .query("achievements")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
-
-    const result = await Promise.all(
-      achievements.map(async (achievement) => {
-        const activityTypes = await Promise.all(
-          getCriteriaActivityTypeIds(achievement.criteria).map((id) => ctx.db.get(id))
-        );
-        return {
-          ...achievement,
-          activityTypeNames: activityTypes
-            .filter((at) => at !== null)
-            .map((at) => at!.name),
-        };
-      })
-    );
-
-    return result;
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+    return readByChallengeId(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getByChallengeIdInternal = internalQuery({
+  args: getByChallengeIdArgs,
+  handler: readByChallengeId,
 });
 
 /** Resolve qualifying activity IDs into display-friendly summaries. */
@@ -182,6 +202,8 @@ export const getEarnedByUser = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const userAchievements = await ctx.db
       .query("userAchievements")
       .withIndex("userId", (q) => q.eq("userId", args.userId))
@@ -219,6 +241,8 @@ export const getEarnedByChallenge = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     const userAchievements = await ctx.db
       .query("userAchievements")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))

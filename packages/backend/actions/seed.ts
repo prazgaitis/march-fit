@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "../_generated/api";
 
@@ -8,7 +8,7 @@ import { api, internal } from "../_generated/api";
  * Seed the database with initial data
  * This can be called from the Convex dashboard or CLI
  */
-export const seed = action({
+export const seed = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🌱 Seeding Convex database...");
@@ -54,7 +54,7 @@ export const seed = action({
   },
 });
 
-export const seedIfMissing = action({
+export const seedIfMissing = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🌱 Seeding missing data (non-destructive)...");
@@ -708,7 +708,8 @@ async function seedForumPosts(ctx: any, challengeIds: any[], users: any, idempot
   const challengeId = challengeIds[0];
 
   if (idempotent) {
-    const existing = await ctx.runQuery(api.queries.forumPosts.listByChallenge, {
+    const existing = await ctx.runQuery(internal.queries.forumPosts.listByChallengeInternal, {
+      userId: users.admin,
       challengeId,
       paginationOpts: { numItems: 1, cursor: null },
     });

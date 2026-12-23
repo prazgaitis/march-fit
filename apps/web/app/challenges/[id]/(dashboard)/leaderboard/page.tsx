@@ -1,26 +1,25 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LeaderboardTabs } from "./leaderboard-tabs";
 import { WinnersBanner } from "@/components/challenges/winners-banner";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface LeaderboardPageProps {
   params: Promise<{ id: string }>;
 }
 
 export default async function LeaderboardPage({ params }: LeaderboardPageProps) {
-  const convex = getConvexClient();
   const [user, { id }] = await Promise.all([getCurrentUser(), params]);
   if (!user) return null;
 
   const challengeId = id as Id<"challenges">;
 
   const [challenge, leaderboardEntries] = await Promise.all([
-    convex.query(api.queries.challenges.getById, { challengeId }),
-    convex.query(api.queries.participations.getFullLeaderboard, {
+    fetchAuthQuery(api.queries.challenges.getById, { challengeId }),
+    fetchAuthQuery(api.queries.participations.getFullLeaderboard, {
       challengeId,
     }),
   ]);

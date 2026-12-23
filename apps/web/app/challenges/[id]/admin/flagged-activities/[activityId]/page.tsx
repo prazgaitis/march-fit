@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import { fetchAuthQuery } from "@/lib/server-auth";
@@ -12,11 +11,10 @@ interface FlaggedActivityDetailPageProps {
 export default async function FlaggedActivityDetailPage({
   params,
 }: FlaggedActivityDetailPageProps) {
-  const convex = getConvexClient();
   const { id: challengeId, activityId } = await params;
 
   // Quick existence check — the client component will fetch full detail via real-time query
-  const detail = await convex.query(
+  const detail = await fetchAuthQuery<{ activity: { challengeId: string } } | null>(
     api.queries.admin.getFlaggedActivityDetail,
     {
       activityId: activityId as Id<"activities">,

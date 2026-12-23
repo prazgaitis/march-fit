@@ -180,7 +180,7 @@ async function httpFetchStravaRecentActivities(
  * Refresh Strava access token if expired or expiring soon.
  * Returns the new access token, or "" if no refresh was needed.
  */
-export const refreshToken = action({
+export const refreshToken = internalAction({
   args: {
     integrationId: v.id("userIntegrations"),
     currentExpiresAt: v.number(),
@@ -209,7 +209,7 @@ export const refreshToken = action({
 /**
  * Fetch activity details from Strava API.
  */
-export const fetchActivity = action({
+export const fetchActivity = internalAction({
   args: {
     accessToken: v.string(),
     activityId: v.number(),
@@ -222,7 +222,7 @@ export const fetchActivity = action({
 /**
  * Fetch recent activities from Strava API.
  */
-export const fetchRecentActivities = action({
+export const fetchRecentActivities = internalAction({
   args: {
     accessToken: v.string(),
     perPage: v.optional(v.number()),
@@ -306,15 +306,13 @@ async function fetchActivityDetail(
 
 /**
  * Fetch recent Strava activities and preview how they would be scored
- * This handles token refresh and scoring calculation
+ * This handles token refresh and scoring calculation. Challenge admins only, and
+ * only for people in their challenge.
  */
 export const fetchActivitiesWithScoringPreview = action({
   args: {
-    integrationId: v.id("userIntegrations"),
+    userId: v.id("users"),
     challengeId: v.id("challenges"),
-    accessToken: v.string(),
-    refreshToken: v.string(),
-    expiresAt: v.number(),
     perPage: v.optional(v.number()),
     after: v.optional(v.number()),
   },
@@ -325,17 +323,36 @@ export const fetchActivitiesWithScoringPreview = action({
     }>;
     tokenRefreshed: boolean;
   }> => {
-    // Refresh token if needed — call the HTTP helper directly (no nested action).
-    let accessToken = args.accessToken;
+    const [{ isAdmin }, participation] = await Promise.all([
+      ctx.runQuery(api.queries.participations.isUserChallengeAdmin, {
+        challengeId: args.challengeId,
+      }),
+      ctx.runQuery(api.queries.participations.getByUserAndChallenge, {
+        userId: args.userId,
+        challengeId: args.challengeId,
+      }),
+    ]);
+    if (!isAdmin || !participation || participation.leftAt) {
+      throw new Error("Not authorized - challenge admin required");
+    }
+    const integration = await ctx.runQuery(
+      internal.queries.integrations.getActiveStravaForUser,
+      { userId: args.userId },
+    );
+    if (!integration?.accessToken || !integration.refreshToken) {
+      throw new Error("No active Strava connection found.");
+    }
+
+    let accessToken = integration.accessToken;
     let tokenRefreshed = false;
 
     const now = Math.floor(Date.now() / 1000);
 
-    if (args.expiresAt <= now + 3600) {
+    if ((integration.expiresAt ?? 0) <= now + 3600) {
       console.log("Token expired or expiring soon, refreshing...");
-      const data = await httpRefreshStravaToken(args.refreshToken);
+      const data = await httpRefreshStravaToken(integration.refreshToken);
       await ctx.runMutation(internal.mutations.integrations.updateStravaTokens, {
-        integrationId: args.integrationId,
+        integrationId: integration._id,
         accessToken: data.access_token,
         refreshToken: data.refresh_token,
         expiresAt: data.expires_at,
@@ -375,7 +392,7 @@ export const fetchActivitiesWithScoringPreview = action({
     // Get challenge activity types and integration mappings for scoring preview
     const scoringData = await ctx.runQuery(internal.queries.admin.getScoringPreviewData, {
       challengeId: args.challengeId,
-      integrationId: args.integrationId,
+      userId: args.userId,
     });
 
     const results = stravaActivities.map((stravaActivity: StravaActivity) => {
@@ -652,7 +669,7 @@ export const testStravaConnection = action({
     // Get scoring data and calculate previews
     const scoringData = await ctx.runQuery(
       internal.queries.admin.getScoringPreviewData,
-      { challengeId: args.challengeId, integrationId: integration._id },
+      { challengeId: args.challengeId, userId: integration.userId },
     );
 
     // Check which activities are already imported into this challenge

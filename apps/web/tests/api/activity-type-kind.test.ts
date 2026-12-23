@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { api } from "@repo/backend";
+import { api, internal } from "@repo/backend";
 import {
   createTestContext,
   createTestUser,
@@ -100,7 +100,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -120,7 +120,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -136,7 +136,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -152,7 +152,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -174,7 +174,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -218,7 +218,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -253,7 +253,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -272,7 +272,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -289,7 +289,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 
@@ -311,7 +311,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId, dryRun: true },
       );
 
@@ -350,7 +350,7 @@ describe("Activity type kind field", () => {
       });
 
       const result = await tWithAuth.mutation(
-        api.mutations.activityTypes.backfillKind,
+        internal.mutations.activityTypes.backfillKind,
         { challengeId },
       );
 

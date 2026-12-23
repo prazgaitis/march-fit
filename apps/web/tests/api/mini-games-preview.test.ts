@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import { insertTestActivity } from "../helpers/activities";
 
 const TEST_NOW = new Date('2024-01-10T00:00:00Z').getTime();
@@ -120,7 +120,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         endsAt: TEST_NOW + WEEK_MS,
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       expect(preview.type).toBe("partner_week");
       expect(preview.participantCount).toBe(4);
@@ -155,7 +155,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         endsAt: TEST_NOW + WEEK_MS,
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       expect(preview.type).toBe("hunt_week");
       expect(preview.assignments.length).toBe(3);
@@ -197,7 +197,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         endsAt: TEST_NOW + WEEK_MS,
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       expect(preview.type).toBe("pr_week");
       expect(preview.assignments[0].dailyPr).toBe(50);
@@ -220,7 +220,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       });
 
       // Get preview
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       // Now actually start
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
@@ -262,7 +262,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         endsAt: TEST_NOW + WEEK_MS,
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
 
       const participants = await t.run(async (ctx) => {
@@ -296,7 +296,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
 
       await expect(
-        t.query(api.queries.miniGames.previewStart, { miniGameId })
+        (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId })
       ).rejects.toThrow("Can only preview start for draft mini-games");
     });
 
@@ -314,7 +314,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       });
 
       await expect(
-        t.query(api.queries.miniGames.previewStart, { miniGameId })
+        (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId })
       ).rejects.toThrow("No participants in challenge");
     });
 
@@ -334,7 +334,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         endsAt: TEST_NOW + WEEK_MS,
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       // Should have user detail objects
       expect(preview.assignments[0].user).not.toBeNull();
@@ -359,7 +359,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
         config: { catchBonus: 150, caughtPenalty: 50 },
       });
 
-      const preview = await t.query(api.queries.miniGames.previewStart, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewStart, { miniGameId });
 
       expect(preview.config).toEqual({ catchBonus: 150, caughtPenalty: 50 });
     });
@@ -390,7 +390,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       // User 1 logs 100 points during the week
       await logActivity(user1, challengeId, activityTypeId, 100, TEST_NOW + 1000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
 
       expect(preview.type).toBe("partner_week");
       expect(preview.outcomes.length).toBe(2);
@@ -433,7 +433,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       // User 2 catches user 1
       await logActivity(user2, challengeId, activityTypeId, 60, TEST_NOW + 1000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
 
       expect(preview.type).toBe("hunt_week");
 
@@ -472,7 +472,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
 
       await logActivity(user2, challengeId, activityTypeId, 20, endsAt + DAY_MS);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
       const user1Outcome = preview.outcomes.find((o) => o.userId === user1);
       const user2Outcome = preview.outcomes.find((o) => o.userId === user2);
 
@@ -506,7 +506,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       // Beat PR with 60 points
       await logActivity(user1, challengeId, activityTypeId, 60, TEST_NOW + 1000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
 
       expect(preview.type).toBe("pr_week");
       const user1Outcome = preview.outcomes.find((o) => o.userId === user1);
@@ -538,7 +538,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       await logActivity(user1, challengeId, activityTypeId, 100, TEST_NOW + 1000);
 
       // Preview first
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
 
       // Then actually end
       await tWithAuth.mutation(api.mutations.miniGames.end, { miniGameId });
@@ -584,7 +584,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       await logActivity(user2, challengeId, activityTypeId, 60, TEST_NOW + 1000);
       await logActivity(user3, challengeId, activityTypeId, 100, TEST_NOW + 2000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
       await tWithAuth.mutation(api.mutations.miniGames.end, { miniGameId });
 
       const participants = await t.run(async (ctx) => {
@@ -624,7 +624,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
       await logActivity(user1, challengeId, activityTypeId, 60, TEST_NOW + 1000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
       await tWithAuth.mutation(api.mutations.miniGames.end, { miniGameId });
 
       const participants = await t.run(async (ctx) => {
@@ -656,7 +656,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       });
 
       await expect(
-        t.query(api.queries.miniGames.previewEnd, { miniGameId })
+        (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId })
       ).rejects.toThrow("Can only preview end for active mini-games");
     });
 
@@ -678,7 +678,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
 
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
       expect(preview.totalBonusPoints).toBe(0);
       for (const outcome of preview.outcomes) {
         expect(outcome.bonusPoints).toBe(0);
@@ -707,7 +707,7 @@ describe('Mini-Games Preview (Dry Run)', () => {
       await tWithAuth.mutation(api.mutations.miniGames.start, { miniGameId });
       await logActivity(user2, challengeId, activityTypeId, 200, TEST_NOW + 1000);
 
-      const preview = await t.query(api.queries.miniGames.previewEnd, { miniGameId });
+      const preview = await (await asSiteAdmin(t)).query(api.queries.miniGames.previewEnd, { miniGameId });
       const user1Outcome = preview.outcomes.find((o) => o.userId === user1);
       // 25% of 200 = 50
       expect(user1Outcome!.bonusPoints).toBe(50);

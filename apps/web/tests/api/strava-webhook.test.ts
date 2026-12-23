@@ -3,7 +3,7 @@ import { api, internal } from "@repo/backend";
 import {
   createTestContext,
   createTestUser,
-  createTestChallenge,
+  createTestChallenge, asSiteAdmin
 } from "../helpers/convex";
 
 // --- Strava activity fixtures ---
@@ -432,7 +432,7 @@ describe("Strava Webhook: createFromStrava", () => {
     expect((externalData!.externalData as any).id).toBe(12345678);
     expect((externalData!.externalData as any).name).toBe("Morning Run");
 
-    const hydrated = await t.query(api.queries.activities.getById, { activityId: activityId! });
+    const hydrated = await (await asSiteAdmin(t)).query(api.queries.activities.getById, { activityId: activityId! });
     expect(hydrated).not.toBeNull();
     expect((hydrated!.activity.externalData as any).id).toBe(12345678);
   });

@@ -130,7 +130,7 @@ export const createCheckoutSession = action({
       );
       const name = identity.name || identity.givenName || email.split("@")[0];
       const username = identity.nickname || email.split("@")[0];
-      await ctx.runMutation(api.mutations.users.createUser, {
+      await ctx.runMutation(internal.mutations.users.createUser, {
         email,
         username,
         name,

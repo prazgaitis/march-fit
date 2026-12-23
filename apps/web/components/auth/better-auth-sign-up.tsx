@@ -15,6 +15,7 @@ import {
   GoogleSignIn,
   SubmitButton,
 } from "./auth-ui";
+import { ConfirmEmail } from "./confirm-email";
 
 function friendlyError(message: string | undefined): string {
   if (!message) return "Unable to create your account. Please try again.";
@@ -41,6 +42,7 @@ export function BetterAuthSignUp() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -58,14 +60,23 @@ export function BetterAuthSignUp() {
         setError(friendlyError(result.error.message));
         return;
       }
-      router.push(redirectTo);
-      router.refresh();
+      setConfirming(true);
     } catch (cause) {
       console.error("Better Auth sign-up failed", cause);
       setError("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (confirming) {
+    return (
+      <ConfirmEmail
+        email={email}
+        redirectTo={redirectTo}
+        onBack={() => setConfirming(false)}
+      />
+    );
   }
 
   return (

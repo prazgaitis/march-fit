@@ -4,7 +4,7 @@ import {
   createTestChallenge,
   createTestContext,
   createTestParticipation,
-  createTestUser,
+  createTestUser, asSiteAdmin
 } from "../helpers/convex";
 
 describe("participations.getMentionable", () => {
@@ -35,7 +35,7 @@ describe("participations.getMentionable", () => {
       });
     }
 
-    const mentionable = await t.query(api.queries.participations.getMentionable, {
+    const mentionable = await (await asSiteAdmin(t)).query(api.queries.participations.getMentionable, {
       challengeId,
     });
 

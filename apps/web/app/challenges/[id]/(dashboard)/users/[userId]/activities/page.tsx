@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
 import { UserActivitiesContent } from "./user-activities-content";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface UserActivitiesPageProps {
   params: Promise<{ id: string; userId: string }>;
@@ -13,7 +13,6 @@ interface UserActivitiesPageProps {
 export default async function UserActivitiesPage({
   params,
 }: UserActivitiesPageProps) {
-  const convex = getConvexClient();
   const [currentUser, { id, userId }] = await Promise.all([
     getCurrentUser(),
     params,
@@ -21,7 +20,7 @@ export default async function UserActivitiesPage({
   if (!currentUser) return null;
 
   const challengeId = id as Id<"challenges">;
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId,
   });
 

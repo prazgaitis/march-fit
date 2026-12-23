@@ -1,26 +1,25 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
 import { ActivityTypesPageContent } from "./activity-types-page-content";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface ActivityTypesPageProps {
   params: Promise<{ id: string }>;
 }
 
 export default async function ActivityTypesPage({ params }: ActivityTypesPageProps) {
-  const convex = getConvexClient();
   const [user, { id }] = await Promise.all([getCurrentUser(), params]);
   if (!user) return null;
 
   const challengeId = id as Id<"challenges">;
 
   const [challenge, activityTypes, categories] = await Promise.all([
-    convex.query(api.queries.challenges.getById, { challengeId }),
-    convex.query(api.queries.activityTypes.getByChallengeId, { challengeId }),
-    convex.query(api.queries.categories.getChallengeCategories, { challengeId }),
+    fetchAuthQuery(api.queries.challenges.getById, { challengeId }),
+    fetchAuthQuery(api.queries.activityTypes.getByChallengeId, { challengeId }),
+    fetchAuthQuery(api.queries.categories.getChallengeCategories, { challengeId }),
   ]);
 
   if (!challenge) notFound();

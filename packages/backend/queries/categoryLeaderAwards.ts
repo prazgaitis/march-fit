@@ -7,6 +7,7 @@ import {
   getWeeklyPlacementPoints,
   getCumulativePlacementPoints,
 } from "../lib/categoryLeaderPoints";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Preview category leader awards for a given week or cumulative.
@@ -24,6 +25,8 @@ export const previewWeeklyAwards = query({
     weekNumber: v.number(), // 0 = cumulative
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return null;
+
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) return null;
 

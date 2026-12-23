@@ -40,14 +40,13 @@ export const create = internalMutation({
 // Emails that should always be admin
 const ADMIN_EMAILS = ["prazgaitis@gmail.com", "paul@gocomplete.ai"];
 
-// Public mutation for creating users (used by Better Auth user sync)
-export const createUser = mutation({
+// Creates the app record for someone who has just signed in (used by checkout)
+export const createUser = internalMutation({
   args: {
     username: v.string(),
     email: v.string(),
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
-    role: v.optional(v.union(v.literal("user"), v.literal("admin"))),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -70,7 +69,7 @@ export const createUser = mutation({
     }
 
     // Determine role - admin if in the admin emails list
-    const role = ADMIN_EMAILS.includes(args.email) ? "admin" : (args.role ?? "user");
+    const role = ADMIN_EMAILS.includes(args.email) ? "admin" : "user";
 
     return await ctx.db.insert("users", {
       username: args.username,
@@ -124,7 +123,7 @@ export const ensureAdmins = internalMutation({
 });
 
 // Merge duplicate users by email - keeps the older user with historical data
-export const mergeDuplicateByEmail = mutation({
+export const mergeDuplicateByEmail = internalMutation({
   args: {
     email: v.string(),
   },
@@ -209,11 +208,11 @@ export const ensureCurrent = mutation({
   },
 });
 
-// Public mutation for updating users
+// Members can only change their own profile. Email decides which account a
+// sign-in belongs to, so it can never be changed here.
 export const updateUser = mutation({
   args: {
     userId: v.id("users"),
-    email: v.optional(v.string()),
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
     gender: v.optional(v.union(v.literal("male"), v.literal("female"))),
@@ -222,6 +221,10 @@ export const updateUser = mutation({
   },
   handler: async (ctx, args) => {
     const { userId, ...updates } = args;
+    const user = await requireCurrentUser(ctx);
+    if (user._id !== userId) {
+      throw new ConvexError("You can only change your own profile");
+    }
     const now = Date.now();
 
     await ctx.db.patch(userId, {

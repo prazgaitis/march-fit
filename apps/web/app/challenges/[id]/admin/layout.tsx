@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import { dateOnlyToUtcMs, formatDateShortFromDateOnly } from "@/lib/date-only";
@@ -20,11 +19,10 @@ export default async function ChallengeAdminLayout({
   children,
   params,
 }: ChallengeAdminLayoutProps) {
-  const convex = getConvexClient();
   const { id } = await params;
   const user = await requireAuth();
 
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId: id as Id<"challenges">,
   });
 
@@ -41,7 +39,7 @@ export default async function ChallengeAdminLayout({
     redirect(`/challenges/${challenge._id}`);
   }
 
-  const participantCount = await convex.query(api.queries.participations.getCount, {
+  const participantCount = await fetchAuthQuery(api.queries.participations.getCount, {
     challengeId: id as Id<"challenges">,
   });
 

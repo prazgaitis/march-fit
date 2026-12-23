@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { api } from "@repo/backend";
+import { api, internal } from "@repo/backend";
 import { dateOnlyToUtcMs } from "@/lib/date-only";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import {
@@ -7,7 +7,7 @@ import {
   createTestChallenge,
   createTestContext,
   createTestParticipation,
-  createTestUser,
+  createTestUser, asSiteAdmin
 } from "../helpers/convex";
 import { insertTestActivity } from "../helpers/activities";
 
@@ -68,7 +68,7 @@ describe("Users Queries", () => {
         });
       });
 
-      const pageOne = await t.query(api.queries.users.getActivities, {
+      const pageOne = await (await asSiteAdmin(t)).query(api.queries.users.getActivities, {
         userId,
         challengeId,
         paginationOpts: { numItems: 1, cursor: null },
@@ -80,7 +80,7 @@ describe("Users Queries", () => {
       expect(pageOne.isDone).toBe(false);
       expect(pageOne.continueCursor).toBe("1");
 
-      const pageTwo = await t.query(api.queries.users.getActivities, {
+      const pageTwo = await (await asSiteAdmin(t)).query(api.queries.users.getActivities, {
         userId,
         challengeId,
         paginationOpts: { numItems: 1, cursor: pageOne.continueCursor },
@@ -151,7 +151,7 @@ describe("Users Queries", () => {
         });
       });
 
-      const profile = await t.query(api.queries.users.getProfile, {
+      const profile = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
         userId,
         challengeId,
       });
@@ -215,7 +215,7 @@ describe("Users Queries", () => {
         });
       });
 
-      const profile = await t.query(api.queries.users.getProfile, {
+      const profile = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
         userId,
         challengeId,
       });
@@ -299,7 +299,7 @@ describe("Users Queries", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getProfile, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -390,7 +390,7 @@ describe("Users Queries", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getGlobalProfile, {
+    const result = await t.query(internal.queries.users.getGlobalProfile, {
       userId: userId as Id<"users">,
     });
 

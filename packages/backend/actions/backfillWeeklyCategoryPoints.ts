@@ -11,13 +11,13 @@
  * writing fresh aggregations. Now includes totalMetricValue for raw metric tracking.
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { getChallengeWeekNumber } from "../lib/weeks";
 import { extractActivityMetricValue } from "../lib/scoring";
 
-export const backfillWeeklyCategoryPoints = action({
+export const backfillWeeklyCategoryPoints = internalAction({
   args: {},
   handler: async (ctx) => {
     // 1. Get all challenges

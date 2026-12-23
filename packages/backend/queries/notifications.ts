@@ -1,6 +1,7 @@
 import { query, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
+import { getCurrentUser } from "../lib/ids";
 
 /**
  * Many notifications store only a workout, a comment or nothing at all. Fill in
@@ -65,6 +66,7 @@ export const getByUser = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if ((await getCurrentUser(ctx))?._id !== args.userId) return [];
     const limit = args.limit ?? 50;
 
     const notifications = await ctx.db
@@ -107,6 +109,7 @@ export const getUnreadCount = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if ((await getCurrentUser(ctx))?._id !== args.userId) return 0;
     const unread = await ctx.db
       .query("notifications")
       .withIndex("userReadAt", (q) =>

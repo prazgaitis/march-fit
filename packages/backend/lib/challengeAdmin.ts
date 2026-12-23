@@ -22,6 +22,12 @@ export async function isCurrentUserChallengeAdmin(
   return participation?.role === "admin" && !participation.leftAt;
 }
 
+/** For things shared by every challenge. Anyone can create a challenge, so its admins aren't enough. */
+export async function requireGlobalAdmin(ctx: QueryCtx | MutationCtx) {
+  const user = await requireCurrentUser(ctx);
+  if (user.role !== "admin") throw new Error("Not authorized - site admin required");
+}
+
 export async function requireChallengeAdmin(
   ctx: QueryCtx | MutationCtx,
   challengeId: Id<"challenges">,
