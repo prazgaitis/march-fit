@@ -298,6 +298,36 @@ export const getById = query({
 });
 
 /**
+ * Challenge-wide numbers behind the dashboard sidebar.
+ * Takes no viewer so every open dashboard shares one cached result. Each client
+ * combines it with its own participation to work out rank and points.
+ */
+export const getDashboardSummary = query({
+  args: { challengeId: v.id("challenges") },
+  handler: async (ctx, args) => {
+    const [participations, latestActivity] = await Promise.all([
+      ctx.db
+        .query("userChallenges")
+        .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+        .collect(),
+      ctx.db
+        .query("activities")
+        .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+        .filter(notDeleted)
+        .order("desc")
+        .first(),
+    ]);
+
+    return {
+      pointTotals: participations
+        .map((p) => p.totalPoints)
+        .sort((a, b) => b - a),
+      latestActivityId: latestActivity?._id ?? null,
+    };
+  },
+});
+
+/**
  * Get challenge dashboard data
  */
 export const getDashboardData = query({

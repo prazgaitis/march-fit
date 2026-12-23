@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { getCurrentUser } from "../lib/ids";
 import { notDeleted } from "../lib/activityFilters";
+import { hasAnyMedia } from "../lib/activityMedia";
 import {
   FOLLOWING_BOOST,
   computeAffinityBoost,
@@ -272,16 +273,28 @@ export const getAlgorithmicFeed = query({
     resultLimit: v.optional(v.number()),
     includeMediaUrls: v.optional(v.boolean()),
     candidateLimit: v.optional(v.number()),
+    // Skip loading card details for activities that can't appear in a story.
+    storyMaxAgeMs: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const includeEngagementCounts = args.includeEngagementCounts ?? true;
     const includeMediaUrls = args.includeMediaUrls ?? true;
     const { scored, currentUser, followingIds, affinityByAuthor } =
       await rankCandidates(ctx, args);
+    const { storyMaxAgeMs } = args;
+    const oldestStory =
+      storyMaxAgeMs === undefined ? null : Date.now() - storyMaxAgeMs;
+    const eligible =
+      oldestStory === null
+        ? scored
+        : scored.filter(
+            ({ activity }) =>
+              activity.createdAt >= oldestStory && hasAnyMedia(activity),
+          );
     const selected =
       args.resultLimit === undefined
-        ? scored
-        : scored.slice(0, Math.max(1, args.resultLimit));
+        ? eligible
+        : eligible.slice(0, Math.max(1, args.resultLimit));
     const hydratedPage = await Promise.all(
       selected.map(async ({ activity, displayScore }) => {
         const [user, activityType, userLike, activityTagDocs] =

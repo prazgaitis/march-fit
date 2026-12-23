@@ -52,11 +52,13 @@ export const getUnreadCount = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    const notifications = await ctx.db
+    const unread = await ctx.db
       .query("notifications")
-      .withIndex("userId", (q) => q.eq("userId", args.userId))
+      .withIndex("userReadAt", (q) =>
+        q.eq("userId", args.userId).eq("readAt", undefined),
+      )
       .collect();
 
-    return notifications.filter((n) => !n.readAt).length;
+    return unread.length;
   },
 });

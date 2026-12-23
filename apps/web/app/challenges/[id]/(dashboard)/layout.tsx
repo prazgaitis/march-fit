@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAuthenticated } from "@/lib/server-auth";
 import { type ChallengeSummary } from "@/components/dashboard/challenge-realtime-context";
 import { DashboardShell } from "./dashboard-shell";
+import { memberStats } from "@/lib/challenge-stats";
 import { dateOnlyToUtcMs } from "@/lib/date-only";
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24;
@@ -33,16 +34,13 @@ export default async function DashboardLayout({
 
   const challengeId = id as Id<"challenges">;
 
-  const [challenge, participation, dashboardData] = await Promise.all([
+  const [challenge, participation, dashboardSummary] = await Promise.all([
     convex.query(api.queries.challenges.getById, { challengeId }),
     convex.query(api.queries.participations.getByUserAndChallenge, {
       userId: user._id,
       challengeId,
     }),
-    convex.query(api.queries.challenges.getDashboardData, {
-      challengeId,
-      userId: user._id,
-    }),
+    convex.query(api.queries.challenges.getDashboardSummary, { challengeId }),
   ]);
 
   if (!challenge) {
@@ -64,22 +62,14 @@ export default async function DashboardLayout({
     Math.ceil((dateOnlyToUtcMs(challenge.endDate) - now) / DAY_IN_MS),
   );
 
-  const initialSummary: ChallengeSummary | undefined = dashboardData
-    ? {
-        stats: {
-          ...dashboardData.stats,
-          daysRemaining,
-        },
-        leaderboard: dashboardData.leaderboard.map((entry: (typeof dashboardData.leaderboard)[number]) => ({
-          participantId: entry.participantId,
-          totalPoints: entry.totalPoints,
-          currentStreak: entry.currentStreak,
-          user: entry.user,
-        })),
-        latestActivityId: dashboardData.latestActivityId ?? null,
-        timestamp: "",
-      }
-    : undefined;
+  const initialSummary: ChallengeSummary = {
+    stats: {
+      ...memberStats(dashboardSummary.pointTotals, participation),
+      daysRemaining,
+    },
+    latestActivityId: dashboardSummary.latestActivityId,
+    timestamp: "",
+  };
 
   return (
     <DashboardShell

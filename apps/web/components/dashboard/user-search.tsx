@@ -20,9 +20,13 @@ interface UserSearchProps {
 
 export function UserSearch({ challengeId }: UserSearchProps) {
   const [query, setQuery] = useState("");
-  const leaderboard = useQuery(api.queries.participations.getFullLeaderboard, {
-    challengeId: challengeId as Id<"challenges">,
-  }) as SearchableLeaderboardEntry[] | undefined;
+  // Load on focus so results are ready by the first keystroke, without keeping
+  // the full leaderboard live on every dashboard.
+  const [active, setActive] = useState(false);
+  const leaderboard = useQuery(
+    api.queries.participations.getFullLeaderboard,
+    active ? { challengeId: challengeId as Id<"challenges"> } : "skip",
+  ) as SearchableLeaderboardEntry[] | undefined;
 
   const filteredUsers = useMemo(() => {
     return filterLeaderboardUsers(leaderboard, query);
@@ -36,14 +40,25 @@ export function UserSearch({ challengeId }: UserSearchProps) {
           type="text"
           placeholder="Search users..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setActive(true);
+            setQuery(e.target.value);
+          }}
+          onFocus={() => setActive(true)}
+          onBlur={() => {
+            if (!query.trim()) setActive(false);
+          }}
           className="h-10 rounded-xl border-[#F7F4F0]/10 bg-[#192030] pl-10 pr-4 text-sm text-[#F7F4F0] placeholder:text-[#9BA7BE]/70 focus-visible:ring-[#ECD078]/35"
         />
       </div>
 
       {query.trim() && (
         <div className="absolute left-0 right-0 top-full z-10 mt-2 rounded-xl border border-[#F7F4F0]/12 bg-[#192030] p-2 shadow-xl">
-          {filteredUsers.length === 0 ? (
+          {leaderboard === undefined ? (
+            <p className="px-3 py-2 text-sm text-muted-foreground">
+              Searching...
+            </p>
+          ) : filteredUsers.length === 0 ? (
             <p className="px-3 py-2 text-sm text-muted-foreground">
               No users found
             </p>
