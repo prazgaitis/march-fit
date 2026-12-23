@@ -24,7 +24,7 @@ import {
   createTestChallenge,
   createTestActivityType,
   createTestAchievement,
-  createTestParticipation,
+  createTestParticipation, asSiteAdmin
 } from "../helpers/convex";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -820,7 +820,7 @@ describe("getByChallengeId query", () => {
       { name: "Quick Win" }
     );
 
-    const achievements = await t.query(
+    const achievements = await (await asSiteAdmin(t)).query(
       api.queries.achievements.getByChallengeId,
       { challengeId }
     );
@@ -831,7 +831,7 @@ describe("getByChallengeId query", () => {
   });
 
   it("returns empty array for challenge with no achievements", async () => {
-    const achievements = await t.query(
+    const achievements = await (await asSiteAdmin(t)).query(
       api.queries.achievements.getByChallengeId,
       { challengeId }
     );

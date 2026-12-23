@@ -708,7 +708,8 @@ async function seedForumPosts(ctx: any, challengeIds: any[], users: any, idempot
   const challengeId = challengeIds[0];
 
   if (idempotent) {
-    const existing = await ctx.runQuery(api.queries.forumPosts.listByChallenge, {
+    const existing = await ctx.runQuery(internal.queries.forumPosts.listByChallengeInternal, {
+      userId: users.admin,
       challengeId,
       paginationOpts: { numItems: 1, cursor: null },
     });

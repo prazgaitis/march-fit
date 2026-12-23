@@ -64,7 +64,6 @@ export const create = internalMutation({
 export const join = mutation({
   args: {
     challengeId: v.id("challenges"),
-    invitedByUserId: v.optional(v.id("users")),
     inviteCode: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -128,14 +127,17 @@ export const join = mutation({
       )
       .first();
 
+    if (existing?.leftAt) {
+      throw new Error("You're no longer in this challenge. Ask an organizer to add you back.");
+    }
     if (existing) {
       throw new Error("Already joined this challenge");
     }
 
     // Resolve inviter from invite code if provided
-    let invitedByUserId = args.invitedByUserId;
+    let invitedByUserId: Id<"users"> | undefined;
     const inviteCode = args.inviteCode;
-    if (inviteCode && !invitedByUserId) {
+    if (inviteCode) {
       const invite = await ctx.db
         .query("challengeInvites")
         .withIndex("code", (q) => q.eq("code", inviteCode))

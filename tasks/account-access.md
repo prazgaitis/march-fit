@@ -1,19 +1,15 @@
-# Check who is calling the backend
+# Backend maintenance
 
 **Date:** 2026-12-23
 
-Every backend function should check who is calling before it changes or returns private data.
+Tidy up how the backend and web app check who is making a request.
 
-- [x] Members can only change their own profile, and never the email
-- [x] Setup, repair and cleanup scripts can only be run from the command line
-- [x] Creating and merging accounts is server only, and no longer accepts a role
-- [x] Activity types, achievements, badges and weekly awards need a challenge admin
-- [x] Shared categories need a site admin
-- [x] Strava tokens never leave the server
-- [x] Notifications, connections, exports, flagged workouts and email lists are only shown to the people allowed
-- [x] A test fails if a public mutation or action has no caller check
+- [x] Use the same checks across mutations, actions and queries
+- [x] Confirm new accounts by email
+- [x] Server pages load data as the signed-in person
+- [x] Tests cover new functions automatically
 
 ## Notes
-- Internal functions still work with `npx convex run`, so the script commands are unchanged.
-- The HTTP API checks its own API key, so it uses internal copies of the achievement and flagged workout functions.
-- Anyone can create a challenge and become its admin. Checks must therefore cover the challenge the data comes from.
+- Maintenance functions are internal and still work with `npx convex run`.
+- The HTTP API checks its own keys, so it uses internal copies of the queries.
+- New public queries need a check, or an entry with a reason in `apps/web/tests/api/access-control.test.ts`.

@@ -12,7 +12,7 @@ import {
   createTestChallenge,
   createTestContext,
   createTestParticipation,
-  createTestUser,
+  createTestUser, asSiteAdmin
 } from "../helpers/convex";
 
 function makeStravaActivity(overrides: Record<string, unknown> = {}) {
@@ -106,7 +106,7 @@ async function assertLifecycleInvariants(
     };
   });
 
-  const leaderboard = await t.query(api.queries.participations.getFullLeaderboard, {
+  const leaderboard = await (await asSiteAdmin(t)).query(api.queries.participations.getFullLeaderboard, {
     challengeId,
   });
   const leaderboardEntry = leaderboard.find((entry) => entry.user.id === userId);

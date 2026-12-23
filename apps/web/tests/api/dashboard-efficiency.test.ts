@@ -7,7 +7,7 @@ import {
   createTestChallenge,
   createTestContext,
   createTestParticipation,
-  createTestUser,
+  createTestUser, asSiteAdmin
 } from "../helpers/convex";
 import { insertTestActivity } from "../helpers/activities";
 
@@ -76,9 +76,9 @@ describe("dashboard queries", () => {
 
     for (const userId of [viewer, other, outsider]) {
       const [summary, participation, legacy] = await Promise.all([
-        t.query(api.queries.challenges.getDashboardSummary, { challengeId }),
-        t.query(api.queries.participations.getByUserAndChallenge, { userId, challengeId }),
-        t.query(api.queries.challenges.getDashboardData, { userId, challengeId }),
+        (await asSiteAdmin(t)).query(api.queries.challenges.getDashboardSummary, { challengeId }),
+        (await asSiteAdmin(t)).query(api.queries.participations.getByUserAndChallenge, { userId, challengeId }),
+        (await asSiteAdmin(t)).query(api.queries.challenges.getDashboardData, { userId, challengeId }),
       ]);
       expect(legacy!.stats).toMatchObject(memberStats(summary.pointTotals, participation));
       expect(summary.latestActivityId).toBe(legacy!.latestActivityId);
@@ -155,7 +155,7 @@ describe("dashboard queries", () => {
     await log(other, now);
     await log(other, now, { ...media, challengeId: elsewhere });
 
-    const stories = await t.query(api.queries.activities.getUserStories, {
+    const stories = await (await asSiteAdmin(t)).query(api.queries.activities.getUserStories, {
       userId: other, challengeId, limit: 2,
     });
     expect(stories.map((s) => s.activityId)).toEqual([newest, second]);

@@ -1,6 +1,8 @@
 import { apple } from "better-auth/social-providers";
 import { createClient } from "@convex-dev/better-auth";
+import { requireRunMutationCtx } from "@convex-dev/better-auth/utils";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { lastLoginMethod } from "better-auth/plugins";
 import { components } from "./_generated/api";
@@ -9,6 +11,7 @@ import type { GenericCtx } from "@convex-dev/better-auth";
 import authConfig from "./auth.config";
 import { scryptAsync } from "@noble/hashes/scrypt.js";
 import { hexToBytes } from "@noble/hashes/utils.js";
+import { needsEmailConfirmation } from "./lib/emailConfirmation";
 import {
   DEFAULT_FROM_EMAIL,
   wrapEmailTemplate,
@@ -93,6 +96,46 @@ function getTrustedOrigins(siteUrl?: string): string[] {
   return Array.from(origins);
 }
 
+async function sendAuthEmail(email: {
+  to: string;
+  url: string;
+  subject: string;
+  html: string;
+}) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.log(
+      "\n========================================\n" +
+        `[auth] ${email.subject} (RESEND_API_KEY not set)\n` +
+        `  User:  ${email.to}\n` +
+        `  URL:   ${email.url}\n` +
+        "========================================\n",
+    );
+    return;
+  }
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: DEFAULT_FROM_EMAIL,
+        to: [email.to],
+        subject: email.subject,
+        html: email.html,
+      }),
+    });
+    if (!res.ok) {
+      console.error("[auth] Failed to send email:", res.status, await res.text());
+    }
+  } catch (err) {
+    console.error("[auth] Error sending email:", err);
+  }
+}
+
 /**
  * Better Auth client for Convex backend
  * This provides the adapter and HTTP route registration for Better Auth
@@ -129,19 +172,20 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
         hash: hashPassword,
         verify: verifyPassword,
       },
+      // Sign-in starts from the link in the confirmation email.
+      autoSignIn: false,
+      // Opening the reset link proves the same thing as the confirmation link.
+      onPasswordReset: async ({ user }) => {
+        if (user.emailVerified) return;
+        await requireRunMutationCtx(ctx).runMutation(components.betterAuth.adapter.updateOne, {
+          input: {
+            model: "user",
+            where: [{ field: "_id", value: user.id }],
+            update: { emailVerified: true },
+          },
+        });
+      },
       sendResetPassword: async ({ user, url }) => {
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-          console.log(
-            "\n========================================\n" +
-              "[auth] Password reset link (RESEND_API_KEY not set)\n" +
-              `  User:  ${user.email}\n` +
-              `  URL:   ${url}\n` +
-              "========================================\n",
-          );
-          return;
-        }
-
         const html = wrapEmailTemplate({
           headerTitle: "Reset Your Password",
           headerSubtitle: "We received a request to reset your password.",
@@ -156,32 +200,65 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
             "You\u2019re receiving this because a password reset was requested for your March Fitness account.",
         });
 
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: DEFAULT_FROM_EMAIL,
-              to: [user.email],
-              subject: "Reset your password — March Fitness",
-              html,
-            }),
-          });
-
-          if (!res.ok) {
-            const body = await res.text();
-            console.error(
-              "[auth] Failed to send password reset email:",
-              res.status,
-              body,
-            );
-          }
-        } catch (err) {
-          console.error("[auth] Error sending password reset email:", err);
-        }
+        await sendAuthEmail({
+          to: user.email,
+          url,
+          subject: "Reset your password — March Fitness",
+          html,
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        const html = wrapEmailTemplate({
+          headerTitle: "Confirm Your Email",
+          headerSubtitle: "One step left to finish creating your account.",
+          content: `
+            <div style="text-align: center; margin: 28px 0;">
+              ${emailButton({ href: url, label: "Confirm Email" })}
+            </div>
+            <p style="margin: 20px 0 0; color: #71717a; font-size: 13px;">This link expires in 1 hour. If you didn&rsquo;t create an account, ignore this email and don&rsquo;t open the link.</p>
+          `,
+          footerText:
+            "You\u2019re receiving this because this address was used to create a March Fitness account.",
+        });
+        await sendAuthEmail({
+          to: user.email,
+          url,
+          subject: "Confirm your email — March Fitness",
+          html,
+        });
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session, authCtx) => {
+            const user = await authCtx?.context.internalAdapter.findUserById(session.userId);
+            if (!user || needsEmailConfirmation(user)) {
+              throw new APIError("FORBIDDEN", {
+                code: "EMAIL_NOT_VERIFIED",
+                message: "Email not verified",
+              });
+            }
+          },
+        },
+      },
+      account: {
+        create: {
+          // Whoever set a password before the address was confirmed may not own
+          // it, so that password stops working once the real owner signs in.
+          before: async (account, authCtx) => {
+            if (account.providerId === "credential" || !authCtx) return;
+            const { internalAdapter } = authCtx.context;
+            const user = await internalAdapter.findUserById(account.userId);
+            if (user && needsEmailConfirmation(user)) {
+              await internalAdapter.deleteAccounts(user.id);
+            }
+          },
+        },
       },
     },
     session: {

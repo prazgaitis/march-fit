@@ -17,6 +17,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { getCurrentUser } from "@/lib/auth";
 import { getChallengePhase, phaseLabel } from "@/lib/challenge-phase";
 import { getConvexClient } from "@/lib/convex-server";
+import { fetchAuthQuery } from "@/lib/server-auth";
 import { formatDateRange } from "@/lib/date-only";
 import { describeScoring, formatPrice, getCalculatorActivities } from "@/lib/scoring-copy";
 import { getFeaturedChallenge, serverToday } from "@/lib/site-data";
@@ -71,14 +72,18 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
     Person[],
   ] = await Promise.all([
     user
-      ? convex.query(api.queries.participations.getByUserAndChallenge, {
+      ? fetchAuthQuery(api.queries.participations.getByUserAndChallenge, {
           userId: user._id,
           challengeId,
         })
       : null,
     convex.query(api.queries.paymentConfig.getPublicPaymentInfo, { challengeId }),
     convex.query(api.queries.activityTypes.getByChallengeId, { challengeId }),
-    convex.query(api.queries.participations.getRecent, { challengeId, limit: PEOPLE_SHOWN }),
+    convex.query(api.queries.participations.getRecent, {
+      challengeId,
+      limit: PEOPLE_SHOWN,
+      inviteCode: invite?.code,
+    }),
   ]);
 
   const price = paymentInfo.requiresPayment
@@ -95,7 +100,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
   const owesPayment = Boolean(participation && price && participation.paymentStatus !== "paid");
 
   // Members have no use for a sales page. Unpaid ones can still see an old challenge.
-  if (participation && (!owesPayment || hasEnded)) {
+  if (participation && !participation.leftAt && (!owesPayment || hasEnded)) {
     redirect(`/challenges/${challenge.id}/dashboard`);
   }
 
@@ -113,25 +118,9 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
 
   async function getWinners(): Promise<Winner[]> {
     if (!challenge?.winners?.length) return [];
-    const leaderboard: Array<{ user: Person; totalPoints: number }> = await convex.query(
-      api.queries.participations.getFullLeaderboard,
-      {
-        challengeId,
-      },
-    );
-    return challenge.winners.map((winner) => {
-      const entry = leaderboard.find((e) => e.user.id === winner.userId);
-      return {
-        ...winner,
-        user: entry
-          ? {
-              ...entry.user,
-              name: entry.user.name ?? null,
-              avatarUrl: entry.user.avatarUrl ?? null,
-            }
-          : undefined,
-        totalPoints: entry?.totalPoints,
-      };
+    return convex.query(api.queries.participations.getWinners, {
+      challengeId,
+      inviteCode: invite?.code,
     });
   }
 

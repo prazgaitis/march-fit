@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
+import { canViewActivity } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { extractMentionedUserIds } from "../lib/mentions";
 import { insertNotification } from "../lib/notifications";
@@ -45,6 +46,9 @@ export const create = mutation({
 
     if (!args.content.trim()) {
       throw new Error("Comment cannot be empty");
+    }
+    if (!(await canViewActivity(ctx, args.activityId))) {
+      throw new Error("Not participating in this challenge");
     }
 
     const now = Date.now();

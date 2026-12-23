@@ -1,5 +1,7 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
+import { canViewChallenge } from "../lib/challengeAccess";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Get all badge definitions for a challenge.
@@ -10,6 +12,8 @@ export const getByChallengeId = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const badges = await ctx.db
       .query("badges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -37,6 +41,8 @@ export const getUserBadges = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const userBadges = await ctx.db
       .query("userBadges")
       .withIndex("userId", (q) => q.eq("userId", args.userId))
@@ -74,6 +80,8 @@ export const getAwardedByChallenge = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     const userBadges = await ctx.db
       .query("userBadges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))

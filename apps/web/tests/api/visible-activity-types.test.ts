@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser } from '../helpers/convex';
+import { createTestContext, createTestUser, asSiteAdmin } from '../helpers/convex';
 import type { Id } from '@repo/backend/_generated/dataModel';
 
 describe('getVisibleByChallengeId', () => {
@@ -73,7 +73,7 @@ describe('getVisibleByChallengeId', () => {
     await insertActivityType(challengeId, 'Running');
     await insertActivityType(challengeId, 'Cycling');
 
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
     expect(result.map((r: any) => r.name)).toContain('Running');
     expect(result.map((r: any) => r.name)).toContain('Cycling');
   });
@@ -87,7 +87,7 @@ describe('getVisibleByChallengeId', () => {
     await insertActivityType(challengeId, 'Week 2 Special', { validWeeks: [2] });
     await insertActivityType(challengeId, 'Always Visible');
 
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
     const names = result.map((r: any) => r.name);
 
     expect(names).toContain('Week 1 Special');   // in week 1 ✓
@@ -112,7 +112,7 @@ describe('getVisibleByChallengeId', () => {
       validWeeks: [5], // week 5 = days 29–35
     });
 
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
     const names = result.map((r: any) => r.name);
 
     expect(names).toContain('Week 1 Final Days');     // availableInFinalDays overrides ✓
@@ -130,7 +130,7 @@ describe('getVisibleByChallengeId', () => {
       availableInFinalDays: true,
     });
 
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
     const names = result.map((r: any) => r.name);
 
     // Week 1 has passed, not in Final Days yet → hidden
@@ -150,7 +150,7 @@ describe('getVisibleByChallengeId', () => {
 
     // Pass a todayDateMs that lands in week 1 (day 6 = 7 days ago)
     const week1DateMs = startUtcMs + 6 * DAY_MS;
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, {
       challengeId,
       todayDateMs: week1DateMs,
     });
@@ -168,7 +168,7 @@ describe('getVisibleByChallengeId', () => {
     await insertActivityType(challengeId, 'A', { displayOrder: 10 });
     await insertActivityType(challengeId, 'B', { displayOrder: 20 });
 
-    const result = await t.query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getVisibleByChallengeId, { challengeId });
     expect(result.map((r: any) => r.name)).toEqual(['A', 'B', 'C']);
   });
 

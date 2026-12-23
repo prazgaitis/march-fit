@@ -1,5 +1,6 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
+import { canViewActivity } from "../lib/challengeAccess";
 
 /**
  * Get all users who liked an activity, ordered by most recent first.
@@ -9,6 +10,8 @@ export const getLikers = query({
     activityId: v.id("activities"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewActivity(ctx, args.activityId))) return [];
+
     const likes = await ctx.db
       .query("likes")
       .withIndex("activityId", (q) => q.eq("activityId", args.activityId))

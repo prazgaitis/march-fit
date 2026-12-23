@@ -41,7 +41,7 @@ export const setup2027Challenge = internalAction({
     }
 
     // Get full challenge details (includes creatorId)
-    const source = await ctx.runQuery(api.queries.challenges.getById, {
+    const source = await ctx.runQuery(internal.queries.challenges.getByIdWithRulesInternal, {
       challengeId: sourcePublic.id as Id<"challenges">,
     });
     if (!source) throw new Error(`Could not load ${SOURCE_CHALLENGE} details`);

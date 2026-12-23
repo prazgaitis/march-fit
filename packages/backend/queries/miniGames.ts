@@ -1,4 +1,4 @@
-import { query } from "../_generated/server";
+import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { notDeleted, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
@@ -14,142 +14,179 @@ import {
   previewPrWeekEnd,
 } from "../lib/miniGameCalculations";
 import { isPaymentRequired } from "../lib/payments";
+import { canViewChallenge } from "../lib/challengeAccess";
+import { isCurrentUserChallengeAdmin, requireChallengeAdmin } from "../lib/challengeAdmin";
+import type { ObjectType } from "convex/values";
+import type { QueryCtx } from "../_generated/server";
 
 /**
  * List all mini-games for a challenge
  */
+const listArgs = {
+  challengeId: v.id("challenges"),
+};
+
+async function readList(
+  ctx: QueryCtx,
+  args: ObjectType<typeof listArgs>,
+) {
+  const miniGames = await ctx.db
+    .query("miniGames")
+    .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    .collect();
+
+  // Sort by startsAt descending (most recent first)
+  miniGames.sort((a, b) => b.startsAt - a.startsAt);
+
+  // Get participant counts
+  const result = await Promise.all(
+    miniGames.map(async (game) => {
+      const participants = await ctx.db
+        .query("miniGameParticipants")
+        .withIndex("miniGameId", (q) => q.eq("miniGameId", game._id))
+        .collect();
+
+      return {
+        ...game,
+        id: game._id,
+        participantCount: participants.length,
+      };
+    }),
+  );
+
+  return result;
+}
+
 export const list = query({
-  args: {
-    challengeId: v.id("challenges"),
-  },
+  args: listArgs,
   handler: async (ctx, args) => {
-    const miniGames = await ctx.db
-      .query("miniGames")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
-
-    // Sort by startsAt descending (most recent first)
-    miniGames.sort((a, b) => b.startsAt - a.startsAt);
-
-    // Get participant counts
-    const result = await Promise.all(
-      miniGames.map(async (game) => {
-        const participants = await ctx.db
-          .query("miniGameParticipants")
-          .withIndex("miniGameId", (q) => q.eq("miniGameId", game._id))
-          .collect();
-
-        return {
-          ...game,
-          id: game._id,
-          participantCount: participants.length,
-        };
-      }),
-    );
-
-    return result;
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+    return readList(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const listInternal = internalQuery({
+  args: listArgs,
+  handler: readList,
 });
 
 /**
  * Get a mini-game by ID with all participants
  */
+const getByIdArgs = {
+  miniGameId: v.id("miniGames"),
+};
+
+async function readById(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getByIdArgs>,
+) {
+  const miniGame = await ctx.db.get(args.miniGameId);
+  if (!miniGame) {
+    return null;
+  }
+
+  // Get all participants with user data
+  const participants = await ctx.db
+    .query("miniGameParticipants")
+    .withIndex("miniGameId", (q) => q.eq("miniGameId", args.miniGameId))
+    .collect();
+
+  const participantsWithUsers = await Promise.all(
+    participants.map(async (participant) => {
+      const [user, userChallenge] = await Promise.all([
+        ctx.db.get(participant.userId),
+        ctx.db
+          .query("userChallenges")
+          .withIndex("userChallengeUnique", (q) =>
+            q.eq("userId", participant.userId).eq("challengeId", miniGame.challengeId)
+          )
+          .first(),
+      ]);
+
+      // Get partner/prey/hunter user data if applicable
+      let partnerUser = null;
+      let preyUser = null;
+      let hunterUser = null;
+
+      if (participant.partnerUserId) {
+        partnerUser = await ctx.db.get(participant.partnerUserId);
+      }
+      if (participant.preyUserId) {
+        preyUser = await ctx.db.get(participant.preyUserId);
+      }
+      if (participant.hunterUserId) {
+        hunterUser = await ctx.db.get(participant.hunterUserId);
+      }
+
+      return {
+        ...participant,
+        id: participant._id,
+        currentPoints: userChallenge?.totalPoints ?? participant.initialState?.points ?? 0,
+        user: user
+          ? {
+              id: user._id,
+              username: user.username,
+              name: user.name,
+              avatarUrl: user.avatarUrl,
+            }
+          : null,
+        partnerUser: partnerUser
+          ? {
+              id: partnerUser._id,
+              username: partnerUser.username,
+              name: partnerUser.name,
+              avatarUrl: partnerUser.avatarUrl,
+            }
+          : null,
+        preyUser: preyUser
+          ? {
+              id: preyUser._id,
+              username: preyUser.username,
+              name: preyUser.name,
+              avatarUrl: preyUser.avatarUrl,
+            }
+          : null,
+        hunterUser: hunterUser
+          ? {
+              id: hunterUser._id,
+              username: hunterUser.username,
+              name: hunterUser.name,
+              avatarUrl: hunterUser.avatarUrl,
+            }
+          : null,
+      };
+    }),
+  );
+
+  // Sort participants by initial rank
+  participantsWithUsers.sort((a, b) => {
+    const rankA = (a.initialState as { rank?: number })?.rank ?? 999;
+    const rankB = (b.initialState as { rank?: number })?.rank ?? 999;
+    return rankA - rankB;
+  });
+
+  return {
+    ...miniGame,
+    id: miniGame._id,
+    participants: participantsWithUsers.filter((p) => p.user !== null),
+  };
+}
+
 export const getById = query({
-  args: {
-    miniGameId: v.id("miniGames"),
-  },
+  args: getByIdArgs,
   handler: async (ctx, args) => {
-    const miniGame = await ctx.db.get(args.miniGameId);
-    if (!miniGame) {
-      return null;
-    }
-
-    // Get all participants with user data
-    const participants = await ctx.db
-      .query("miniGameParticipants")
-      .withIndex("miniGameId", (q) => q.eq("miniGameId", args.miniGameId))
-      .collect();
-
-    const participantsWithUsers = await Promise.all(
-      participants.map(async (participant) => {
-        const [user, userChallenge] = await Promise.all([
-          ctx.db.get(participant.userId),
-          ctx.db
-            .query("userChallenges")
-            .withIndex("userChallengeUnique", (q) =>
-              q.eq("userId", participant.userId).eq("challengeId", miniGame.challengeId)
-            )
-            .first(),
-        ]);
-
-        // Get partner/prey/hunter user data if applicable
-        let partnerUser = null;
-        let preyUser = null;
-        let hunterUser = null;
-
-        if (participant.partnerUserId) {
-          partnerUser = await ctx.db.get(participant.partnerUserId);
-        }
-        if (participant.preyUserId) {
-          preyUser = await ctx.db.get(participant.preyUserId);
-        }
-        if (participant.hunterUserId) {
-          hunterUser = await ctx.db.get(participant.hunterUserId);
-        }
-
-        return {
-          ...participant,
-          id: participant._id,
-          currentPoints: userChallenge?.totalPoints ?? participant.initialState?.points ?? 0,
-          user: user
-            ? {
-                id: user._id,
-                username: user.username,
-                name: user.name,
-                avatarUrl: user.avatarUrl,
-              }
-            : null,
-          partnerUser: partnerUser
-            ? {
-                id: partnerUser._id,
-                username: partnerUser.username,
-                name: partnerUser.name,
-                avatarUrl: partnerUser.avatarUrl,
-              }
-            : null,
-          preyUser: preyUser
-            ? {
-                id: preyUser._id,
-                username: preyUser.username,
-                name: preyUser.name,
-                avatarUrl: preyUser.avatarUrl,
-              }
-            : null,
-          hunterUser: hunterUser
-            ? {
-                id: hunterUser._id,
-                username: hunterUser.username,
-                name: hunterUser.name,
-                avatarUrl: hunterUser.avatarUrl,
-              }
-            : null,
-        };
-      }),
-    );
-
-    // Sort participants by initial rank
-    participantsWithUsers.sort((a, b) => {
-      const rankA = (a.initialState as { rank?: number })?.rank ?? 999;
-      const rankB = (b.initialState as { rank?: number })?.rank ?? 999;
-      return rankA - rankB;
-    });
-
-    return {
-      ...miniGame,
-      id: miniGame._id,
-      participants: participantsWithUsers.filter((p) => p.user !== null),
-    };
+    const game = await ctx.db.get(args.miniGameId);
+    if (!game || !(await isCurrentUserChallengeAdmin(ctx, game.challengeId))) return null;
+    return readById(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getByIdInternal = internalQuery({
+  args: getByIdArgs,
+  handler: readById,
 });
 
 /**
@@ -160,6 +197,8 @@ export const getActive = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const miniGames = await ctx.db
       .query("miniGames")
       .withIndex("challengeStatus", (q) =>
@@ -184,6 +223,8 @@ export const getUserStatus = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     // Helper to get a user's points from denormalized userChallenges
     const getUserPoints = async (userId: Id<"users">) => {
       const uc = await ctx.db
@@ -363,6 +404,8 @@ export const getUserHistory = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     // Get all mini-games for this challenge
     const allMiniGames = await ctx.db
       .query("miniGames")
@@ -472,100 +515,118 @@ export const getUserHistory = query({
  * real `start` mutation so the result is guaranteed to match (assuming no
  * leaderboard changes between preview and commit).
  */
-export const previewStart = query({
-  args: {
-    miniGameId: v.id("miniGames"),
-  },
-  handler: async (ctx, args) => {
-    const miniGame = await ctx.db.get(args.miniGameId);
-    if (!miniGame) {
-      throw new Error("Mini-game not found");
-    }
+const previewStartArgs = {
+  miniGameId: v.id("miniGames"),
+};
 
-    if (miniGame.status !== "draft") {
-      throw new Error("Can only preview start for draft mini-games");
-    }
+async function readPreviewStart(
+  ctx: QueryCtx,
+  args: ObjectType<typeof previewStartArgs>,
+) {
+  const miniGame = await ctx.db.get(args.miniGameId);
+  if (!miniGame) {
+    throw new Error("Mini-game not found");
+  }
 
-    const fullLeaderboard = await getLeaderboard(ctx, miniGame.challengeId);
+  if (miniGame.status !== "draft") {
+    throw new Error("Can only preview start for draft mini-games");
+  }
 
-    if (fullLeaderboard.length === 0) {
-      throw new Error("No participants in challenge");
-    }
+  const fullLeaderboard = await getLeaderboard(ctx, miniGame.challengeId);
 
-    // Check if payment is required and filter accordingly (matching start mutation logic)
-    const paymentConfig = await ctx.db
-      .query("challengePaymentConfig")
+  if (fullLeaderboard.length === 0) {
+    throw new Error("No participants in challenge");
+  }
+
+  // Check if payment is required and filter accordingly (matching start mutation logic)
+  const paymentConfig = await ctx.db
+    .query("challengePaymentConfig")
+    .withIndex("challengeId", (q) =>
+      q.eq("challengeId", miniGame.challengeId),
+    )
+    .first();
+
+  let leaderboard = fullLeaderboard;
+  let excludedUsers: {
+    user: { name?: string; username?: string } | null;
+    totalPoints: number;
+  }[] = [];
+
+  if (isPaymentRequired(paymentConfig)) {
+    const allParticipations = await ctx.db
+      .query("userChallenges")
       .withIndex("challengeId", (q) =>
         q.eq("challengeId", miniGame.challengeId),
       )
-      .first();
+      .collect();
 
-    let leaderboard = fullLeaderboard;
-    let excludedUsers: {
-      user: { name?: string; username?: string } | null;
-      totalPoints: number;
-    }[] = [];
+    const unpaidUserIds = new Set(
+      allParticipations
+        .filter((p) => !p.leftAt && p.paymentStatus !== "paid")
+        .map((p) => p.userId),
+    );
 
-    if (isPaymentRequired(paymentConfig)) {
-      const allParticipations = await ctx.db
-        .query("userChallenges")
-        .withIndex("challengeId", (q) =>
-          q.eq("challengeId", miniGame.challengeId),
-        )
-        .collect();
+    leaderboard = fullLeaderboard.filter(
+      (entry) => !unpaidUserIds.has(entry.userId),
+    );
 
-      const unpaidUserIds = new Set(
-        allParticipations
-          .filter((p) => !p.leftAt && p.paymentStatus !== "paid")
-          .map((p) => p.userId),
-      );
+    // Build excluded user list with details
+    const excluded = fullLeaderboard.filter((entry) =>
+      unpaidUserIds.has(entry.userId),
+    );
+    excludedUsers = await Promise.all(
+      excluded.map(async (entry) => {
+        const user = await ctx.db.get(entry.userId);
+        return {
+          user: user
+            ? { name: user.name, username: user.username }
+            : null,
+          totalPoints: entry.totalPoints,
+        };
+      }),
+    );
+  }
 
-      leaderboard = fullLeaderboard.filter(
-        (entry) => !unpaidUserIds.has(entry.userId),
-      );
+  const base = {
+    gameId: miniGame._id,
+    gameName: miniGame.name,
+    config: miniGame.config,
+    participantCount: leaderboard.length,
+    excludedUsers,
+  };
 
-      // Build excluded user list with details
-      const excluded = fullLeaderboard.filter((entry) =>
-        unpaidUserIds.has(entry.userId),
-      );
-      excludedUsers = await Promise.all(
-        excluded.map(async (entry) => {
-          const user = await ctx.db.get(entry.userId);
-          return {
-            user: user
-              ? { name: user.name, username: user.username }
-              : null,
-            totalPoints: entry.totalPoints,
-          };
-        }),
-      );
-    }
+  if (miniGame.type === "partner_week") {
+    const assignments = await previewPartnerWeekStart(ctx, leaderboard);
+    return { ...base, type: "partner_week" as const, assignments };
+  } else if (miniGame.type === "hunt_week") {
+    const assignments = await previewHuntWeekStart(ctx, leaderboard);
+    return { ...base, type: "hunt_week" as const, assignments };
+  } else {
+    // pr_week
+    const assignments = await previewPrWeekStart(
+      ctx,
+      miniGame.challengeId,
+      leaderboard,
+      miniGame.startsAt,
+    );
+    return { ...base, type: "pr_week" as const, assignments };
+  }
+}
 
-    const base = {
-      gameId: miniGame._id,
-      gameName: miniGame.name,
-      config: miniGame.config,
-      participantCount: leaderboard.length,
-      excludedUsers,
-    };
-
-    if (miniGame.type === "partner_week") {
-      const assignments = await previewPartnerWeekStart(ctx, leaderboard);
-      return { ...base, type: "partner_week" as const, assignments };
-    } else if (miniGame.type === "hunt_week") {
-      const assignments = await previewHuntWeekStart(ctx, leaderboard);
-      return { ...base, type: "hunt_week" as const, assignments };
-    } else {
-      // pr_week
-      const assignments = await previewPrWeekStart(
-        ctx,
-        miniGame.challengeId,
-        leaderboard,
-        miniGame.startsAt,
-      );
-      return { ...base, type: "pr_week" as const, assignments };
-    }
+export const previewStart = query({
+  args: previewStartArgs,
+  handler: async (ctx, args) => {
+    const game = await ctx.db.get(args.miniGameId);
+    if (!game) throw new Error("Mini-game not found");
+    await requireChallengeAdmin(ctx, game.challengeId);
+    return readPreviewStart(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const previewStartInternal = internalQuery({
+  args: previewStartArgs,
+  handler: readPreviewStart,
 });
 
 /**
@@ -576,80 +637,98 @@ export const previewStart = query({
  * the result is guaranteed to match (assuming no activity changes between
  * preview and commit).
  */
+const previewEndArgs = {
+  miniGameId: v.id("miniGames"),
+};
+
+async function readPreviewEnd(
+  ctx: QueryCtx,
+  args: ObjectType<typeof previewEndArgs>,
+) {
+  const miniGame = await ctx.db.get(args.miniGameId);
+  if (!miniGame) {
+    throw new Error("Mini-game not found");
+  }
+
+  if (miniGame.status !== "active") {
+    throw new Error("Can only preview end for active mini-games");
+  }
+
+  const participants = await ctx.db
+    .query("miniGameParticipants")
+    .withIndex("miniGameId", (q: any) => q.eq("miniGameId", args.miniGameId))
+    .collect();
+
+  if (miniGame.type === "partner_week") {
+    const { outcomes, totalBonusPoints } = await previewPartnerWeekEnd(
+      ctx,
+      miniGame.challengeId,
+      miniGame.startsAt,
+      miniGame.endsAt,
+      miniGame.config,
+      participants,
+    );
+    return {
+      type: "partner_week" as const,
+      gameId: miniGame._id,
+      gameName: miniGame.name,
+      config: miniGame.config,
+      participantCount: participants.length,
+      totalBonusPoints,
+      outcomes,
+    };
+  } else if (miniGame.type === "hunt_week") {
+    const { outcomes, totalBonusPoints } = await previewHuntWeekEnd(
+      ctx,
+      miniGame.challengeId,
+      miniGame.startsAt,
+      miniGame.endsAt,
+      miniGame.config,
+      participants,
+    );
+    return {
+      type: "hunt_week" as const,
+      gameId: miniGame._id,
+      gameName: miniGame.name,
+      config: miniGame.config,
+      participantCount: participants.length,
+      totalBonusPoints,
+      outcomes,
+    };
+  } else {
+    // pr_week
+    const { outcomes, totalBonusPoints } = await previewPrWeekEnd(
+      ctx,
+      miniGame.challengeId,
+      miniGame.startsAt,
+      miniGame.endsAt,
+      miniGame.config,
+      participants,
+    );
+    return {
+      type: "pr_week" as const,
+      gameId: miniGame._id,
+      gameName: miniGame.name,
+      config: miniGame.config,
+      participantCount: participants.length,
+      totalBonusPoints,
+      outcomes,
+    };
+  }
+}
+
 export const previewEnd = query({
-  args: {
-    miniGameId: v.id("miniGames"),
-  },
+  args: previewEndArgs,
   handler: async (ctx, args) => {
-    const miniGame = await ctx.db.get(args.miniGameId);
-    if (!miniGame) {
-      throw new Error("Mini-game not found");
-    }
-
-    if (miniGame.status !== "active") {
-      throw new Error("Can only preview end for active mini-games");
-    }
-
-    const participants = await ctx.db
-      .query("miniGameParticipants")
-      .withIndex("miniGameId", (q: any) => q.eq("miniGameId", args.miniGameId))
-      .collect();
-
-    if (miniGame.type === "partner_week") {
-      const { outcomes, totalBonusPoints } = await previewPartnerWeekEnd(
-        ctx,
-        miniGame.challengeId,
-        miniGame.startsAt,
-        miniGame.endsAt,
-        miniGame.config,
-        participants,
-      );
-      return {
-        type: "partner_week" as const,
-        gameId: miniGame._id,
-        gameName: miniGame.name,
-        config: miniGame.config,
-        participantCount: participants.length,
-        totalBonusPoints,
-        outcomes,
-      };
-    } else if (miniGame.type === "hunt_week") {
-      const { outcomes, totalBonusPoints } = await previewHuntWeekEnd(
-        ctx,
-        miniGame.challengeId,
-        miniGame.startsAt,
-        miniGame.endsAt,
-        miniGame.config,
-        participants,
-      );
-      return {
-        type: "hunt_week" as const,
-        gameId: miniGame._id,
-        gameName: miniGame.name,
-        config: miniGame.config,
-        participantCount: participants.length,
-        totalBonusPoints,
-        outcomes,
-      };
-    } else {
-      // pr_week
-      const { outcomes, totalBonusPoints } = await previewPrWeekEnd(
-        ctx,
-        miniGame.challengeId,
-        miniGame.startsAt,
-        miniGame.endsAt,
-        miniGame.config,
-        participants,
-      );
-      return {
-        type: "pr_week" as const,
-        gameId: miniGame._id,
-        gameName: miniGame.name,
-        config: miniGame.config,
-        participantCount: participants.length,
-        totalBonusPoints,
-        outcomes,
-      };
-    }
+    const game = await ctx.db.get(args.miniGameId);
+    if (!game) throw new Error("Mini-game not found");
+    await requireChallengeAdmin(ctx, game.challengeId);
+    return readPreviewEnd(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const previewEndInternal = internalQuery({
+  args: previewEndArgs,
+  handler: readPreviewEnd,
 });

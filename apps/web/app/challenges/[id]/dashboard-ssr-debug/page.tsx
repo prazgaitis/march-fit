@@ -92,7 +92,7 @@ export default async function DashboardSsrDebugPage({
     fetchQuery(api.queries.challenges.getDashboardData, {
       challengeId,
       userId: user._id,
-    }) as Promise<DashboardDataResponse | null>,
+    }, token ? { token } : {}) as Promise<DashboardDataResponse | null>,
     fetchQuery(
       api.queries.activities.getChallengeFeed,
       {

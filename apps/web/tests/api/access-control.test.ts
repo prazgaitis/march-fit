@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "@repo/backend";
+import { needsEmailConfirmation } from "../../../../packages/backend/lib/emailConfirmation";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import {
   createTestAchievement,
@@ -13,12 +14,13 @@ import {
 type Registered = {
   isPublic?: boolean;
   isMutation?: boolean;
+  isQuery?: boolean;
   isAction?: boolean;
   _handler?: (...args: never[]) => unknown;
 };
 
 const files = import.meta.glob([
-  "../../../../packages/backend/{actions,mutations}/*.ts",
+  "../../../../packages/backend/{actions,mutations,queries}/*.ts",
   "../../../../packages/backend/migrations.ts",
 ]) as Record<string, () => Promise<Record<string, Registered>>>;
 
@@ -28,26 +30,39 @@ const REVIEWED = new Set([
   "activities.importHealthWorkout", // Checked by mobileContext.
   "strava.testStravaConnection", // Checked by queries/users.current.
   "strava.importStravaActivity", // Checked by queries/users.current.
+  "activities.currentMobileChallenge", // Checked by mobileContext.
+  // Shown on the join and home pages, before anyone signs in.
+  "activityTypes.getByChallengeId",
+  "categories.getAll",
+  "categories.getChallengeCategories",
+  "challengeInvites.resolveInviteCode",
+  "challenges.getByIdWithCount",
+  "challenges.getFeatured",
+  "challenges.listPublic",
+  "participations.getRecent", // Private challenges need an invite code.
+  "participations.getWinners", // Private challenges need an invite code.
+  "paymentConfig.getPublicPaymentInfo",
+  "emailSequences.getEmailTemplatePreview", // Fixed text, no stored data.
 ]);
 
-it("has no public mutation or action without a caller check", async () => {
+it("has no public function without a caller check", async () => {
   const open: string[] = [];
   let checked = 0;
   for (const [path, load] of Object.entries(files)) {
     const file = path.split("/").pop()!.replace(".ts", "");
     for (const [name, fn] of Object.entries(await load())) {
-      if (!fn?.isPublic || !(fn.isMutation || fn.isAction)) continue;
+      if (!fn?.isPublic || !(fn.isMutation || fn.isAction || fn.isQuery)) continue;
       checked++;
       const source = String(fn._handler);
       if (
-        !/getCurrentUser|requireCurrentUser|getUserIdentity|require\w*Admin|isUserChallengeAdmin/.test(source) &&
+        !/getCurrentUser|requireCurrentUser|getUserIdentity|require\w*Admin|\w*ChallengeAdmin|canView/.test(source) &&
         !REVIEWED.has(`${file}.${name}`)
       ) {
         open.push(`${file}.${name}`);
       }
     }
   }
-  expect(checked).toBeGreaterThan(50);
+  expect(checked).toBeGreaterThan(100);
   expect(open).toEqual([]);
 });
 
@@ -202,4 +217,110 @@ describe("access", () => {
     expect(await as("member").query(exportsList, { challengeId })).toEqual([]);
     expect(await as("owner").query(exportsList, { challengeId })).toHaveLength(1);
   });
+
+  describe("member data", () => {
+    let activityId: Id<"activities">;
+
+    beforeEach(async () => {
+      await createTestUser(t, { email: "outsider@example.com", username: "outsider" });
+      const left = await createTestUser(t, { email: "left@example.com", username: "left" });
+      await createTestParticipation(t, left, challengeId, { leftAt: 1 });
+      const activityTypeId = (await createTestActivityType(t, challengeId)) as Id<"activityTypes">;
+      activityId = await t.run((ctx) =>
+        ctx.db.insert("activities", {
+          userId: member, challengeId, activityTypeId, loggedDate: 1, metrics: {}, source: "manual",
+          pointsEarned: 1, flagged: true, flaggedReason: "flag reason",
+          adminCommentVisibility: "internal", adminComment: "internal note",
+          resolutionStatus: "pending", createdAt: 1, updatedAt: 1,
+        }),
+      );
+    });
+
+    it.each(["public", "private"] as const)("is only shown to members of a %s challenge", async (visibility) => {
+      await t.run((ctx) => ctx.db.patch(challengeId, { visibility }));
+      const page = { numItems: 5, cursor: null };
+      const q = api.queries;
+      const read = (c: ReturnType<typeof as>) =>
+        Promise.all([
+          c.query(q.challenges.getById, { challengeId }),
+          c.query(q.participations.getFullLeaderboard, { challengeId }),
+          c.query(q.participations.getMentionable, { challengeId }),
+          c.query(q.activities.getById, { activityId }),
+          c.query(q.activities.getChallengeFeed, { challengeId, paginationOpts: page }).then((r) => r.page),
+          c.query(q.algorithmicFeed.getAlgorithmicFeed, { challengeId }).then((r) => r.page),
+          c.query(q.algorithmicFeed.getRankedActivityIds, { challengeId }),
+          c.query(q.users.getProfile, { userId: member, challengeId }),
+          c.query(q.users.getLedger, { userId: member, challengeId }),
+          c.query(q.users.getActivities, { userId: member, challengeId, paginationOpts: page }).then((r) => r.page),
+        ]);
+      const isEmpty = (r: unknown) => r === null || (Array.isArray(r) && r.length === 0);
+
+      for (const viewer of [t as never, as("outsider"), as("left")]) {
+        expect((await read(viewer)).map(isEmpty)).toEqual(Array(10).fill(true));
+      }
+      const other = await createTestUser(t, { email: "other@example.com", username: "other" });
+      await createTestParticipation(t, other, challengeId);
+      for (const name of ["member", "other", "owner", "site"]) {
+        const seen = await read(as(name));
+        expect(seen.map(isEmpty)).toEqual(Array(10).fill(false));
+        expect(JSON.stringify(seen)).not.toContain("flag reason");
+        if (name === "other") expect(JSON.stringify(seen)).not.toContain("internal note");
+      }
+    });
+
+    it("needs membership to comment, like, poke or invite", async () => {
+      const m = api.mutations;
+      for (const viewer of [as("outsider"), as("left")]) {
+        await expect(viewer.mutation(m.comments.create, { activityId, content: "Hi" })).rejects.toThrow();
+        await expect(viewer.mutation(m.likes.toggle, { activityId })).rejects.toThrow();
+        await expect(viewer.mutation(m.pokes.poke, { userId: member, challengeId })).rejects.toThrow();
+        await expect(viewer.mutation(m.challengeInvites.getOrCreateInviteCode, { challengeId })).rejects.toThrow();
+      }
+      await as("member").mutation(m.likes.toggle, { activityId });
+    });
+
+    it("only shows who is in a private challenge with its invite code", async () => {
+      await t.run(async (ctx) => {
+        await ctx.db.patch(challengeId, { visibility: "private" });
+        await ctx.db.insert("challengeInvites", { challengeId, userId: member, code: "CODE", createdAt: 1 });
+      });
+      const recent = api.queries.participations.getRecent;
+      expect(await t.query(recent, { challengeId })).toEqual([]);
+      expect(await t.query(recent, { challengeId, inviteCode: "WRONG" })).toEqual([]);
+      expect((await t.query(recent, { challengeId, inviteCode: "CODE" })).length).toBeGreaterThan(0);
+      await expect(
+        as("outsider").mutation(api.mutations.participations.join, { challengeId, invitedByUserId: member } as never),
+      ).rejects.toThrow();
+      await expect(
+        as("outsider").mutation(api.mutations.participations.join, { challengeId }),
+      ).rejects.toThrow();
+    });
+
+    it("applies the same rule to the HTTP API", async () => {
+      const get = async (name: string, path: string) => {
+        const { rawKey } = await as(name).mutation(api.mutations.apiKeys.createKey, { name: "k" });
+        return (await t.fetch(path, { headers: { Authorization: `Bearer ${rawKey}` } })).status;
+      };
+      const paths = [
+        `/api/v1/challenges/${challengeId}`,
+        `/api/v1/challenges/${challengeId}/leaderboard`,
+        `/api/v1/challenges/${challengeId}/activities`,
+        `/api/v1/activities/${activityId}`,
+      ];
+      for (const path of paths) {
+        expect(await get("outsider", path), path).toBe(403);
+        expect(await get("left", path), path).toBe(403);
+        expect(await get("member", path), path).toBe(200);
+      }
+    });
+  });
+});
+
+it("asks new accounts to confirm their email", () => {
+  const before = Date.UTC(2026, 11, 22);
+  const after = Date.UTC(2026, 11, 24);
+  expect(needsEmailConfirmation({ emailVerified: false, createdAt: after })).toBe(true);
+  expect(needsEmailConfirmation({ emailVerified: true, createdAt: after })).toBe(false);
+  expect(needsEmailConfirmation({ emailVerified: false, createdAt: before })).toBe(false);
+  expect(needsEmailConfirmation({ emailVerified: false, createdAt: "bad" })).toBe(true);
 });

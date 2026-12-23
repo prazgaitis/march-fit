@@ -10,9 +10,9 @@ import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { authHref } from "@/lib/auth-links";
 import { getChallengePhase, phaseLabel } from "@/lib/challenge-phase";
-import { getConvexClient } from "@/lib/convex-server";
 import { formatDateRange, toDateOnly } from "@/lib/date-only";
 import { serverToday } from "@/lib/site-data";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +29,9 @@ export default async function ChallengesPage() {
   const user = await getCurrentUser();
   if (!user) redirect(authHref("/sign-in", "/challenges"));
 
-  const convex = getConvexClient();
   const [joinedDocs, listed]: [Doc<"challenges">[], ListedChallenge[]] = await Promise.all([
-    convex.query(api.queries.participations.getUserChallenges, { userId: user._id }),
-    convex.query(api.queries.challenges.listPublic, { limit: 20 }),
+    fetchAuthQuery(api.queries.participations.getUserChallenges, { userId: user._id }),
+    fetchAuthQuery(api.queries.challenges.listPublic, { limit: 20 }),
   ]);
 
   const today = serverToday();

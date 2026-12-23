@@ -1,10 +1,9 @@
-import { notFound, redirect } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
+import { redirect } from "next/navigation";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
-import { isAuthenticated } from "@/lib/server-auth";
+import { fetchAuthQuery, isAuthenticated } from "@/lib/server-auth";
 import { type ChallengeSummary } from "@/components/dashboard/challenge-realtime-context";
 import { DashboardShell } from "./dashboard-shell";
 import { memberStats } from "@/lib/challenge-stats";
@@ -21,7 +20,6 @@ export default async function DashboardLayout({
   children,
   params,
 }: DashboardLayoutProps) {
-  const convex = getConvexClient();
   const [user, { id }] = await Promise.all([getCurrentUser(), params]);
 
   if (!user) {
@@ -35,17 +33,16 @@ export default async function DashboardLayout({
   const challengeId = id as Id<"challenges">;
 
   const [challenge, participation, dashboardSummary] = await Promise.all([
-    convex.query(api.queries.challenges.getById, { challengeId }),
-    convex.query(api.queries.participations.getByUserAndChallenge, {
+    fetchAuthQuery(api.queries.challenges.getById, { challengeId }),
+    fetchAuthQuery(api.queries.participations.getByUserAndChallenge, {
       userId: user._id,
       challengeId,
     }),
-    convex.query(api.queries.challenges.getDashboardSummary, { challengeId }),
+    fetchAuthQuery(api.queries.challenges.getDashboardSummary, { challengeId }),
   ]);
 
-  if (!challenge) {
-    notFound();
-  }
+  // Not a member, or no such challenge. The join page tells them which.
+  if (!challenge) redirect(`/challenges/${id}`);
 
   const canAccess =
     user.role === "admin" ||

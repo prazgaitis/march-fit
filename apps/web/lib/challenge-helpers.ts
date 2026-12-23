@@ -2,11 +2,10 @@ import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { ApiError } from "./errors";
-import { getConvexClient } from "./convex-server";
+import { fetchAuthQuery } from "./server-auth";
 
 export async function getChallengeOrThrow(challengeId: string) {
-  const convex = getConvexClient();
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId: challengeId as Id<"challenges">,
   });
 
@@ -30,8 +29,7 @@ export async function requireChallengeParticipant(
   userId: Id<"users">,
   challengeId: Id<"challenges">,
 ) {
-  const convex = getConvexClient();
-  const participation = await convex.query(
+  const participation = await fetchAuthQuery(
     api.queries.participations.getByUserAndChallenge,
     {
       userId,
@@ -50,8 +48,7 @@ export async function isChallengeParticipant(
   userId: Id<"users">,
   challengeId: Id<"challenges">,
 ) {
-  const convex = getConvexClient();
-  const participation = await convex.query(
+  const participation = await fetchAuthQuery(
     api.queries.participations.getByUserAndChallenge,
     {
       userId,

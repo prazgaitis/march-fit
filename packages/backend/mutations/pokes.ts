@@ -1,5 +1,6 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { canUserViewChallenge, canViewChallenge } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { insertNotification } from "../lib/notifications";
 
@@ -14,10 +15,16 @@ export const poke = mutation({
     if (currentUser._id === args.userId) {
       throw new Error("Cannot poke yourself");
     }
+    if (!(await canViewChallenge(ctx, args.challengeId))) {
+      throw new Error("Not participating in this challenge");
+    }
 
     const targetUser = await ctx.db.get(args.userId);
     if (!targetUser) {
       throw new Error("User not found");
+    }
+    if (!(await canUserViewChallenge(ctx, targetUser, args.challengeId))) {
+      throw new Error("They're not in this challenge");
     }
 
     const now = Date.now();

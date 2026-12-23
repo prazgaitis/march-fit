@@ -79,38 +79,6 @@ describe("Notifications", () => {
       expect(notifications[0].data.challengeName).toBe("Fitness Challenge");
     });
 
-    it("should notify the inviter when someone joins via invitedByUserId", async () => {
-      const inviterEmail = "inviter@example.com";
-      const joinerEmail = "joiner@example.com";
-
-      const inviterId = await createTestUser(t, {
-        email: inviterEmail,
-        username: "inviter",
-      });
-      await createTestUser(t, {
-        email: joinerEmail,
-        username: "joiner",
-      });
-
-      const challengeId = await createTestChallenge(t, inviterId);
-
-      const joinerAuth = t.withIdentity({
-        subject: "joiner-subject",
-        email: joinerEmail,
-      });
-
-      // Join with explicit invitedByUserId
-      await joinerAuth.mutation(api.mutations.participations.join, {
-        challengeId,
-        invitedByUserId: inviterId,
-      });
-
-      // Inviter gets invite_accepted (not join)
-      const notifications = await getNotifications(inviterId);
-      expect(notifications.length).toBe(1);
-      expect(notifications[0].type).toBe("invite_accepted");
-    });
-
     it("should NOT notify when joining without an invite", async () => {
       const creatorEmail = "creator@example.com";
       const joinerEmail = "joiner@example.com";
@@ -247,9 +215,14 @@ describe("Notifications", () => {
         email: joinerEmail,
       });
 
+      await t.run((ctx) =>
+        ctx.db.insert("challengeInvites", {
+          challengeId, userId: inviterId, code: "ABC123", createdAt: Date.now(),
+        }),
+      );
       await joinerAuth.mutation(api.mutations.participations.join, {
         challengeId,
-        invitedByUserId: inviterId,
+        inviteCode: "ABC123",
       });
 
       // Inviter/creator should only get invite_accepted, not also join

@@ -46,7 +46,7 @@ export const setup2026Challenges = internalAction({
     }
 
     // Get the challenge details to find the creator
-    const mf2025Full = await ctx.runQuery(api.queries.challenges.getById, {
+    const mf2025Full = await ctx.runQuery(internal.queries.challenges.getByIdWithRulesInternal, {
       challengeId: mf2025.id,
     });
 

@@ -131,10 +131,23 @@ async function checkChallengeAdmin(
   if (challenge.creatorId === userId) return true;
 
   const participation = await ctx.runQuery(
-    api.queries.participations.getByUserAndChallenge,
+    internal.queries.participations.getByUserAndChallengeInternal,
     { userId, challengeId }
   );
-  return participation?.role === "admin";
+  return participation?.role === "admin" && !participation.leftAt;
+}
+
+/** The API key stands in for a sign-in, so check membership against its owner. */
+async function rejectNonMember(
+  ctx: HttpCtx,
+  auth: AuthResult,
+  challengeId: Id<"challenges">
+): Promise<Response | null> {
+  const allowed = await ctx.runQuery(internal.queries.challenges.canUserView, {
+    userId: auth.user._id,
+    challengeId,
+  });
+  return allowed ? null : errorResponse("Not participating in this challenge", 403);
 }
 
 // ─── JSON body parser ────────────────────────────────────────────────────────
@@ -175,7 +188,7 @@ async function handleListChallenges(
   const limit = parseInt(url.searchParams.get("limit") ?? "20");
   const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
-  const challenges = await ctx.runQuery(api.queries.challenges.listForUser, {
+  const challenges = await ctx.runQuery(internal.queries.challenges.listForUser, {
     userId: auth.user._id,
     limit,
     offset,
@@ -193,13 +206,15 @@ async function handleGetChallenge(
   if (auth instanceof Response) return auth;
 
   const challengeId = params.id as Id<"challenges">;
-  const challenge = await ctx.runQuery(api.queries.challenges.getById, {
+  const challenge = await ctx.runQuery(internal.queries.challenges.getByIdWithRulesInternal, {
     challengeId,
   });
 
   if (!challenge) {
     return errorResponse("Challenge not found", 404);
   }
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
 
   return jsonResponse({ challenge });
 }
@@ -306,6 +321,8 @@ async function handleListActivityTypes(
   if (auth instanceof Response) return auth;
 
   const challengeId = params.id as Id<"challenges">;
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
   const activityTypes = await ctx.runQuery(
     api.queries.activityTypes.getByChallengeId,
     { challengeId }
@@ -324,11 +341,13 @@ async function handleListActivities(
 
   const url = new URL(request.url);
   const challengeId = params.id as Id<"challenges">;
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
   const limit = parseInt(url.searchParams.get("limit") ?? "20");
   const userId = url.searchParams.get("userId") as Id<"users"> | null;
 
   const activities = await ctx.runQuery(
-    api.queries.activities.getChallengeFeed,
+    internal.queries.activities.getChallengeFeedInternal,
     {
       challengeId,
       includeEngagementCounts: true,
@@ -416,13 +435,15 @@ async function handleGetActivity(
   if (auth instanceof Response) return auth;
 
   const activityId = params.id as Id<"activities">;
-  const activity = await ctx.runQuery(api.queries.activities.getById, {
+  const activity = await ctx.runQuery(internal.queries.activities.getByIdInternal, {
     activityId,
   });
 
   if (!activity) {
     return errorResponse("Activity not found", 404);
   }
+  const denied = await rejectNonMember(ctx, auth, activity.challenge.id);
+  if (denied) return denied;
 
   return jsonResponse({ activity });
 }
@@ -460,8 +481,10 @@ async function handleGetLeaderboard(
   if (auth instanceof Response) return auth;
 
   const challengeId = params.id as Id<"challenges">;
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
   const leaderboard = await ctx.runQuery(
-    api.queries.participations.getFullLeaderboard,
+    internal.queries.participations.getFullLeaderboardInternal,
     { challengeId }
   );
 
@@ -478,15 +501,29 @@ async function handleListParticipants(
 
   const url = new URL(request.url);
   const challengeId = params.id as Id<"challenges">;
+  const isAdmin = await checkChallengeAdmin(
+    ctx,
+    auth.user._id,
+    challengeId,
+    auth.user
+  );
+  if (!isAdmin) {
+    const denied = await rejectNonMember(ctx, auth, challengeId);
+    if (denied) return denied;
+  }
   const limit = parseInt(url.searchParams.get("limit") ?? "50");
   const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
   const participants = await ctx.runQuery(
-    api.queries.challenges.getParticipants,
+    internal.queries.challenges.getParticipantsInternal,
     { challengeId, limit, offset }
   );
 
-  return jsonResponse({ participants });
+  return jsonResponse({
+    participants: isAdmin
+      ? participants
+      : participants.map(({ paymentStatus: _, ...shown }: any) => shown),
+  });
 }
 
 async function handleCreateFeedback(
@@ -824,11 +861,21 @@ async function handleListFeedbackComments(
   if (auth instanceof Response) return auth;
 
   const feedbackId = params.id as Id<"feedback">;
+  const feedback = await ctx.runQuery(internal.queries.feedback.getByIdInternal, {
+    feedbackId,
+  });
+  if (!feedback) return errorResponse("Feedback not found", 404);
+  if (
+    feedback.userId !== auth.user._id &&
+    !(await checkChallengeAdmin(ctx, auth.user._id, feedback.challengeId, auth.user))
+  ) {
+    return errorResponse("Not authorized", 403);
+  }
 
   try {
     const comments = await ctx.runQuery(
-      api.queries.comments.getByFeedbackId,
-      { feedbackId }
+      internal.queries.comments.getByFeedbackIdInternal,
+      { feedbackId, userId: auth.user._id }
     );
     return jsonResponse(comments);
   } catch (err: any) {
@@ -949,8 +996,10 @@ async function handleListAchievements(
   if (auth instanceof Response) return auth;
 
   const challengeId = params.id as Id<"challenges">;
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
   const achievements = await ctx.runQuery(
-    api.queries.achievements.getByChallengeId,
+    internal.queries.achievements.getByChallengeIdInternal,
     { challengeId }
   );
 
@@ -1308,6 +1357,8 @@ async function handleListForumPosts(
 
   const url = new URL(request.url);
   const challengeId = params.id as Id<"challenges">;
+  const denied = await rejectNonMember(ctx, auth, challengeId);
+  if (denied) return denied;
   const limit = parseInt(url.searchParams.get("limit") ?? "20");
 
   const result = await ctx.runQuery(
@@ -1346,6 +1397,8 @@ async function handleGetForumPost(
   if (!result) {
     return errorResponse("Forum post not found", 404);
   }
+  const denied = await rejectNonMember(ctx, auth, result.post.challengeId);
+  if (denied) return denied;
 
   return jsonResponse(result);
 }
@@ -1496,7 +1549,7 @@ async function handleListMiniGames(
     return errorResponse("Not authorized - challenge admin required", 403);
   }
 
-  const miniGames = await ctx.runQuery(api.queries.miniGames.list, {
+  const miniGames = await ctx.runQuery(internal.queries.miniGames.listInternal, {
     challengeId,
   });
 
@@ -1512,7 +1565,7 @@ async function handleGetMiniGame(
   if (auth instanceof Response) return auth;
 
   const miniGameId = params.id as Id<"miniGames">;
-  const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+  const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
     miniGameId,
   });
 
@@ -1602,7 +1655,7 @@ async function handleUpdateMiniGame(
   const miniGameId = params.id as Id<"miniGames">;
 
   // Look up mini-game to find its challenge for admin check
-  const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+  const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
     miniGameId,
   });
   if (!miniGame) {
@@ -1650,7 +1703,7 @@ async function handleDeleteMiniGame(
 
   const miniGameId = params.id as Id<"miniGames">;
 
-  const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+  const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
     miniGameId,
   });
   if (!miniGame) {
@@ -1688,7 +1741,7 @@ async function handleStartMiniGame(
 
   const miniGameId = params.id as Id<"miniGames">;
 
-  const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+  const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
     miniGameId,
   });
   if (!miniGame) {
@@ -1726,7 +1779,7 @@ async function handleEndMiniGame(
 
   const miniGameId = params.id as Id<"miniGames">;
 
-  const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+  const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
     miniGameId,
   });
   if (!miniGame) {
@@ -1765,7 +1818,7 @@ async function handlePreviewStartMiniGame(
   const miniGameId = params.id as Id<"miniGames">;
 
   try {
-    const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+    const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
       miniGameId,
     });
     if (!miniGame) {
@@ -1783,7 +1836,7 @@ async function handlePreviewStartMiniGame(
     }
 
     const preview = await ctx.runQuery(
-      api.queries.miniGames.previewStart,
+      internal.queries.miniGames.previewStartInternal,
       { miniGameId }
     );
     return jsonResponse({ preview });
@@ -1805,7 +1858,7 @@ async function handlePreviewEndMiniGame(
   const miniGameId = params.id as Id<"miniGames">;
 
   try {
-    const miniGame = await ctx.runQuery(api.queries.miniGames.getById, {
+    const miniGame = await ctx.runQuery(internal.queries.miniGames.getByIdInternal, {
       miniGameId,
     });
     if (!miniGame) {
@@ -1823,7 +1876,7 @@ async function handlePreviewEndMiniGame(
     }
 
     const preview = await ctx.runQuery(
-      api.queries.miniGames.previewEnd,
+      internal.queries.miniGames.previewEndInternal,
       { miniGameId }
     );
     return jsonResponse({ preview });

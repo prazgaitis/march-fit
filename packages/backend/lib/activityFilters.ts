@@ -1,6 +1,21 @@
+import type { Doc } from "../_generated/dataModel";
+
 export const notDeleted = (q: any) => q.eq(q.field("deletedAt"), undefined);
 
 export const isDeleted = (q: any) => q.neq(q.field("deletedAt"), undefined);
+
+/** An activity as other members see it, without the admins' notes about it. */
+export function withoutAdminNotes(activity: Doc<"activities">) {
+  const {
+    adminComment: _comment,
+    flaggedReason: _reason,
+    resolutionNotes: _notes,
+    resolvedById: _by,
+    deletedReason: _deleted,
+    ...shown
+  } = activity;
+  return shown;
+}
 
 /** Sources that represent real user-logged activities (not system-generated bonuses). */
 export const USER_ACTIVITY_SOURCES = new Set(["manual", "strava", "apple_health"]);

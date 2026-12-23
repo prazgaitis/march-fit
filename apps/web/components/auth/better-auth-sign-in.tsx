@@ -16,6 +16,7 @@ import {
   GoogleSignIn,
   SubmitButton,
 } from "./auth-ui";
+import { ConfirmEmail } from "./confirm-email";
 
 function friendlyError(message: string | undefined): string {
   if (!message) return "Something went wrong. Please try again.";
@@ -41,6 +42,7 @@ export function BetterAuthSignIn() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   // Stored in a cookie the server render doesn't read.
   const [lastMethod, setLastMethod] = useState<string | null>(null);
@@ -60,6 +62,10 @@ export function BetterAuthSignIn() {
         password,
         callbackURL: redirectTo,
       });
+      if (result.error?.code === "EMAIL_NOT_VERIFIED") {
+        setConfirming(true);
+        return;
+      }
       if (result.error) {
         setError(friendlyError(result.error.message));
         return;
@@ -72,6 +78,16 @@ export function BetterAuthSignIn() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (confirming) {
+    return (
+      <ConfirmEmail
+        email={email}
+        redirectTo={redirectTo}
+        onBack={() => setConfirming(false)}
+      />
+    );
   }
 
   return (

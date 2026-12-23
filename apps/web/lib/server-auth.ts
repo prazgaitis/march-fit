@@ -5,7 +5,12 @@ import { getSessionCookie } from "better-auth/cookies";
 import { ConvexHttpClient } from "convex/browser";
 import { preloadQuery } from "convex/nextjs";
 import { Preloaded } from "convex/react";
-import { FunctionReference, OptionalRestArgs } from "convex/server";
+import type {
+  FunctionArgs,
+  FunctionReference,
+  FunctionReturnType,
+  OptionalRestArgs,
+} from "convex/server";
 import { cookies, headers } from "next/headers";
 
 import { api } from "@repo/backend";
@@ -229,7 +234,12 @@ export async function preloadAuthQuery<Query extends FunctionReference<"query">>
   }
 }
 
-export async function fetchAuthQuery<T>(query: any, args: Record<string, unknown>): Promise<T> {
+export function fetchAuthQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  args: FunctionArgs<Query>,
+): Promise<FunctionReturnType<Query>>;
+export function fetchAuthQuery<T>(query: any, args: Record<string, unknown>): Promise<T>;
+export async function fetchAuthQuery(query: any, args: Record<string, unknown>): Promise<unknown> {
   return (await getAuthClient()).query(query, args);
 }
 

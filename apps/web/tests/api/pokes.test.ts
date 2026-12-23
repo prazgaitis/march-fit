@@ -5,6 +5,7 @@ import {
   createTestContext,
   createTestUser,
   createTestChallenge,
+  createTestParticipation,
 } from "../helpers/convex";
 
 describe("Pokes", () => {
@@ -45,6 +46,7 @@ describe("Pokes", () => {
     });
 
     const challengeId = await createTestChallenge(t, pokerId);
+    await createTestParticipation(t, pokeeId, challengeId);
 
     const pokerAuth = t.withIdentity({
       subject: "poker-subject",

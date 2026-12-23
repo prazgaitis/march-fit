@@ -6,7 +6,7 @@ import {
   createTestUser,
   createTestChallenge,
   createTestActivityType,
-  createTestParticipation,
+  createTestParticipation, asSiteAdmin
 } from "../helpers/convex";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -202,7 +202,7 @@ describe("Streak Bonus Integration", () => {
     await logActivity(tAuthB, challengeId, nonStreakTypeId, "2024-01-07");
 
     // Query leaderboard
-    const leaderboard = await t.query(
+    const leaderboard = await (await asSiteAdmin(t)).query(
       api.queries.participations.getFullLeaderboard,
       { challengeId: challengeId as Id<"challenges"> }
     );
