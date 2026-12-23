@@ -124,8 +124,8 @@ struct Reactions: View {
                 }.frame(minHeight: 44).contentShape(Rectangle().inset(by: -7))
             }.padding(.leading, 16).accessibilityLabel("View \(count) comments")
         }.buttonStyle(.plain)
-        .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id) }
-        .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count) }
+        .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id).foregroundStyle(Color.marchInk) } // sheets inherit the row's colour
+        .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count).foregroundStyle(Color.marchInk) }
     }
 }
 
@@ -141,15 +141,15 @@ struct PeopleSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            MarchList {
                 if let people {
-                    if people.isEmpty { Text("No likes yet").foregroundStyle(.secondary) }
+                    if people.isEmpty { Text("No likes yet").foregroundStyle(Color.marchMuted) }
                     ForEach(people.filter { search.isEmpty || ($0.title + $0.username).localizedCaseInsensitiveContains(search) }) { person in
                         let row = HStack {
                                 MemberAvatar(name: person.title, url: person.avatarUrl)
                                 VStack(alignment: .leading) {
                                     Text(person.title).bold()
-                                    Text("@\(person.username)").foregroundStyle(.secondary)
+                                    Text("@\(person.username)").foregroundStyle(Color.marchMuted)
                                 }
                             }
                         if let pick {
@@ -158,9 +158,9 @@ struct PeopleSheet: View {
                     }
                 } else if failed { Button("Retry") { Task { await load() } } }
                 else { ProgressView() }
-            }.marchCanvas().navigationTitle(activity == nil ? "Members" : "Likes")
+            }.navigationTitle(activity == nil ? "Members" : "Likes")
                 .searchable(text: $search)
-                .toolbar { Button("Done") { dismiss() } }
+                .toolbar { Button("Done") { dismiss() }.foregroundStyle(.tint) }
         }.task { await load() }
     }
 
@@ -208,12 +208,12 @@ struct Comments: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(item.author.title).font(.subheadline.bold())
                                 Text(item.notes)
-                                Button("Reply") { mention = item.author; typing = true }.font(.caption.bold())
+                                Button("Reply") { mention = item.author; typing = true }.font(.caption.bold()).foregroundStyle(Color.marchMuted)
                             }
                             Spacer()
                             Button { run("likeComment", comment: item.id) } label: {
                                 VStack { Image(systemName: item.liked ? "heart.fill" : "heart"); Text("\(item.likes)") }
-                                    .foregroundStyle(item.liked ? Color.red : .secondary).font(.caption)
+                                    .foregroundStyle(item.liked ? Color.red : .marchMuted).font(.caption)
                             }.accessibilityLabel(item.liked ? "Unlike comment" : "Like comment")
                         }.padding(.vertical, 5).buttonStyle(.borderless)
                             .swipeActions { if item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
@@ -222,17 +222,19 @@ struct Comments: View {
                     else if cursor != nil { Button("Older comments") { run(more: true) } }
                 }.listRowBackground(Color.clear)
             }.listStyle(.plain).marchCanvas().navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("Done") { dismiss() } }
+                .toolbar { Button("Done") { dismiss() }.foregroundStyle(.tint) }
                 .safeAreaInset(edge: .bottom) {
                     VStack(alignment: .leading) {
                         if let mention { Button("@\(mention.username)  ×") { self.mention = nil } }
                         HStack {
-                            Button("Mention", systemImage: "at") { choosing = true }.labelStyle(.iconOnly)
+                            Button("Mention", systemImage: "at") { choosing = true }.labelStyle(.iconOnly).foregroundStyle(.tint)
                             TextField("Add a comment…", text: $draft, axis: .vertical).focused($typing).lineLimit(1...5)
+                            let blocked = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.count > 2000
                             Button("Send", systemImage: "arrow.up.circle.fill") { run("comment") }
-                                .labelStyle(.iconOnly).font(.title2).disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.count > 2000)
+                                .labelStyle(.iconOnly).font(.title2).disabled(blocked)
+                                .foregroundStyle(blocked ? AnyShapeStyle(Color.marchMuted) : AnyShapeStyle(.tint))
                         }
-                    }.padding().background(.bar).disabled(busy)
+                    }.padding().background(Color.marchSurface).disabled(busy)
                 }
         }.onAppear { if items.isEmpty { run() } }
             .sheet(isPresented: $choosing) { PeopleSheet(api: api, pick: { mention = $0; typing = true }) }
@@ -322,7 +324,7 @@ struct Inbox: View {
                                 MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
                                 VStack(alignment: .leading) {
                                     Text(item.actor.title).bold() + Text(" " + item.message)
-                                    Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(.secondary)
+                                    Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(Color.marchMuted)
                                 }
                                 if item.unread { Circle().fill(Color.marchLink).frame(width: 7, height: 7) }
                             }.padding(.vertical, 5)

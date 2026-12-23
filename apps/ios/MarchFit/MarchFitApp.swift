@@ -338,7 +338,7 @@ struct Home: View {
                 let day = Int(today.timeIntervalSince(start) / 86400) + 1
                 let total = Int(end.timeIntervalSince(start) / 86400) + 1
                 ZStack {
-                    Circle().stroke(Color.secondary.opacity(0.18), lineWidth: 3)
+                    Circle().stroke(Color.marchMuted.opacity(0.18), lineWidth: 3)
                     Circle().trim(from: 0, to: CGFloat(day) / CGFloat(total))
                         .stroke(Color.marchLink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
@@ -346,14 +346,14 @@ struct Home: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(challenge.name).font(.headline)
                     Text(day == total ? "Final day" : "Day \(day) of \(total)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.marchMuted)
                 }
             } else {
                 Image(systemName: "checkmark.circle").font(.title2)
-                    .foregroundStyle(.secondary).frame(width: 24).accessibilityLabel("Completed")
+                    .foregroundStyle(Color.marchMuted).frame(width: 24).accessibilityLabel("Completed")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(challenge.name).font(.headline)
-                    Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(Color.marchMuted)
                 }
             }
         }.padding(.vertical, 8)
@@ -491,7 +491,7 @@ struct Home: View {
                     }
                     if feed.strava {
                         Text("Use both to include workouts missing from Strava. When recordings match, the first one imported counts. Different start times or categories may still create duplicates.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Color.marchMuted)
                     }
                     if enabled {
                         if !paused {
@@ -526,7 +526,7 @@ struct Home: View {
                 VStack(spacing: 8) {
                     MemberAvatar(name: person.name, url: person.avatar, size: 80)
                     Text(person.name).font(.title2.bold())
-                    Text("@\(person.username)").foregroundStyle(.secondary)
+                    Text("@\(person.username)").foregroundStyle(Color.marchMuted)
                     Text("\(feed.history?.count ?? 0) completed challenges").font(.subheadline)
                 }.frame(maxWidth: .infinity).padding(.vertical).listRowBackground(Color.clear)
             }
@@ -536,7 +536,7 @@ struct Home: View {
                         HStack {
                             challengeRow(current, active: true)
                             Spacer()
-                            Image(systemName: "arrow.right").font(.caption.bold()).foregroundStyle(.secondary)
+                            Image(systemName: "arrow.right").font(.caption.bold()).foregroundStyle(Color.marchMuted)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityHint("Open challenge feed")
                 }.listRowBackground(Color.marchSurface)
@@ -546,9 +546,9 @@ struct Home: View {
             }
             Section(personal ? "My results and activities" : "Past challenges") {
                 if feed.history == nil {
-                    Text("History is unavailable. Pull down to refresh.").foregroundStyle(.secondary)
+                    Text("History is unavailable. Pull down to refresh.").foregroundStyle(Color.marchMuted)
                 } else if feed.history?.isEmpty == true {
-                    Text("No completed challenges yet.").foregroundStyle(.secondary)
+                    Text("No completed challenges yet.").foregroundStyle(Color.marchMuted)
                 }
                 ForEach(feed.history ?? [], id: \.id) { challenge in
                     NavigationLink {

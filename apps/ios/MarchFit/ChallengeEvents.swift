@@ -33,7 +33,7 @@ struct ChallengeEvents: View {
                         ProgressView()
                         Text("Loading events…")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     }
                     .padding(.vertical, 4)
                 }
@@ -63,6 +63,7 @@ struct ChallengeEvents: View {
                 }
             }
         }
+        .listRowBackground(Color.marchSurface)
         .task(id: challengeID) {
             await load()
         }
@@ -146,7 +147,7 @@ private struct AnnouncementRow: View {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                             .frame(width: 28, height: 28)
                             .contentShape(Rectangle())
                     }
@@ -180,7 +181,7 @@ private struct EventGameRow: View {
     private var bonusColor: Color {
         if game.bonus > 0 { return .green }
         if game.bonus < 0 { return .red }
-        return .secondary
+        return .marchMuted
     }
 
     private var metadata: String {
@@ -209,11 +210,11 @@ private struct EventGameRow: View {
                     .lineLimit(1)
                 Text(metadata)
                     .font(.caption)
-                    .foregroundStyle(game.isActive ? accent : .secondary)
+                    .foregroundStyle(game.isActive ? accent : .marchMuted)
                     .lineLimit(1)
                 Text(ChallengeEventsFormat.summary(for: game))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
                     .lineLimit(2)
             }
 
@@ -225,7 +226,7 @@ private struct EventGameRow: View {
                     .foregroundStyle(bonusColor)
                 Text(game.bonusIsPreview ? "preview" : "bonus")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
         }
         .padding(.vertical, 4)
@@ -269,11 +270,11 @@ private struct ChallengeEventDetail: View {
     private var bonusColor: Color {
         if game.bonus > 0 { return .green }
         if game.bonus < 0 { return .red }
-        return .secondary
+        return .marchMuted
     }
 
     var body: some View {
-        List {
+        MarchList {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 10) {
@@ -292,11 +293,11 @@ private struct ChallengeEventDetail: View {
                                 statusBadge
                                 Text(game.type.label)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.marchMuted)
                             }
                             Text(ChallengeEventsFormat.dateRange(start: game.start, end: game.end, includeYear: true))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.marchMuted)
                         }
 
                         Spacer()
@@ -307,7 +308,7 @@ private struct ChallengeEventDetail: View {
                                 .foregroundStyle(bonusColor)
                             Text(game.bonusIsPreview ? "current preview" : "final bonus")
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.marchMuted)
                         }
                     }
 
@@ -335,10 +336,9 @@ private struct ChallengeEventDetail: View {
             Section("How it works") {
                 Text(game.ruleSummary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
         }
-        .marchCanvas()
         .navigationTitle(game.name)
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
@@ -352,9 +352,9 @@ private struct ChallengeEventDetail: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(
-                Capsule().fill(game.isActive ? Color.green.opacity(0.16) : Color.secondary.opacity(0.16))
+                Capsule().fill(game.isActive ? Color.green.opacity(0.16) : Color.marchMuted.opacity(0.16))
             )
-            .foregroundStyle(game.isActive ? Color.green : Color.secondary)
+            .foregroundStyle(game.isActive ? Color.green : Color.marchMuted)
     }
 
     @ViewBuilder
@@ -371,10 +371,10 @@ private struct ChallengeEventDetail: View {
                                 .font(.subheadline.weight(.semibold))
                             Text("@\(person.username)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.marchMuted)
                             Text(partnerSubtitle(partner))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.marchMuted)
                         }
                     }
                     .padding(.vertical, 4)
@@ -408,7 +408,7 @@ private struct ChallengeEventDetail: View {
             } else {
                 Text("No partner assigned.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
         }
     }
@@ -441,7 +441,7 @@ private struct ChallengeEventDetail: View {
             } else {
                 Text("None (You’re in 1st place!)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
         }
 
@@ -460,7 +460,7 @@ private struct ChallengeEventDetail: View {
             } else {
                 Text("None (You’re in last place)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
         }
 
@@ -478,7 +478,7 @@ private struct ChallengeEventDetail: View {
                     .font(.subheadline.weight(.semibold))
                 Text("@\(person.username)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
             }
             Spacer(minLength: 4)
             Label(status, systemImage: symbol)
@@ -501,7 +501,7 @@ private struct ChallengeEventDetail: View {
     private func preyTone(_ hunt: EventGame.HuntDetail) -> Color {
         if hunt.caughtPrey { return .green }
         if game.isActive, let gap = hunt.preyGap, gap > 0 { return .red }
-        return .secondary
+        return .marchMuted
     }
 
     private func hunterStatus(_ hunt: EventGame.HuntDetail) -> String {
@@ -518,7 +518,7 @@ private struct ChallengeEventDetail: View {
         if hunt.wasCaught { return .red }
         if !game.isActive { return .green }
         if let gap = hunt.hunterGap, gap > 0 { return .green }
-        return .secondary
+        return .marchMuted
     }
 
     @ViewBuilder
@@ -535,7 +535,7 @@ private struct ChallengeEventDetail: View {
                             .foregroundStyle(.green)
                         Text("You beat your record of \(ChallengeEventsFormat.points(pr.startingPr)) pts with \(ChallengeEventsFormat.points(pr.weekMax)) pts!")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     }
                 }
                 .padding(.vertical, 4)
@@ -545,7 +545,7 @@ private struct ChallengeEventDetail: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("PR TO BEAT")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.marchMuted)
                     Text("\(ChallengeEventsFormat.points(pr.startingPr)) pts")
                         .font(.title3.bold().monospacedDigit())
                         .foregroundStyle(Color.marchBonus)
@@ -554,7 +554,7 @@ private struct ChallengeEventDetail: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(game.isActive ? "BEST THIS WEEK" : "BEST DAY")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.marchMuted)
                     Text("\(ChallengeEventsFormat.points(pr.weekMax)) pts")
                         .font(.title3.bold().monospacedDigit())
                         .foregroundStyle(pr.hitPr ? Color.green : Color.primary)
@@ -571,15 +571,15 @@ private struct ChallengeEventDetail: View {
                             .foregroundStyle(.green)
                     } else if game.isActive {
                         Text("\(ChallengeEventsFormat.points(pr.pointsToGo)) pts to go")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     } else {
                         Text("Stopped short of a new best day.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     }
                     Spacer()
                     Text("\(Int(pr.progress.rounded()))%")
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.marchMuted)
                 }
                 .font(.caption)
             }

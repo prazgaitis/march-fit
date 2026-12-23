@@ -59,7 +59,7 @@ struct Leaderboard: View {
                     if let entries {
                         Section("\(entries.count) participants") {
                             ForEach(filtered) { member in row(member).listRowBackground(Color.clear) }
-                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary).listRowBackground(Color.clear) }
+                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(Color.marchMuted).listRowBackground(Color.clear) }
                         }
                     } else if !failure { ProgressView().listRowBackground(Color.clear) }
                     if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } }.listRowBackground(Color.clear) }
@@ -260,7 +260,7 @@ struct MemberProfile: View {
                     heading("Achievements")
                     let awards = profile.achievements ?? []
                     if awards.isEmpty {
-                        Text("No achievements yet").foregroundStyle(.secondary).font(.subheadline).padding(.bottom)
+                        Text("No achievements yet").foregroundStyle(Color.marchMuted).font(.subheadline).padding(.bottom)
                     }
                     ForEach(awards.indices, id: \.self) { index in
                         let award = awards[index]
@@ -275,7 +275,7 @@ struct MemberProfile: View {
                     }
                     heading("Activity history")
                     Divider()
-                    if posts.isEmpty { Text("No activities yet").foregroundStyle(.secondary).padding() }
+                    if posts.isEmpty { Text("No activities yet").foregroundStyle(Color.marchMuted).padding() }
                     ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, account: feed.account, linksToProfile: false) { mentionID = $0 } }
                     if cursor != nil && !failure && !loading {
                         Button("Older activities") { Task { await load(more: true) } }.padding()

@@ -7,7 +7,7 @@ struct PrivacyButton: View {
         Button("Privacy") { presented = true }
             .sheet(isPresented: $presented) {
                 NavigationStack {
-                    List {
+                    MarchList {
                         Section("Your account") {
                             Text("March Fit uses your sign-in details to access your account. Your profile, posts, points and rank are visible to other challenge members.")
                         }

@@ -110,6 +110,19 @@ extension View {
     }
 }
 
+/// A list on the app's background with the app's card colour. Use it instead of `List`,
+/// which paints its own grey behind every row.
+struct MarchList<Content: View>: View {
+    var row = Color.marchSurface
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        List {
+            Group { content }.listRowBackground(row)
+        }.marchCanvas()
+    }
+}
+
 struct SignIn: View {
     @Environment(\.colorScheme) private var scheme
     @Binding var email: String

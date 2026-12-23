@@ -237,7 +237,7 @@ private struct ForumThreadRow: View {
                 MemberAvatar(name: thread.author.title, url: thread.author.avatarUrl, size: 20)
                 Text(thread.author.username)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.marchMuted)
                     .lineLimit(1)
                 Text("·")
                     .font(.caption)
@@ -742,7 +742,7 @@ struct ForumThreadView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.bar)
+        .background(Color.marchSurface)
         .overlay(alignment: .top) { Divider() }
     }
 
@@ -942,53 +942,56 @@ struct ForumComposerSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if mode.showsTitle {
-                    Section("Title") {
-                        TextField("Post title", text: $title)
-                    }
-                }
-
-                Section("Message") {
-                    TextField(
-                        "What’s on your mind?",
-                        text: $bodyText,
-                        axis: .vertical
-                    )
-                    .lineLimit(5...12)
-                }
-
-                Section {
-                    Button("Mention a member", systemImage: "at") {
-                        pickingMention = true
-                    }
-                    .disabled(mentions.count >= 20)
-
-                    ForEach(mentions) { person in
-                        Button {
-                            mentions.removeAll { $0.id == person.id }
-                        } label: {
-                            HStack {
-                                Text("@\(person.username)")
-                                    .foregroundStyle(Color.marchLink)
-                                Spacer()
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(Color.marchMuted)
-                            }
+                Group {
+                    if mode.showsTitle {
+                        Section("Title") {
+                            TextField("Post title", text: $title)
                         }
-                        .buttonStyle(.plain)
                     }
-                } footer: {
-                    Text("Paste a March Fit activity link to attach a workout card automatically.")
-                }
 
-                if !error.isEmpty {
-                    Text(error)
-                        .foregroundStyle(.red)
-                }
-                if busy {
-                    ProgressView("Saving…")
-                }
+                    Section("Message") {
+                        TextField(
+                            "What’s on your mind?",
+                            text: $bodyText,
+                            axis: .vertical
+                        )
+                        .lineLimit(5...12)
+                    }
+
+                    Section {
+                        Button("Mention a member", systemImage: "at") {
+                            pickingMention = true
+                        }
+                        .disabled(mentions.count >= 20)
+
+                        ForEach(mentions) { person in
+                            Button {
+                                mentions.removeAll { $0.id == person.id }
+                            } label: {
+                                HStack {
+                                    Text("@\(person.username)")
+                                        .foregroundStyle(Color.marchLink)
+                                    Spacer()
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(Color.marchMuted)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } footer: {
+                        Text("Paste a March Fit activity link to attach a workout card automatically.")
+                    }
+
+                    if !error.isEmpty {
+                        Text(error)
+                            .foregroundStyle(.red)
+                    }
+                    if busy {
+                        ProgressView("Saving…")
+                    }
+                }.listRowBackground(Color.marchSurface)
             }
+            .marchCanvas()
             .navigationTitle(mode.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1077,11 +1080,11 @@ private struct ForumMentionPickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            MarchList {
                 if let people {
                     if people.isEmpty {
                         Text("No members found")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     }
                     ForEach(filtered) { person in
                         Button {
@@ -1094,7 +1097,7 @@ private struct ForumMentionPickerSheet: View {
                                     Text(person.title).fontWeight(.semibold)
                                     Text("@\(person.username)")
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(Color.marchMuted)
                                 }
                             }
                         }
@@ -1144,13 +1147,13 @@ private struct ForumModerationSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            MarchList(row: .clear) {
                 if failed && items.isEmpty {
                     Button("Couldn’t load moderation queue. Retry") {
                         Task { await load() }
                     }
                 } else if !loading && items.isEmpty {
-                    ContentUnavailableView("No forum posts", systemImage: "shield")
+                    ContentUnavailableView("No forum posts", systemImage: "shield").listRowSeparator(.hidden)
                 }
 
                 ForEach(items) { item in
@@ -1186,7 +1189,7 @@ private struct ForumModerationSheet: View {
                         HStack(spacing: 10) {
                             Text("@\(item.author.username)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.marchMuted)
                             Text("· \(forumRelativeTimestamp(item.createdAt))")
                                 .font(.caption)
                                 .foregroundStyle(Color.marchMuted)

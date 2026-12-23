@@ -121,7 +121,7 @@ struct MediaCarousel: View {
                                 }
                             })
                     } else if phase.error != nil {
-                        Text("Photo unavailable").foregroundStyle(.secondary)
+                        Text("Photo unavailable").foregroundStyle(Color.marchMuted)
                     } else {
                         ProgressView()
                     }
@@ -301,7 +301,7 @@ struct StoryStrip: View {
         VStack(spacing: 7) {
             MemberAvatar(name: name, url: url, size: 62).padding(4)
                 .overlay(Circle().stroke(LinearGradient(colors: [.marchRose, .marchBonus], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
-            Text(mine ? "Your story" : name).font(.caption).lineLimit(1).foregroundStyle(.secondary)
+            Text(mine ? "Your story" : name).font(.caption).lineLimit(1).foregroundStyle(Color.marchMuted)
         }.frame(width: 76)
     }
 

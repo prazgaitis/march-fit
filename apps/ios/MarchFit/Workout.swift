@@ -251,7 +251,7 @@ private struct WorkoutMediaGallery: View {
                 if let image = phase.image {
                     image.resizable().scaledToFit()
                 } else if phase.error != nil {
-                    Text("Photo unavailable").foregroundStyle(.secondary)
+                    Text("Photo unavailable").foregroundStyle(Color.marchMuted)
                 } else {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 160)
                 }
@@ -272,7 +272,7 @@ private struct AmountField: View {
             TextField("0", value: $amount, format: .number)
                 .keyboardType(.decimalPad).focused($focused)
                 .accessibilityLabel(label)
-            Text(label).foregroundStyle(.secondary).accessibilityHidden(true)
+            Text(label).foregroundStyle(Color.marchMuted).accessibilityHidden(true)
         }
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
@@ -682,7 +682,7 @@ private struct WorkoutEditor: View {
                                                 if let image = phase.image {
                                                     image.resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)
@@ -714,7 +714,7 @@ private struct WorkoutEditor: View {
                                                 if let preview = item.preview {
                                                     Image(uiImage: preview).resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)
@@ -970,7 +970,7 @@ struct WorkoutComposer: View {
                                                 if let preview = item.preview {
                                                     Image(uiImage: preview).resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)

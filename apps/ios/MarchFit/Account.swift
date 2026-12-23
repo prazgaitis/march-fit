@@ -230,7 +230,7 @@ struct AccountSettings: View {
         Section {
             LabeledContent("Status") {
                 Text(stravaConnected ? "Connected" : "Not connected")
-                    .foregroundStyle(stravaConnected ? Color.green : Color.secondary)
+                    .foregroundStyle(stravaConnected ? Color.green : Color.marchMuted)
             }
             if stravaConnected {
                 Button("Disconnect Strava", role: .destructive) {
@@ -254,7 +254,7 @@ struct AccountSettings: View {
             if !stravaMessage.isEmpty {
                 Text(stravaMessage)
                     .font(.footnote)
-                    .foregroundStyle(stravaMessageIsError ? Color.red : Color.secondary)
+                    .foregroundStyle(stravaMessageIsError ? Color.red : Color.marchMuted)
             }
         } header: {
             Text("Strava")
@@ -415,71 +415,73 @@ private struct AccountProfileEditor: View {
 
     var body: some View {
         Form {
-            Section {
-                VStack(spacing: 12) {
-                    if let avatarPreview {
-                        Image(uiImage: avatarPreview)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 84, height: 84)
-                            .clipShape(Circle())
-                    } else {
-                        MemberAvatar(
-                            name: trimmedName.isEmpty ? account.user.username : trimmedName,
-                            url: removeAvatar ? nil : account.user.avatarUrl,
-                            size: 84
-                        )
-                    }
-                    if account.avatarUploadEnabled {
-                        PhotosPicker(selection: $avatarItem, matching: .images) {
-                            Label(hasAvatar ? "Change photo" : "Choose photo", systemImage: "photo")
+            Group {
+                Section {
+                    VStack(spacing: 12) {
+                        if let avatarPreview {
+                            Image(uiImage: avatarPreview)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 84, height: 84)
+                                .clipShape(Circle())
+                        } else {
+                            MemberAvatar(
+                                name: trimmedName.isEmpty ? account.user.username : trimmedName,
+                                url: removeAvatar ? nil : account.user.avatarUrl,
+                                size: 84
+                            )
                         }
-                    } else {
-                        Text("Photo uploads are currently unavailable.")
+                        if account.avatarUploadEnabled {
+                            PhotosPicker(selection: $avatarItem, matching: .images) {
+                                Label(hasAvatar ? "Change photo" : "Choose photo", systemImage: "photo")
+                            }
+                        } else {
+                            Text("Photo uploads are currently unavailable.")
+                                .font(.footnote)
+                                .foregroundStyle(Color.marchMuted)
+                        }
+                        if hasAvatar {
+                            Button("Remove photo", role: .destructive) {
+                                avatarItem = nil
+                                avatarPreview = nil
+                                removeAvatar = true
+                            }
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    if hasAvatar {
-                        Button("Remove photo", role: .destructive) {
-                            avatarItem = nil
-                            avatarPreview = nil
-                            removeAvatar = true
                         }
-                        .font(.footnote)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+
+                Section("Profile") {
+                    TextField("Display name", text: $name)
+                        .textContentType(.name)
+                    TextField("Location (e.g. Chicago, IL)", text: $location)
+                        .textContentType(.addressCityAndState)
+                    LabeledContent("Username", value: "@\(account.user.username)")
+                    LabeledContent("Email", value: account.user.email)
+                }
+
+                if account.allowGenderEdit {
+                    Section {
+                        Picker("Category", selection: $gender) {
+                            Text("Prefer not to say").tag("")
+                            Text("Female").tag("female")
+                            Text("Male").tag("male")
+                        }
+                    } header: {
+                        Text("Prize Category")
+                    } footer: {
+                        Text("Used for challenge prize categories. If unset, you’re placed in the Open category.")
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-            }
 
-            Section("Profile") {
-                TextField("Display name", text: $name)
-                    .textContentType(.name)
-                TextField("Location (e.g. Chicago, IL)", text: $location)
-                    .textContentType(.addressCityAndState)
-                LabeledContent("Username", value: "@\(account.user.username)")
-                LabeledContent("Email", value: account.user.email)
-            }
-
-            if account.allowGenderEdit {
-                Section {
-                    Picker("Category", selection: $gender) {
-                        Text("Prefer not to say").tag("")
-                        Text("Female").tag("female")
-                        Text("Male").tag("male")
+                if !error.isEmpty {
+                    Section {
+                        Text(error).foregroundStyle(.red).font(.footnote)
                     }
-                } header: {
-                    Text("Prize Category")
-                } footer: {
-                    Text("Used for challenge prize categories. If unset, you’re placed in the Open category.")
                 }
-            }
-
-            if !error.isEmpty {
-                Section {
-                    Text(error).foregroundStyle(.red).font(.footnote)
-                }
-            }
+            }.listRowBackground(Color.marchSurface)
         }
         .marchCanvas()
         .navigationTitle("Edit Profile")
@@ -564,13 +566,13 @@ private struct AccountInvitationsView: View {
     }
 
     var body: some View {
-        List {
+        MarchList {
             if let state {
                 Section {
                     if let inviteUrl = state.inviteUrl {
                         Text(inviteUrl.absoluteString)
                             .font(.footnote.monospaced())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                             .textSelection(.enabled)
                         ShareLink(
                             item: inviteUrl,
@@ -610,7 +612,7 @@ private struct AccountInvitationsView: View {
                 }
 
                 Section {
-                    TextField("friend@example.com", text: $emailInput, axis: .vertical)
+                    TextField(String("friend@example.com"), text: $emailInput, axis: .vertical) // a literal would be styled as a link
                         .lineLimit(2...4)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -628,7 +630,7 @@ private struct AccountInvitationsView: View {
                     }
                     .disabled(sending || parsedEmails.isEmpty || parsedEmails.count > 10)
                     if !sendFeedback.isEmpty {
-                        Text(sendFeedback).font(.footnote).foregroundStyle(.secondary)
+                        Text(sendFeedback).font(.footnote).foregroundStyle(Color.marchMuted)
                     }
                     if !sendError.isEmpty {
                         Text(sendError).font(.footnote).foregroundStyle(.red)
@@ -642,7 +644,7 @@ private struct AccountInvitationsView: View {
                 Section("Joined via your invite (\(state.invited.count))") {
                     if state.invited.isEmpty {
                         Text("No friends have joined with your invite yet.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.marchMuted)
                     } else {
                         ForEach(state.invited) { person in
                             HStack(spacing: 12) {
@@ -667,7 +669,6 @@ private struct AccountInvitationsView: View {
                 }
             }
         }
-        .marchCanvas()
         .navigationTitle("Invite Friends")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: challengeID) { await load() }
