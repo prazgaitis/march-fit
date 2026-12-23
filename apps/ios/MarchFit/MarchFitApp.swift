@@ -149,7 +149,7 @@ struct Home: View {
                         .padding(.top, 96)
                         .padding(.bottom, 20)
                     Text("Couldn’t load March Fitness").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
-                    Text("Check your connection and try again.").foregroundStyle(Color.marchMuted)
+                    Text(error.isEmpty ? "Please try again." : error).foregroundStyle(Color.marchMuted)
                     Button { Task { await refresh() } } label: {
                         Text("Try again").fontWeight(.semibold)
                             .padding(.horizontal, 24)
@@ -165,7 +165,8 @@ struct Home: View {
             }
         }
             .safeAreaInset(edge: .bottom) {
-                if !error.isEmpty { Text(error).font(.callout).padding().background(.regularMaterial) }
+                // With nothing loaded, the full-screen message already shows the error.
+                if !error.isEmpty, feed != nil || signedOut { Text(error).font(.callout).padding().background(.regularMaterial) }
             }
             .alert("Share workouts with your challenge?", isPresented: $confirm) {
                 Button("Cancel", role: .cancel) {}
@@ -454,7 +455,7 @@ struct Home: View {
         } catch is DecodingError {
             error = "March Fit returned unexpected account data. Please try again."
         } catch is URLError {
-            error = "Couldn’t connect to March Fit. Check your connection and try again."
+            error = "No connection. Check your internet and try again."
         } catch {
             self.error = "Couldn’t load March Fit. Please try again."
         }
