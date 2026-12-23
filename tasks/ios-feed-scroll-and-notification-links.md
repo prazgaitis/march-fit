@@ -7,7 +7,8 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 ## Feed
 - [x] Stories scroll away; the For You / All / Following bar stays pinned
 - [x] Switching tabs while scrolled keeps the bar in place
-- [x] Scrolling down hides the title and shrinks the tab bar a little; scrolling up brings both back
+- [x] The title scrolls away point for point with the feed and comes back the same way; the tab bar shrinks a little while it is gone
+- [x] Swipe through a workout's photos and videos in the feed and on the workout page
 - [x] Larger follow icon
 - [x] Stories: tap the left or right edge to go back or forward; the middle still double-taps to like
 - [x] Stories load once instead of once per tab
@@ -34,3 +35,5 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 - Fixing it on the server also fixes the installed app once deployed. Opening an item straight from a push needs a new build.
 - A challenge that has not started yet is still rejected by the mobile API, so a "joined" notice for one will not open.
 - The tab bar has no public way to shrink slightly, so the app scales the views inside the system bar. Recheck it after major iOS updates; if the bar cannot be found it simply stays full size.
+- The feed draws its own title row because the system bar cannot follow a finger. Pushed pages still use the system bar.
+- The feed API now sends `media` with every item. `photo` and `videoUrl` still carry the first one for installed apps.

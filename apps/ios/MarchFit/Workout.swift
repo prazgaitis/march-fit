@@ -229,25 +229,16 @@ struct WorkoutVideoCard: View {
 
 private struct WorkoutMediaGallery: View {
     let items: [WorkoutDetail.Detail.MediaItem]
-    @State private var index = 0
 
     var body: some View {
         if items.count == 1, let first = items.first {
             mediaView(first)
         } else if items.count > 1 {
-            VStack(spacing: 8) {
-                TabView(selection: $index) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
-                        mediaView(item).tag(idx)
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .automatic))
-                .frame(height: 300)
-
-                Text("\(min(index + 1, items.count)) of \(items.count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            MediaCarousel(items: items.map { item in
+                item.kind == "video"
+                    ? .init(url: item.posterUrl ?? item.url, video: item.url)
+                    : .init(url: item.url, video: nil)
+            })
         }
     }
 

@@ -32,6 +32,9 @@ struct Feed: Decodable {
         let noteParts: [NotePart]?
         let notes: String?
         let photo, avatar, videoUrl: URL?
+        struct Media: Decodable { let url: URL; let videoUrl: URL? }
+        /// Everything attached to the workout. Older servers send only the first item, as `photo`.
+        let media: [Media]?
         let username, metric, userId: String?
         let createdAt: Double?
         let likes, comments: Int?

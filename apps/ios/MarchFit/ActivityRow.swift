@@ -73,6 +73,65 @@ private struct HeartPop: View {
     }
 }
 
+/// Swipe through a workout's photos and videos. The first photo sets the shape, as on other photo feeds.
+struct MediaCarousel: View {
+    struct Item { let url: URL; let video: URL? }
+    let items: [Item]
+    var open: (() -> Void)?
+    @State private var page: Int? = 0
+    @State private var ratio: CGFloat = 1
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(items.indices, id: \.self) { index in
+                        slide(items[index], first: index == 0)
+                            .containerRelativeFrame([.horizontal, .vertical])
+                            .clipped()
+                            .contentShape(Rectangle())
+                            .accessibilityLabel("\(items[index].video == nil ? "Photo" : "Video") \(index + 1) of \(items.count)")
+                    }
+                }.scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $page)
+            .aspectRatio(ratio, contentMode: .fit)
+
+            HStack(spacing: 6) {
+                ForEach(items.indices, id: \.self) { index in
+                    Circle().fill(index == (page ?? 0) ? Color.marchLink : .marchMuted.opacity(0.4)).frame(width: 6, height: 6)
+                }
+            }.accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private func slide(_ item: Item, first: Bool) -> some View {
+        if let video = item.video {
+            WorkoutVideoCard(url: video, posterURL: item.url).frame(maxHeight: .infinity).background(.black)
+        } else {
+            Color.marchSurface.overlay {
+                AsyncImage(url: item.url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                            .background(GeometryReader { size in
+                                // Between a 4:5 portrait and a wide landscape.
+                                Color.clear.onAppear {
+                                    if first, size.size.height > 0 { ratio = min(max(size.size.width / size.size.height, 0.8), 1.91) }
+                                }
+                            })
+                    } else if phase.error != nil {
+                        Text("Photo unavailable").foregroundStyle(.secondary)
+                    } else {
+                        ProgressView()
+                    }
+                }
+            }
+            .onTapGesture { open?() }
+        }
+    }
+}
+
 struct ActivityRow: View {
     let post: Feed.Post
     let challengeID: String
@@ -159,7 +218,11 @@ struct ActivityRow: View {
                 }
 
             }
-            if let video = post.videoUrl {
+            if let media = post.media, media.count > 1 {
+                MediaCarousel(items: media.map { .init(url: $0.url, video: $0.videoUrl) }) { showingDetail = true }
+                    .modifier(doubleTapLike)
+                    .padding(.horizontal, -16)
+            } else if let video = post.videoUrl {
                 WorkoutVideoCard(url: video, posterURL: post.photo).modifier(doubleTapLike)
             } else if let photo = post.photo {
                 AsyncImage(url: photo) { phase in
