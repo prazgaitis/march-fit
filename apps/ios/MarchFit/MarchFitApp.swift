@@ -35,8 +35,49 @@ struct MarchFitApp: App {
     }
 }
 
-/// Which feed tabs are scrolled past the stories. A plain class, so scrolling redraws nothing.
-private final class ScrolledTabs { var pastStories: Set<FeedFilter> = [] }
+/// Where the feed tabs are scrolled to. A plain class, so scrolling redraws nothing.
+private final class ScrolledTabs {
+    var pastStories: Set<FeedFilter> = []
+    private var turn: CGFloat = 0
+    private var last: CGFloat = 0
+    private var settled = Date.distantPast
+
+    /// Layout is about to move the list; ignore it until things stop.
+    func settle(for seconds: TimeInterval = 0.4) { settled = Date().addingTimeInterval(seconds) }
+
+    /// Whether the bars should be tucked away at this offset, or nil to leave them alone.
+    func tucked(at offset: CGFloat, now: Bool) -> Bool? {
+        defer { last = offset }
+        // Hiding the title moves the list a little; don't read that as a scroll.
+        guard Date() > settled else { turn = offset; return nil }
+        if (offset > last) != (last > turn) { turn = last }
+        let next = offset < 60 ? false : offset - turn > 24 ? true : turn - offset > 24 ? false : now
+        guard next != now else { return nil }
+        settle()
+        return next
+    }
+}
+
+/// Shrinks the system tab bar a little toward the bottom edge.
+@MainActor private func shrinkTabBar(_ shrunk: Bool) {
+    func find(_ controller: UIViewController?) -> UITabBarController? {
+        guard let controller else { return nil }
+        if let tabs = controller as? UITabBarController { return tabs }
+        return controller.children.lazy.compactMap { find($0) }.first
+    }
+    let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows }.joined()
+    guard let bar = windows.lazy.compactMap({ find($0.rootViewController) }).first?.tabBar else { return }
+    let scale = 0.82
+    UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0,
+                   options: [.allowUserInteraction, .beginFromCurrentState]) {
+        // Scale what the bar draws: transforming the bar itself leaves its glass full size.
+        for view in bar.subviews {
+            view.transform = shrunk
+                ? CGAffineTransform(translationX: 0, y: view.bounds.height * (1 - scale) / 4).scaledBy(x: scale, y: scale)
+                : .identity
+        }
+    }
+}
 
 struct Home: View {
     @EnvironmentObject private var push: PushManager
@@ -60,6 +101,7 @@ struct Home: View {
     @State private var storyRevision = 0
     @StateObject private var stories = StoryStore()
     @State private var scrolled = ScrolledTabs()
+    @State private var tucked = false
     @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
@@ -75,6 +117,12 @@ struct Home: View {
                             timeline(feed)
                                 .background(Color.marchGround.ignoresSafeArea())
                                 .navigationDestination(item: $mentionID) { id in profile(id, in: feed) }
+                                .toolbar(tucked ? .hidden : .visible, for: .navigationBar)
+                                .onAppear { scrolled.settle(for: 0.6) }
+                                .onDisappear {
+                                    scrolled.settle(for: .infinity)
+                                    tucked = false
+                                }
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
                                 .navigationBarTitleDisplayMode(.inline)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
@@ -249,6 +297,11 @@ struct Home: View {
                         .accessibilityHidden(tabs.selected != key)
                 }
             }
+            // Keep posts from showing behind the clock once the title is gone.
+            .overlay(alignment: .top) {
+                if tucked { Color.clear.frame(height: 0).background(Color.marchGround.ignoresSafeArea(edges: .top)) }
+            }
+            .onChange(of: tucked) { _, tucked in shrinkTabBar(tucked) }
             .task(id: "\(challenge.id) \(storyRevision)") { await stories.load(feed) }
         }
     }
@@ -293,11 +346,18 @@ struct Home: View {
                         posts(key, context: context, challengeID: challenge.id)
                     } header: { filterBar(context) }
                 }
+                .background(GeometryReader { list in
+                    Color.clear.onChange(of: -list.frame(in: .named(key)).minY) { _, offset in
+                        guard tabs.selected == key, let next = scrolled.tucked(at: offset, now: tucked) else { return }
+                        withAnimation(.easeOut(duration: 0.25)) { tucked = next }
+                    }
+                })
             }
             .coordinateSpace(name: key)
             .refreshable { await refresh() }
             // Keep the bar under the finger: don't bring stories back on a tab switch.
             .onChange(of: tabs.selected) { old, new in
+                scrolled.settle()
                 if new == key, scrolled.pastStories.contains(old), !scrolled.pastStories.contains(key) {
                     proxy.scrollTo("filters", anchor: .top)
                 }

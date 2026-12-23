@@ -7,6 +7,9 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 ## Feed
 - [x] Stories scroll away; the For You / All / Following bar stays pinned
 - [x] Switching tabs while scrolled keeps the bar in place
+- [x] Scrolling down hides the title and shrinks the tab bar a little; scrolling up brings both back
+- [x] Larger follow icon
+- [x] Stories: tap the left or right edge to go back or forward; the middle still double-taps to like
 - [x] Stories load once instead of once per tab
 
 ## Likes
@@ -30,3 +33,4 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 - `notifications.getByUser` now resolves these on read, so old notifications work without a backfill. New followers link to the latest challenge both people joined.
 - Fixing it on the server also fixes the installed app once deployed. Opening an item straight from a push needs a new build.
 - A challenge that has not started yet is still rejected by the mobile API, so a "joined" notice for one will not open.
+- The tab bar has no public way to shrink slightly, so the app scales the views inside the system bar. Recheck it after major iOS updates; if the bar cannot be found it simply stays full size.

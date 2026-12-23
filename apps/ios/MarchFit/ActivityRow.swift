@@ -155,6 +155,7 @@ struct ActivityRow: View {
                 Spacer(minLength: 0)
                 if linksToProfile, let target = post.userId, target != account {
                     FollowButton(target: target, challenge: challengeID).labelStyle(.iconOnly)
+                        .font(.system(size: 23)).frame(height: 40).contentShape(Rectangle().inset(by: -8))
                 }
 
             }
@@ -281,6 +282,14 @@ private struct StoryReader: View {
     let challenge: String
     @Environment(\.dismiss) private var dismiss
     @State private var index = 0
+
+    private func edge(_ label: String, action: @escaping () -> Void) -> some View {
+        Color.clear.contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .accessibilityElement().accessibilityLabel(label).accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+    }
+
     var body: some View {
         VStack {
             HStack(spacing: 4) {
@@ -309,6 +318,15 @@ private struct StoryReader: View {
                                 }
                             }
                         }.modifier(DoubleTapLike(id: slide.activityId, challenge: challenge, likes: slide.likes, liked: slide.likedByUser))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            // The edges turn the page at once; the middle is left for liking and playing.
+                            .overlay {
+                                HStack(spacing: 0) {
+                                    edge("Previous") { index = max(0, i - 1) }
+                                    Color.clear.allowsHitTesting(false)
+                                    edge("Next") { if i + 1 < story.slides.count { index = i + 1 } else { dismiss() } }
+                                }
+                            }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
                         Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)
                     }.tag(i)
