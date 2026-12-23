@@ -191,11 +191,11 @@ export function getNotificationLink(notification: Notification, challengeId: str
   }
   if ((notification.type === "comment_like" || notification.type === "comment_mention") && notification.data?.activityId) {
     const commentId = notification.data.commentId as string | undefined;
-    const base = `/challenges/${challengeId}/activities/${notification.data.activityId}`;
+    const base = `/challenges/${notification.data.challengeId ?? challengeId}/activities/${notification.data.activityId}`;
     return commentId ? `${base}?commentId=${commentId}` : base;
   }
   if (notification.data?.activityId) {
-    return `/challenges/${challengeId}/activities/${notification.data.activityId}`;
+    return `/challenges/${notification.data.challengeId ?? challengeId}/activities/${notification.data.activityId}`;
   }
   if (notification.actor.id) {
     return `/challenges/${challengeId}/users/${notification.actor.id}`;

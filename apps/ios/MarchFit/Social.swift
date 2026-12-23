@@ -258,7 +258,9 @@ struct Comments: View {
 }
 
 struct Inbox: View {
-    struct Notice: Decodable, Identifiable {
+    struct Notice: Decodable, Identifiable, Hashable {
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
         let id, type: String
         let actor: Person
         let createdAt: Double
@@ -283,8 +285,23 @@ struct Inbox: View {
     struct Page: Decodable { let items: [Notice] }
     let feed: Feed
     let api: SocialAPI
+    /// A tapped push notification opens its own item on top of the list.
+    var opening: String? = nil
     @State private var page: Page?
     @State private var failed = false
+    @State private var opened: Notice?
+    @State private var openedPush = false
+
+    @ViewBuilder private func destination(_ item: Notice) -> some View {
+        let challenge = item.challengeId ?? api.challenge
+        if let thread = item.threadId {
+            ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
+        } else if let activity = item.activityId {
+            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
+        } else {
+            MemberProfile(feed: context(challenge), userID: item.actor.id)
+        }
+    }
 
     var body: some View {
         List {
@@ -293,16 +310,7 @@ struct Inbox: View {
                 if let page {
                     if page.items.isEmpty { ContentUnavailableView("No notifications yet", systemImage: "bell") }
                     ForEach(page.items) { item in
-                        NavigationLink {
-                            let challenge = item.challengeId ?? api.challenge
-                            if let thread = item.threadId {
-                                ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
-                            } else if let activity = item.activityId {
-                                WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
-                            } else {
-                                MemberProfile(feed: context(challenge), userID: item.actor.id)
-                            }
-                        } label: {
+                        NavigationLink { destination(item) } label: {
                             HStack {
                                 MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
                                 VStack(alignment: .leading) {
@@ -317,6 +325,7 @@ struct Inbox: View {
             }.listRowBackground(Color.clear)
         }.marchCanvas().navigationTitle("Notifications").listStyle(.plain)
             .toolbar { Button("Mark all read") { Task { await load(read: true) } } }
+            .navigationDestination(item: $opened) { destination($0) }
             .task { await load() }.refreshable { await load() }
     }
     func context(_ id: String) -> Feed {
@@ -328,7 +337,12 @@ struct Inbox: View {
         failed = false
         do {
             if read { try await api.send("read") }
-            page = try await api.call("notifications")
+            let latest: Page = try await api.call("notifications")
+            page = latest
+            if let opening, !openedPush {
+                openedPush = true
+                opened = latest.items.first { $0.id == opening }
+            }
         } catch { failed = true }
     }
 }

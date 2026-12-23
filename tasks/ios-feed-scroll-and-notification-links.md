@@ -1,0 +1,24 @@
+# iPhone feed scroll and notification links
+
+**Date:** 2026-12-22
+
+Stories scroll away with the iPhone feed, and notifications open the thing they are about.
+
+## Feed
+- [x] Stories scroll away; the For You / All / Following bar stays pinned
+- [x] Switching tabs while scrolled keeps the bar in place
+- [x] Stories load once instead of once per tab
+
+## Notification links
+- [x] Server fills in the missing workout and challenge
+- [x] Web notification list uses the workout's own challenge
+- [x] Tapping a push opens its item, with the list behind it
+
+## Colours
+- [x] Workout page, log form and edit form use the navy theme
+
+## Notes
+- Likes, comments and mini-game notices stored only a workout ID, and some comment likes only a comment ID. Clients assumed the current challenge, so anything from an earlier challenge failed to load.
+- `notifications.getByUser` now resolves these on read, so old notifications work without a backfill. New followers link to the latest challenge both people joined.
+- Fixing it on the server also fixes the installed app once deployed. Opening an item straight from a push needs a new build.
+- A challenge that has not started yet is still rejected by the mobile API, so a "joined" notice for one will not open.

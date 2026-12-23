@@ -35,6 +35,9 @@ struct MarchFitApp: App {
     }
 }
 
+/// Which feed tabs are scrolled past the stories. A plain class, so scrolling redraws nothing.
+private final class ScrolledTabs { var pastStories: Set<FeedFilter> = [] }
+
 struct Home: View {
     @EnvironmentObject private var push: PushManager
     @StateObject private var social = Social()
@@ -55,6 +58,8 @@ struct Home: View {
 
     @State private var tab = 0
     @State private var storyRevision = 0
+    @StateObject private var stories = StoryStore()
+    @State private var scrolled = ScrolledTabs()
     @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
@@ -126,7 +131,7 @@ struct Home: View {
                     .sheet(item: $push.pendingRoute) { route in
                         NavigationStack {
                             if let id = route.challengeId ?? feed.challenge?.id {
-                                Inbox(feed: feed, api: SocialAPI(challenge: id))
+                                Inbox(feed: feed, api: SocialAPI(challenge: id), opening: route.notificationId)
                             } else {
                                 ContentUnavailableView("No challenge available", systemImage: "bell")
                             }
@@ -233,64 +238,95 @@ struct Home: View {
         }.padding(.vertical, 8)
     }
 
-    private func timeline(_ feed: Feed) -> some View {
-        VStack(spacing: 0) {
-            if let challenge = feed.challenge {
-                StoryStrip(feed: feed, challenge: challenge, revision: storyRevision, compose: { storyMode = true; composing = true }).id(challenge.id)
-                HStack(spacing: 0) {
-                    ForEach(FeedFilter.allCases, id: \.self) { tab in
-                        Button {
-                            tabs.select(tab, context: feed)
-                        } label: {
-                            Text(tab.title).font(.subheadline.weight(.semibold))
-                                .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .overlay(alignment: .bottom) {
-                                    if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
-                                }
-                        }.accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
-                    }
+    @ViewBuilder private func timeline(_ feed: Feed) -> some View {
+        if let challenge = feed.challenge {
+            // Retain each scroll view so a tab switch preserves its offset.
+            ZStack {
+                ForEach(FeedFilter.allCases, id: \.self) { key in
+                    feedList(key, context: feed, challenge: challenge)
+                        .opacity(tabs.selected == key ? 1 : 0)
+                        .allowsHitTesting(tabs.selected == key)
+                        .accessibilityHidden(tabs.selected != key)
                 }
-                Divider()
-                // Retain each scroll view so a tab switch preserves its offset.
-                ZStack {
-                    ForEach(FeedFilter.allCases, id: \.self) { key in
-                        feedList(key, context: feed, challengeID: challenge.id)
-                            .opacity(tabs.selected == key ? 1 : 0)
-                            .allowsHitTesting(tabs.selected == key)
-                            .accessibilityHidden(tabs.selected != key)
+            }
+            .task(id: "\(challenge.id) \(storyRevision)") { await stories.load(feed) }
+        }
+    }
+
+    private func filterBar(_ feed: Feed) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(FeedFilter.allCases, id: \.self) { tab in
+                    Button {
+                        tabs.select(tab, context: feed)
+                    } label: {
+                        Text(tab.title).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                            .overlay(alignment: .bottom) {
+                                if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
+                            }
+                    }.buttonStyle(.plain).accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
+                }
+            }
+            Divider()
+        }.background(Color.marchGround)
+    }
+
+    /// Stories scroll away with the feed; the filter bar stays pinned under the title.
+    private func feedList(_ key: FeedFilter, context: Feed, challenge: Feed.Challenge) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                    VStack(spacing: 0) {
+                        StoryStrip(feed: context, challenge: challenge, store: stories, compose: { storyMode = true; composing = true })
+                            .id(challenge.id)
+                        Color.clear.frame(height: 0).id("filters")
                     }
+                    .background(GeometryReader { strip in
+                        Color.clear.onChange(of: strip.frame(in: .named(key)).maxY < 1, initial: true) { _, past in
+                            if past { scrolled.pastStories.insert(key) } else { scrolled.pastStories.remove(key) }
+                        }
+                    })
+                    Section {
+                        posts(key, context: context, challengeID: challenge.id)
+                    } header: { filterBar(context) }
+                }
+            }
+            .coordinateSpace(name: key)
+            .refreshable { await refresh() }
+            // Keep the bar under the finger: don't bring stories back on a tab switch.
+            .onChange(of: tabs.selected) { old, new in
+                if new == key, scrolled.pastStories.contains(old), !scrolled.pastStories.contains(key) {
+                    proxy.scrollTo("filters", anchor: .top)
                 }
             }
         }
     }
 
-    private func feedList(_ key: FeedFilter, context: Feed, challengeID: String) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if let page = tabs.pages[key] {
-                    if page.posts?.isEmpty == true {
-                        ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
-                    }
-                    ForEach(page.posts ?? []) { post in
-                        ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
-                    }
-                    if let cursor = page.cursor {
-                        Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
-                            .disabled(tabs.requests[key] != nil).frame(maxWidth: .infinity).padding()
-                    } else if key == .forYou && page.posts?.isEmpty == false {
-                        Button("See all activities") { tabs.select(.all, context: context) }
-                            .frame(maxWidth: .infinity).padding()
-                    }
-                }
-                if tabs.failures.contains(key) {
-                    Button("Couldn’t update feed. Retry") { Task { await refresh() } }
-                        .frame(maxWidth: .infinity).padding()
-                } else if tabs.requests[key] != nil {
-                    ProgressView().frame(maxWidth: .infinity).padding()
-                }
+    @ViewBuilder private func posts(_ key: FeedFilter, context: Feed, challengeID: String) -> some View {
+        if let page = tabs.pages[key] {
+            if page.posts?.isEmpty == true {
+                ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
             }
-        }.refreshable { await refresh() }
+            ForEach(page.posts ?? []) { post in
+                ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
+            }
+            if let cursor = page.cursor {
+                Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
+                    .disabled(tabs.requests[key] != nil).frame(maxWidth: .infinity).padding()
+            } else if key == .forYou && page.posts?.isEmpty == false {
+                Button("See all activities") { tabs.select(.all, context: context) }
+                    .frame(maxWidth: .infinity).padding()
+            }
+        }
+        if tabs.failures.contains(key) {
+            Button("Couldn’t update feed. Retry") { Task { await refresh() } }
+                .frame(maxWidth: .infinity).padding()
+        } else if tabs.requests[key] != nil {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        }
     }
 
     @AppStorage("appearance") private var appearance = "System"

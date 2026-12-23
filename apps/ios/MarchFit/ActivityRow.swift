@@ -123,14 +123,36 @@ struct ActivityRow: View {
     }
 }
 
+/// Each feed tab shows the same stories, so they load once here.
+@MainActor final class StoryStore: ObservableObject {
+    @Published private(set) var stories: [Feed.Story] = []
+    @Published private(set) var failed = false
+    private var challenge: String?
+
+    func load(_ feed: Feed) async {
+        guard let id = feed.challenge?.id else { return }
+        if challenge != id {
+            challenge = id
+            stories = []
+            failed = false
+        }
+        do {
+            let page = try await API.feed(archive: feed.archive, stories: true)
+            guard page.account == feed.account, page.challenge?.id == id, challenge == id else { return }
+            stories = page.stories ?? []
+            failed = false
+        } catch { if !Task.isCancelled, challenge == id { failed = true } }
+    }
+}
+
 struct StoryStrip: View {
     let feed: Feed
     let challenge: Feed.Challenge
-    let revision: Int
+    @ObservedObject var store: StoryStore
     let compose: () -> Void
-    @State private var stories: [Feed.Story] = []
     @State private var selected: Feed.Story?
-    @State private var failed = false
+
+    private var stories: [Feed.Story] { store.stories }
 
     private func portrait(_ name: String, _ url: URL?, mine: Bool) -> some View {
         VStack(spacing: 7) {
@@ -166,22 +188,12 @@ struct StoryStrip: View {
                         portrait(story.user.username, story.user.avatarUrl, mine: false)
                     }
                 }
-                if failed { Button("Retry stories") { Task { await load() } } }
+                if store.failed { Button("Retry stories") { Task { await store.load(feed) } } }
             }.buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 12)
         }
-        .task(id: revision) { await load() }
         .fullScreenCover(item: $selected) { story in
             StoryReader(story: story, challenge: challenge.id)
         }
-    }
-
-    private func load() async {
-        do {
-            let page = try await API.feed(archive: feed.archive, stories: true)
-            guard page.account == feed.account, page.challenge?.id == challenge.id else { return }
-            stories = page.stories ?? []
-            failed = false
-        } catch { if !Task.isCancelled { failed = true } }
     }
 }
 

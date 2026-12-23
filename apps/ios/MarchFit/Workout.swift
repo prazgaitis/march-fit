@@ -322,120 +322,123 @@ struct WorkoutDetail: View {
 
     var body: some View {
         List {
-            if let detail {
-                Section {
-                    HStack(spacing: 10) {
-                        MemberAvatar(name: detail.author.title, url: detail.author.avatarUrl, size: 36)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(detail.author.title).fontWeight(.semibold)
-                            Text("@\(detail.author.username)").font(.caption).foregroundStyle(.secondary)
+            Group {
+                if let detail {
+                    Section {
+                        HStack(spacing: 10) {
+                            MemberAvatar(name: detail.author.title, url: detail.author.avatarUrl, size: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(detail.author.title).fontWeight(.semibold)
+                                Text("@\(detail.author.username)").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
-                    }
-                    Text(detail.sport).font(.title2.bold())
-                    Text(detail.day + " · " + (detail.source ?? "manual").replacingOccurrences(of: "_", with: " ").capitalized)
-                        .foregroundStyle(.secondary)
-                    if let notes = detail.notes, !notes.isEmpty {
-                        Text(notes)
-                    }
-                    if !detail.taggedUsers.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(detail.taggedUsers) { person in
-                                    Text("@\(person.username)")
-                                        .font(.caption.weight(.medium))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(Color.marchLink.opacity(0.12), in: Capsule())
-                                        .foregroundStyle(Color.marchLink)
+                        Text(detail.sport).font(.title2.bold())
+                        Text(detail.day + " · " + (detail.source ?? "manual").replacingOccurrences(of: "_", with: " ").capitalized)
+                            .foregroundStyle(.secondary)
+                        if let notes = detail.notes, !notes.isEmpty {
+                            Text(notes)
+                        }
+                        if !detail.taggedUsers.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(detail.taggedUsers) { person in
+                                        Text("@\(person.username)")
+                                            .font(.caption.weight(.medium))
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4)
+                                            .background(Color.marchLink.opacity(0.12), in: Capsule())
+                                            .foregroundStyle(Color.marchLink)
+                                    }
                                 }
                             }
                         }
+                        if !detail.media.isEmpty {
+                            WorkoutMediaGallery(items: detail.media)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        }
+                        HStack {
+                            Button {
+                                Task { await toggleRepost() }
+                            } label: {
+                                Label(
+                                    repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
+                                    systemImage: "arrow.2.squarepath"
+                                )
+                                .foregroundStyle(reposted ? Color.marchLink : .primary)
+                            }
+                            .disabled(reposting)
+                            .buttonStyle(.borderless)
+                            Spacer()
+                        }
                     }
-                    if !detail.media.isEmpty {
-                        WorkoutMediaGallery(items: detail.media)
-                            .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                    }
-                    HStack {
-                        Button {
-                            Task { await toggleRepost() }
-                        } label: {
-                            Label(
-                                repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
-                                systemImage: "arrow.2.squarepath"
+
+                    Section("Score") {
+                        ForEach(detail.metrics, id: \.key) { metric in
+                            LabeledContent(
+                                metric.key.replacingOccurrences(of: "_", with: " ").capitalized,
+                                value: metric.value.formatted(.number.precision(.fractionLength(0...2)))
                             )
-                            .foregroundStyle(reposted ? Color.marchLink : .primary)
                         }
-                        .disabled(reposting)
-                        .buttonStyle(.borderless)
-                        Spacer()
-                    }
-                }
-
-                Section("Score") {
-                    ForEach(detail.metrics, id: \.key) { metric in
-                        LabeledContent(
-                            metric.key.replacingOccurrences(of: "_", with: " ").capitalized,
-                            value: metric.value.formatted(.number.precision(.fractionLength(0...2)))
-                        )
-                    }
-                    if !detail.bonuses.isEmpty {
-                        LabeledContent(
-                            "Before bonuses",
-                            value: (detail.points - detail.bonuses.reduce(0) { $0 + $1.bonusPoints }).formatted()
-                        )
-                    }
-                    ForEach(detail.bonuses.indices, id: \.self) { index in
-                        let bonus = detail.bonuses[index]
-                        LabeledContent(bonus.description, value: bonus.bonusPoints.formatted())
-                    }
-                    LabeledContent("Total points", value: detail.points.formatted()).bold()
-                }
-
-                if detail.owner {
-                    Section("Manage workout") {
-                        Button {
-                            editing = true
-                        } label: {
-                            Label("Edit workout", systemImage: "pencil")
+                        if !detail.bonuses.isEmpty {
+                            LabeledContent(
+                                "Before bonuses",
+                                value: (detail.points - detail.bonuses.reduce(0) { $0 + $1.bonusPoints }).formatted()
+                            )
                         }
-                        .disabled(deleting)
-
-                        Button(role: .destructive) {
-                            confirmingDelete = true
-                        } label: {
-                            Label(deleting ? "Deleting…" : "Delete workout", systemImage: "trash")
+                        ForEach(detail.bonuses.indices, id: \.self) { index in
+                            let bonus = detail.bonuses[index]
+                            LabeledContent(bonus.description, value: bonus.bonusPoints.formatted())
                         }
-                        .disabled(deleting)
+                        LabeledContent("Total points", value: detail.points.formatted()).bold()
                     }
-                } else {
-                    Section("Flag for review") {
-                        if sent {
-                            Label("Sent for review", systemImage: "checkmark.circle")
-                        } else {
-                            TextField("What looks incorrect?", text: $reason, axis: .vertical)
-                            Button("Submit flag", role: .destructive) { Task { await submitFlag() } }
-                                .disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if detail.owner {
+                        Section("Manage workout") {
+                            Button {
+                                editing = true
+                            } label: {
+                                Label("Edit workout", systemImage: "pencil")
+                            }
+                            .disabled(deleting)
+
+                            Button(role: .destructive) {
+                                confirmingDelete = true
+                            } label: {
+                                Label(deleting ? "Deleting…" : "Delete workout", systemImage: "trash")
+                            }
+                            .disabled(deleting)
+                        }
+                    } else {
+                        Section("Flag for review") {
+                            if sent {
+                                Label("Sent for review", systemImage: "checkmark.circle")
+                            } else {
+                                TextField("What looks incorrect?", text: $reason, axis: .vertical)
+                                Button("Submit flag", role: .destructive) { Task { await submitFlag() } }
+                                    .disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            }
                         }
                     }
+                } else if !failed {
+                    ProgressView()
                 }
-            } else if !failed {
-                ProgressView()
-            }
 
-            if !actionError.isEmpty {
-                Section {
-                    Text(actionError).foregroundStyle(.red)
+                if !actionError.isEmpty {
+                    Section {
+                        Text(actionError).foregroundStyle(.red)
+                    }
                 }
-            }
 
-            if failed {
-                if detail == nil {
-                    Button("Activity unavailable. Retry") { Task { await load() } }
-                } else {
-                    Text("Couldn’t flag this activity. Please try again.")
+                if failed {
+                    if detail == nil {
+                        Button("Activity unavailable. Retry") { Task { await load() } }
+                    } else {
+                        Text("Couldn’t flag this activity. Please try again.")
+                    }
                 }
-            }
+            }.listRowBackground(Color.marchSurface)
         }
+        .marchCanvas()
         .navigationTitle("Activity")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -621,129 +624,132 @@ private struct WorkoutEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Workout") {
-                    DatePicker("Day", selection: $day, in: ...maxPickerDate, displayedComponents: .date)
-                    Picker("Activity", selection: $sportID) {
-                        ForEach(availableSports) { Text($0.name).tag($0.id) }
-                    }
-                    .onChange(of: sportID) { oldValue, newValue in
-                        if oldValue != newValue {
-                            let oldUnit = availableSports.first(where: { $0.id == oldValue })?.unit
-                            let newUnit = availableSports.first(where: { $0.id == newValue })?.unit
-                            if oldUnit != newUnit { amount = nil }
+                Group {
+                    Section("Workout") {
+                        DatePicker("Day", selection: $day, in: ...maxPickerDate, displayedComponents: .date)
+                        Picker("Activity", selection: $sportID) {
+                            ForEach(availableSports) { Text($0.name).tag($0.id) }
                         }
-                    }
-                    if let unit = sport?.unit {
-                        TextField(unit.capitalized, value: $amount, format: .number)
-                            .keyboardType(.decimalPad)
-                            .accessibilityLabel(unit)
-                        Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
-                    }
-                    TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
-                }
-
-                Section("Photos & Videos") {
-                    if !keptMedia.isEmpty || !addedMedia.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(keptMedia) { item in
-                                    ZStack(alignment: .topTrailing) {
-                                        AsyncImage(url: item.posterUrl ?? item.url) { phase in
-                                            if let image = phase.image {
-                                                image.resizable().scaledToFill()
-                                            } else {
-                                                Color.secondary.opacity(0.15)
-                                            }
-                                        }
-                                        .frame(width: 78, height: 78)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                                        .overlay(alignment: .bottomLeading) {
-                                            if item.kind == "video" {
-                                                Image(systemName: "play.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.white)
-                                                    .padding(4)
-                                                    .background(.black.opacity(0.6), in: Circle())
-                                                    .padding(4)
-                                            }
-                                        }
-                                        Button {
-                                            keptMedia.removeAll { $0.id == item.id }
-                                        } label: {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .symbolRenderingMode(.palette)
-                                                .foregroundStyle(.white, .black.opacity(0.75))
-                                        }
-                                        .offset(x: 4, y: -4)
-                                        .accessibilityLabel("Remove media")
-                                    }
-                                }
-                                ForEach(addedMedia) { item in
-                                    ZStack(alignment: .topTrailing) {
-                                        Group {
-                                            if let preview = item.preview {
-                                                Image(uiImage: preview).resizable().scaledToFill()
-                                            } else {
-                                                Color.secondary.opacity(0.15)
-                                            }
-                                        }
-                                        .frame(width: 78, height: 78)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                                        .overlay(alignment: .bottomLeading) {
-                                            if item.kind == .video {
-                                                Image(systemName: "play.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.white)
-                                                    .padding(4)
-                                                    .background(.black.opacity(0.6), in: Circle())
-                                                    .padding(4)
-                                            }
-                                        }
-                                        Button {
-                                            item.cleanup()
-                                            addedMedia.removeAll { $0.id == item.id }
-                                        } label: {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .symbolRenderingMode(.palette)
-                                                .foregroundStyle(.white, .black.opacity(0.75))
-                                        }
-                                        .offset(x: 4, y: -4)
-                                        .accessibilityLabel("Remove new media")
-                                    }
-                                }
+                        .onChange(of: sportID) { oldValue, newValue in
+                            if oldValue != newValue {
+                                let oldUnit = availableSports.first(where: { $0.id == oldValue })?.unit
+                                let newUnit = availableSports.first(where: { $0.id == newValue })?.unit
+                                if oldUnit != newUnit { amount = nil }
                             }
-                            .padding(.vertical, 4)
+                        }
+                        if let unit = sport?.unit {
+                            TextField(unit.capitalized, value: $amount, format: .number)
+                                .keyboardType(.decimalPad)
+                                .accessibilityLabel(unit)
+                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                        }
+                        TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
+                    }
+
+                    Section("Photos & Videos") {
+                        if !keptMedia.isEmpty || !addedMedia.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(keptMedia) { item in
+                                        ZStack(alignment: .topTrailing) {
+                                            AsyncImage(url: item.posterUrl ?? item.url) { phase in
+                                                if let image = phase.image {
+                                                    image.resizable().scaledToFill()
+                                                } else {
+                                                    Color.secondary.opacity(0.15)
+                                                }
+                                            }
+                                            .frame(width: 78, height: 78)
+                                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                                            .overlay(alignment: .bottomLeading) {
+                                                if item.kind == "video" {
+                                                    Image(systemName: "play.fill")
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.white)
+                                                        .padding(4)
+                                                        .background(.black.opacity(0.6), in: Circle())
+                                                        .padding(4)
+                                                }
+                                            }
+                                            Button {
+                                                keptMedia.removeAll { $0.id == item.id }
+                                            } label: {
+                                                Image(systemName: "xmark.circle.fill")
+                                                    .symbolRenderingMode(.palette)
+                                                    .foregroundStyle(.white, .black.opacity(0.75))
+                                            }
+                                            .offset(x: 4, y: -4)
+                                            .accessibilityLabel("Remove media")
+                                        }
+                                    }
+                                    ForEach(addedMedia) { item in
+                                        ZStack(alignment: .topTrailing) {
+                                            Group {
+                                                if let preview = item.preview {
+                                                    Image(uiImage: preview).resizable().scaledToFill()
+                                                } else {
+                                                    Color.secondary.opacity(0.15)
+                                                }
+                                            }
+                                            .frame(width: 78, height: 78)
+                                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                                            .overlay(alignment: .bottomLeading) {
+                                                if item.kind == .video {
+                                                    Image(systemName: "play.fill")
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.white)
+                                                        .padding(4)
+                                                        .background(.black.opacity(0.6), in: Circle())
+                                                        .padding(4)
+                                                }
+                                            }
+                                            Button {
+                                                item.cleanup()
+                                                addedMedia.removeAll { $0.id == item.id }
+                                            } label: {
+                                                Image(systemName: "xmark.circle.fill")
+                                                    .symbolRenderingMode(.palette)
+                                                    .foregroundStyle(.white, .black.opacity(0.75))
+                                            }
+                                            .offset(x: 4, y: -4)
+                                            .accessibilityLabel("Remove new media")
+                                        }
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+
+                        if remainingMediaSlots > 0 {
+                            PhotosPicker(
+                                selection: $pickedItems,
+                                maxSelectionCount: remainingMediaSlots,
+                                matching: .any(of: [.images, .videos])
+                            ) {
+                                Label("Add photos or videos", systemImage: "photo.on.rectangle.angled")
+                            }
+                            .onChange(of: pickedItems) { _, newItems in
+                                guard !newItems.isEmpty else { return }
+                                Task { await ingestPicked(newItems) }
+                            }
                         }
                     }
 
-                    if remainingMediaSlots > 0 {
-                        PhotosPicker(
-                            selection: $pickedItems,
-                            maxSelectionCount: remainingMediaSlots,
-                            matching: .any(of: [.images, .videos])
-                        ) {
-                            Label("Add photos or videos", systemImage: "photo.on.rectangle.angled")
-                        }
-                        .onChange(of: pickedItems) { _, newItems in
-                            guard !newItems.isEmpty else { return }
-                            Task { await ingestPicked(newItems) }
+                    Section("Tagged members") {
+                        Button("Tag a member", systemImage: "person.badge.plus") { tagging = true }
+                            .disabled(people.count >= 10)
+                        ForEach(people) { person in
+                            Button("@\(person.username)  ×") {
+                                people.removeAll { $0.id == person.id }
+                            }
                         }
                     }
-                }
 
-                Section("Tagged members") {
-                    Button("Tag a member", systemImage: "person.badge.plus") { tagging = true }
-                        .disabled(people.count >= 10)
-                    ForEach(people) { person in
-                        Button("@\(person.username)  ×") {
-                            people.removeAll { $0.id == person.id }
-                        }
-                    }
-                }
-
-                if !error.isEmpty { Text(error).foregroundStyle(.red) }
-                if busy { ProgressView(progress.isEmpty ? "Saving…" : progress) }
+                    if !error.isEmpty { Text(error).foregroundStyle(.red) }
+                    if busy { ProgressView(progress.isEmpty ? "Saving…" : progress) }
+                }.listRowBackground(Color.marchSurface)
             }
+            .marchCanvas()
             .navigationTitle("Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -915,99 +921,102 @@ struct WorkoutComposer: View {
     private var composer: some View {
         NavigationStack {
             Form {
-                Section("Workout") {
-                    DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date)
-                    Picker("Activity", selection: $sportID) {
-                        Text("Choose").tag("")
-                        ForEach(options) { Text($0.name).tag($0.id) }
-                    }.onChange(of: sportID) { amount = nil }
-                    if let unit = sport?.unit {
-                        TextField(unit.capitalized, value: $amount, format: .number)
-                            .keyboardType(.decimalPad)
-                            .accessibilityLabel(unit)
-                        Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                Group {
+                    Section("Workout") {
+                        DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date)
+                        Picker("Activity", selection: $sportID) {
+                            Text("Choose").tag("")
+                            ForEach(options) { Text($0.name).tag($0.id) }
+                        }.onChange(of: sportID) { amount = nil }
+                        if let unit = sport?.unit {
+                            TextField(unit.capitalized, value: $amount, format: .number)
+                                .keyboardType(.decimalPad)
+                                .accessibilityLabel(unit)
+                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                        }
+                        TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
                     }
-                    TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
-                }
 
-                Section {
-                    if !draftMedia.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(draftMedia) { item in
-                                    ZStack(alignment: .topTrailing) {
-                                        Group {
-                                            if let preview = item.preview {
-                                                Image(uiImage: preview).resizable().scaledToFill()
-                                            } else {
-                                                Color.secondary.opacity(0.15)
+                    Section {
+                        if !draftMedia.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(draftMedia) { item in
+                                        ZStack(alignment: .topTrailing) {
+                                            Group {
+                                                if let preview = item.preview {
+                                                    Image(uiImage: preview).resizable().scaledToFill()
+                                                } else {
+                                                    Color.secondary.opacity(0.15)
+                                                }
                                             }
-                                        }
-                                        .frame(width: 78, height: 78)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                                        .overlay(alignment: .bottomLeading) {
-                                            if item.kind == .video {
-                                                Image(systemName: "play.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.white)
-                                                    .padding(4)
-                                                    .background(.black.opacity(0.6), in: Circle())
-                                                    .padding(4)
+                                            .frame(width: 78, height: 78)
+                                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                                            .overlay(alignment: .bottomLeading) {
+                                                if item.kind == .video {
+                                                    Image(systemName: "play.fill")
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.white)
+                                                        .padding(4)
+                                                        .background(.black.opacity(0.6), in: Circle())
+                                                        .padding(4)
+                                                }
                                             }
+                                            Button {
+                                                item.cleanup()
+                                                draftMedia.removeAll { $0.id == item.id }
+                                            } label: {
+                                                Image(systemName: "xmark.circle.fill")
+                                                    .symbolRenderingMode(.palette)
+                                                    .foregroundStyle(.white, .black.opacity(0.75))
+                                            }
+                                            .offset(x: 4, y: -4)
+                                            .accessibilityLabel("Remove media")
                                         }
-                                        Button {
-                                            item.cleanup()
-                                            draftMedia.removeAll { $0.id == item.id }
-                                        } label: {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .symbolRenderingMode(.palette)
-                                                .foregroundStyle(.white, .black.opacity(0.75))
-                                        }
-                                        .offset(x: 4, y: -4)
-                                        .accessibilityLabel("Remove media")
                                     }
                                 }
+                                .padding(.vertical, 4)
                             }
-                            .padding(.vertical, 4)
                         }
+
+                        if remainingMediaSlots > 0 {
+                            PhotosPicker(
+                                selection: $pickedItems,
+                                maxSelectionCount: remainingMediaSlots,
+                                matching: .any(of: [.images, .videos])
+                            ) {
+                                Label(
+                                    draftMedia.isEmpty ? "Add photos or videos" : "Add more media (\(draftMedia.count)/\(WorkoutMediaLimit.maxItems))",
+                                    systemImage: "photo.on.rectangle.angled"
+                                )
+                            }
+                            .onChange(of: pickedItems) { _, newItems in
+                                guard !newItems.isEmpty else { return }
+                                Task { await ingestPicked(newItems) }
+                            }
+                        }
+
+                        if !draftMedia.isEmpty {
+                            Button("Remove all media", role: .destructive) {
+                                cleanupDrafts()
+                                draftMedia = []
+                            }
+                        }
+
+                        Button("Tag a member", systemImage: "person.badge.plus") { tagging = true }
+                            .disabled(people.count >= 10)
+                        ForEach(people) { person in
+                            Button("@\(person.username)  ×") { people.removeAll { $0.id == person.id } }
+                        }
+                    } footer: {
+                        Text("This workout earns points and appears in the challenge feed. Adding media also creates a story.")
                     }
 
-                    if remainingMediaSlots > 0 {
-                        PhotosPicker(
-                            selection: $pickedItems,
-                            maxSelectionCount: remainingMediaSlots,
-                            matching: .any(of: [.images, .videos])
-                        ) {
-                            Label(
-                                draftMedia.isEmpty ? "Add photos or videos" : "Add more media (\(draftMedia.count)/\(WorkoutMediaLimit.maxItems))",
-                                systemImage: "photo.on.rectangle.angled"
-                            )
-                        }
-                        .onChange(of: pickedItems) { _, newItems in
-                            guard !newItems.isEmpty else { return }
-                            Task { await ingestPicked(newItems) }
-                        }
-                    }
-
-                    if !draftMedia.isEmpty {
-                        Button("Remove all media", role: .destructive) {
-                            cleanupDrafts()
-                            draftMedia = []
-                        }
-                    }
-
-                    Button("Tag a member", systemImage: "person.badge.plus") { tagging = true }
-                        .disabled(people.count >= 10)
-                    ForEach(people) { person in
-                        Button("@\(person.username)  ×") { people.removeAll { $0.id == person.id } }
-                    }
-                } footer: {
-                    Text("This workout earns points and appears in the challenge feed. Adding media also creates a story.")
-                }
-
-                if !error.isEmpty { Text(error).foregroundStyle(.red) }
-                if busy { ProgressView(progress.isEmpty ? "Posting…" : progress) }
+                    if !error.isEmpty { Text(error).foregroundStyle(.red) }
+                    if busy { ProgressView(progress.isEmpty ? "Posting…" : progress) }
+                }.listRowBackground(Color.marchSurface)
             }
+            .marchCanvas()
             .navigationTitle(story ? "New story" : "Log workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -718,4 +718,84 @@ describe("Notifications", () => {
       expect(commentLikeNotifs.length).toBe(0);
     });
   });
+
+  // ─── Link targets ────────────────────────────────────────────────────
+
+  describe("link targets", () => {
+    it("fills in the workout and challenge a notification left out", async () => {
+      const userId = await createTestUser(t, {
+        email: "me@example.com",
+        username: "me",
+      });
+      const actorId = await createTestUser(t, {
+        email: "friend@example.com",
+        username: "friend",
+      });
+      const strangerId = await createTestUser(t, {
+        email: "stranger@example.com",
+        username: "stranger",
+      });
+      const past = await createTestChallenge(t, userId, { name: "Past" });
+      const current = await createTestChallenge(t, userId, { name: "Current" });
+      await createTestParticipation(t, userId, past);
+      await createTestParticipation(t, actorId, past);
+      await createTestParticipation(t, userId, current);
+      const typeId = await createTestActivityType(t, past);
+      const activityId = await t.run((ctx) =>
+        insertTestActivity(ctx, {
+          userId,
+          challengeId: past,
+          activityTypeId: typeId,
+          loggedDate: Date.now(),
+          metrics: {},
+          source: "manual",
+          pointsEarned: 10,
+          flagged: false,
+          adminCommentVisibility: "internal",
+          resolutionStatus: "pending",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        }),
+      );
+
+      await t.run(async (ctx) => {
+        const commentId = await ctx.db.insert("comments", {
+          activityId,
+          userId,
+          parentType: "activity",
+          content: "Nice",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        });
+        const add = (type: string, actor: Id<"users">, data?: object) =>
+          ctx.db.insert("notifications", {
+            userId,
+            actorId: actor,
+            type,
+            data,
+            createdAt: Date.now(),
+          });
+        await add("like", actorId, { activityId });
+        await add("comment_like", actorId, { commentId });
+        await add("new_follower", actorId);
+        await add("follow", strangerId);
+        await add("poke", actorId, { challengeId: current });
+      });
+
+      const rows = await t.query(api.queries.notifications.getByUser, {
+        userId,
+      });
+      const data = Object.fromEntries(
+        rows.map((row: { type: string; data: unknown }) => [row.type, row.data]),
+      );
+      expect(data.like).toEqual({ activityId, challengeId: past });
+      expect(data.comment_like).toMatchObject({
+        activityId,
+        challengeId: past,
+      });
+      expect(data.new_follower).toEqual({ challengeId: past });
+      expect(data.follow).toEqual({});
+      expect(data.poke).toEqual({ challengeId: current });
+    });
+  });
 });
