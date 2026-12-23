@@ -102,6 +102,7 @@ describe("api/v1/account", () => {
       .mockResolvedValueOnce([
         { _id: "int_1", service: "strava", revoked: false, athleteId: 998877 },
       ])
+      .mockResolvedValueOnce({ ageDecade: 30, maxHeartRate: 185 })
       .mockResolvedValueOnce({
         _id: "ch_live",
         name: "March Fit 2027",
@@ -120,6 +121,7 @@ describe("api/v1/account", () => {
         avatarUrl: "https://imagedelivery.net/hash/old/thumbnail",
         gender: null,
       },
+      heartRate: { ageDecade: 30, maxHeartRate: 185 },
       allowGenderEdit: true,
       strava: {
         connected: true,

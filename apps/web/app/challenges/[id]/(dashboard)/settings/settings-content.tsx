@@ -10,6 +10,7 @@ import { Loader2, User, List, Check, Shield, LogOut } from "lucide-react";
 import { betterAuthClient } from "@/lib/better-auth/client";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { HeartRateSection } from "./heart-rate-section";
 import { StravaSettingsSection } from "./strava-settings-section";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
@@ -241,6 +242,8 @@ export function SettingsContent({
         userId={currentUser._id}
         challengeId={currentChallengeId}
       />
+
+      <HeartRateSection />
 
       {/* Account Security */}
       <AccountSecurityCard email={currentUser.email} />

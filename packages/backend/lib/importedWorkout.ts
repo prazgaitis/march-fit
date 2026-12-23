@@ -1,6 +1,7 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { dateOnlyToUtcMs } from "./dateOnly";
+import { isHighIntensity } from "./heartRate";
 
 // Different providers assign different IDs to the same recording. Preserve
 // separate sessions on the same day, including repeated runs of equal length.
@@ -10,6 +11,7 @@ export async function otherProviderMatch(
     userId: Id<"users">;
     challengeId: Id<"challenges">;
     activityTypeId: Id<"activityTypes">;
+    otherIntensityId?: Id<"activityTypes">;
     source: "strava" | "apple_health";
     loggedDate: string;
     localTime?: string;
@@ -29,7 +31,11 @@ export async function otherProviderMatch(
     .filter((q) =>
       q.and(
         q.eq(q.field("source"), opposite),
-        q.eq(q.field("activityTypeId"), workout.activityTypeId),
+        q.or(
+          q.eq(q.field("activityTypeId"), workout.activityTypeId),
+          // Providers can measure heart rate differently and land either side of the cutoff.
+          q.eq(q.field("activityTypeId"), workout.otherIntensityId ?? workout.activityTypeId),
+        ),
         q.eq(q.field("deletedAt"), undefined),
       ),
     )
@@ -70,92 +76,121 @@ export interface MetricMappingConfig {
   targetMetric?: string;
 }
 
-// Maps activity type name keywords → Strava sport_type/type values.
-// Multiple keys can map to the same Strava types to handle different naming
+// Maps activity type name keywords → provider sport types, tried in order.
+// Multiple keys can map to the same sport to handle different naming
 // conventions (e.g. "Running" vs "Outdoor Run" vs "Run").
+const GENERAL_SPORTS = [
+  "Elliptical", "Workout", "CrossFit", "Crossfit", "HighIntensityIntervalTraining",
+  "StairStepper", "Walk", "Hike", "Golf",
+];
+// The rules list lifting and similar work as Lo-Intensity whatever the heart rate.
+const LOW_INTENSITY_SPORTS = ["WeightTraining", "Pilates", "CoreTraining"];
 const SPORT_TYPE_MAPPING: Record<string, string[]> = {
   Run: ["Run", "TrailRun", "VirtualRun"],
   Running: ["Run", "TrailRun", "VirtualRun"],
   Cycling: ["Ride", "VirtualRide", "EBikeRide"],
   Swimming: ["Swim"],
-  "Strength Training": ["WeightTraining", "Workout"],
+  "Strength Training": ["WeightTraining"],
   Walking: ["Walk", "Hike"],
   Yoga: ["Yoga"],
   Rowing: ["Rowing"],
-  "Hi-Intensity Cardio": ["CrossFit", "Elliptical", "Workout"],
-  "Lo-Intensity Cardio": [
-    "Elliptical",
-    "Walk",
-    "Hike",
-    "Golf",
-    "WeightTraining",
-  ],
+  "Lo-Intensity Cardio": [...GENERAL_SPORTS, ...LOW_INTENSITY_SPORTS],
+  "Hi-Intensity Cardio": GENERAL_SPORTS,
+  // A generic workout, in challenges without an intensity category.
+  Strength: ["Workout"],
 };
+
+const isHighType = (type: { name: string }) => /^hi(gh)?[\s-]+intensity/i.test(type.name);
+const isLowType = (type: { name: string }) => /^low?[\s-]+intensity/i.test(type.name);
+
+interface ImportedSport {
+  type: string;
+  sport_type: string;
+  average_heartrate?: number;
+}
+
+/**
+ * Picks the activity type for an imported workout: the challenge's own mapping
+ * first, then its name. Hi-Intensity always needs heart rate to back it up.
+ */
+export function chooseWorkoutType<T extends { _id: string; name: string }, M extends {
+  externalType: string; activityTypeId: string;
+}>(
+  types: T[],
+  mappings: M[],
+  workout: ImportedSport,
+  maxHeartRate?: number | null,
+): { type: T; mapping?: M; otherIntensity?: T } | null {
+  const sports = [workout.sport_type, workout.type];
+  const mapping = mappings.find((m) => sports.includes(m.externalType));
+  let match = mapping && types.find((type) => type._id === mapping.activityTypeId);
+  if (!match) {
+    for (const [name, mapped] of Object.entries(SPORT_TYPE_MAPPING)) {
+      if (!sports.some((sport) => mapped.includes(sport))) continue;
+      const key = name.toLowerCase();
+      match = types.find((type) => {
+        const typeName = type.name.toLowerCase();
+        // Bidirectional: "outdoor run" includes "run", OR "running" includes "run"
+        return typeName.includes(key) || key.includes(typeName);
+      });
+      if (match) break;
+    }
+  }
+  if (!match) return null;
+  if (!isHighType(match) && !isLowType(match)) return { type: match, mapping };
+
+  const high = isHighType(match) ? match : types.find(isHighType);
+  const low = isLowType(match) ? match : types.find(isLowType);
+  const alwaysLow = match === low && sports.some((sport) => LOW_INTENSITY_SPORTS.includes(sport));
+  const upgrade = high && !alwaysLow && isHighIntensity(workout.average_heartrate, maxHeartRate);
+  const type = upgrade ? high : low;
+  return type ? { type, mapping, otherIntensity: upgrade ? low : high } : null;
+}
 
 export interface WorkoutTypeResult {
   activityTypeId: Id<"activityTypes">;
   metricMapping?: MetricMappingConfig;
+  // The other intensity category, where another provider may have put the same workout.
+  otherIntensityId?: Id<"activityTypes">;
+}
+
+export async function maxHeartRateFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
+  const settings = await ctx.db
+    .query("heartRateSettings")
+    .withIndex("userId", (q) => q.eq("userId", userId))
+    .first();
+  return settings?.maxHeartRate ?? null;
 }
 
 /**
- * Detects the activity type ID based on Strava sport_type/type
+ * Detects the activity type ID for a member's imported workout.
  * Returns both the activity type ID and any configured metric mapping
  */
 export async function detectWorkoutType(
   ctx: MutationCtx,
   challengeId: Id<"challenges">,
-  workout: { type: string; sport_type: string },
+  userId: Id<"users">,
+  workout: ImportedSport,
   service: "strava" | "apple_health" = "strava",
 ): Promise<WorkoutTypeResult | null> {
-  // First check integration mappings
-  const mapping = await ctx.db
-    .query("integrationMappings")
-    .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
-    .filter((q) =>
-      q.and(
-        q.eq(q.field("service"), service),
-        q.or(
-          q.eq(q.field("externalType"), workout.sport_type),
-          q.eq(q.field("externalType"), workout.type),
-        ),
-      ),
-    )
-    .first();
-
-  if (mapping) {
-    return {
-      activityTypeId: mapping.activityTypeId,
-      metricMapping: mapping.metricMapping as MetricMappingConfig | undefined,
-    };
-  }
-
-  // Fall back to name matching
-  for (const [activityName, stravaTypes] of Object.entries(
-    SPORT_TYPE_MAPPING,
-  )) {
-    if (
-      stravaTypes.includes(workout.sport_type) ||
-      stravaTypes.includes(workout.type)
-    ) {
-      const activityTypes = await ctx.db
-        .query("activityTypes")
-        .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
-        .collect();
-
-      const keyLower = activityName.toLowerCase();
-      const matchingType = activityTypes.find((type) => {
-        const nameLower = type.name.toLowerCase();
-        // Bidirectional: "outdoor run" includes "run", OR "running" includes "run"
-        return nameLower.includes(keyLower) || keyLower.includes(nameLower);
-      });
-
-      if (matchingType) {
-        return { activityTypeId: matchingType._id };
-      }
-    }
-  }
-
-  return null;
+  const [types, mappings, maxHeartRate] = await Promise.all([
+    ctx.db
+      .query("activityTypes")
+      .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
+      .collect(),
+    ctx.db
+      .query("integrationMappings")
+      .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
+      .filter((q) => q.eq(q.field("service"), service))
+      .collect(),
+    maxHeartRateFor(ctx, userId),
+  ]);
+  const choice = chooseWorkoutType(types, mappings, workout, maxHeartRate);
+  return choice && {
+    activityTypeId: choice.type._id,
+    metricMapping: choice.mapping?.metricMapping as MetricMappingConfig | undefined,
+    otherIntensityId: choice.otherIntensity?._id,
+  };
 }
 
 export function workoutMetrics(

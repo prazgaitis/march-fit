@@ -5,6 +5,7 @@ import SwiftUI
 final class Health: ObservableObject {
     private let store = HKHealthStore()
     private let type = HKObjectType.workoutType()
+    private let heartRate = HKQuantityType(.heartRate)
     private var syncing = false
     private var pending: Feed?
     private var observer: HKObserverQuery?
@@ -22,7 +23,7 @@ final class Health: ObservableObject {
             return
         }
         do {
-            try await store.requestAuthorization(toShare: [], read: [type])
+            try await store.requestAuthorization(toShare: [], read: [type, heartRate])
             UserDefaults.standard.set(API.day(), forKey: "healthEnabledDay")
             dualImport = alongsideStrava
             UserDefaults.standard.set(dualImport, forKey: "dualImport")
@@ -33,6 +34,24 @@ final class Health: ObservableObject {
         } catch {
             message = "Couldn’t connect Apple Health: \(error.localizedDescription)"
         }
+    }
+
+    /// Members who connected before heart rate was used are asked once. Later calls show nothing.
+    func allowHeartRate() async {
+        guard account != nil, HKHealthStore.isHealthDataAvailable() else { return }
+        try? await store.requestAuthorization(toShare: [], read: [type, heartRate])
+    }
+
+    /// The whole workout's average, in beats per minute.
+    private func averageHeartRate(_ workout: HKWorkout) async -> Double? {
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        if let average = workout.statistics(for: heartRate)?.averageQuantity() { return average.doubleValue(for: bpm) }
+        // Some apps save workouts without attaching the heart rate recorded during them.
+        let during = HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate)
+        let result = try? await HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: heartRate, predicate: during), options: .discreteAverage
+        ).result(for: store)
+        return result?.averageQuantity()?.doubleValue(for: bpm)
     }
 
     func disable() {
@@ -70,6 +89,11 @@ final class Health: ObservableObject {
         case .yoga: return "Yoga"
         case .rowing: return "Rowing"
         case .elliptical: return "Elliptical"
+        case .highIntensityIntervalTraining: return "HighIntensityIntervalTraining"
+        case .crossTraining, .mixedCardio: return "Workout"
+        case .stairClimbing, .stairs, .stepTraining: return "StairStepper"
+        case .coreTraining: return "CoreTraining"
+        case .pilates: return "Pilates"
         default: return nil
         }
     }
@@ -153,6 +177,7 @@ final class Health: ObservableObject {
                 "today": API.day(), "uuid": id, "day": day, "sport": sport, "seconds": workout.duration]
             if feed.strava && dualImport { body["dualImport"] = true }
             body["meters"] = workout.totalDistance?.doubleValue(for: .meter())
+            body["averageHeartRate"] = await averageHeartRate(workout)
             do {
                 let data = try await API.request("api/ios", body: body)
                 switch try JSONDecoder().decode([String: String].self, from: data)["result"] {

@@ -6,6 +6,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { coerceDateOnlyToString, parseDateOnlyToUtcMs } from "../lib/dateOnly";
 import { applyActivityPointSign } from "../lib/scoring";
+import { chooseWorkoutType } from "../lib/importedWorkout";
 import {
   findPotentialDuplicates,
   type StravaActivityForDuplicateCheck,
@@ -374,6 +375,7 @@ export const fetchActivitiesWithScoringPreview = action({
     // Get challenge activity types and integration mappings for scoring preview
     const scoringData = await ctx.runQuery(internal.queries.admin.getScoringPreviewData, {
       challengeId: args.challengeId,
+      integrationId: args.integrationId,
     });
 
     const results = stravaActivities.map((stravaActivity: StravaActivity) => {
@@ -392,6 +394,7 @@ export const fetchActivitiesWithScoringPreview = action({
 });
 
 interface ScoringData {
+  maxHeartRate: number | null;
   activityTypes: Array<{
     _id: string;
     name: string;
@@ -415,20 +418,6 @@ interface ScoringData {
   }>;
 }
 
-const SPORT_TYPE_MAPPING: Record<string, string[]> = {
-  "Outdoor Run": ["Run", "TrailRun", "VirtualRun"],
-  Running: ["Run", "TrailRun", "VirtualRun"],
-  "Outdoor Cycling": ["Ride", "VirtualRide", "EBikeRide"],
-  Cycling: ["Ride", "VirtualRide", "EBikeRide"],
-  Swimming: ["Swim"],
-  "Strength Training": ["WeightTraining", "Workout"],
-  Walking: ["Walk", "Hike"],
-  Yoga: ["Yoga"],
-  "Hi-Intensity Cardio": ["CrossFit", "Elliptical", "Workout"],
-  "Lo-Intensity Cardio": ["Elliptical", "Walk", "Hike", "Golf", "WeightTraining"],
-  Rowing: ["Rowing"],
-};
-
 function calculateScoringPreview(
   stravaActivity: StravaActivity,
   scoringData: ScoringData
@@ -447,46 +436,15 @@ function calculateScoringPreview(
     metrics.miles = metrics.distance_miles;
   }
 
-  // Find matching activity type
-  let matchedActivityType: ScoringData["activityTypes"][0] | null = null;
-  let metricMapping: ScoringData["integrationMappings"][0]["metricMapping"] | undefined;
-  let mappingSource: "explicit" | "fallback" | "none" = "none";
-
-  // First, check explicit integration mappings
-  const explicitMapping = scoringData.integrationMappings.find(
-    (m) =>
-      m.externalType === stravaActivity.sport_type ||
-      m.externalType === stravaActivity.type
+  const choice = chooseWorkoutType(
+    scoringData.activityTypes,
+    scoringData.integrationMappings,
+    stravaActivity,
+    scoringData.maxHeartRate,
   );
-
-  if (explicitMapping) {
-    matchedActivityType =
-      scoringData.activityTypes.find((t) => t._id === explicitMapping.activityTypeId) || null;
-    metricMapping = explicitMapping.metricMapping;
-    mappingSource = "explicit";
-  }
-
-  // Fall back to name matching
-  if (!matchedActivityType) {
-    for (const [activityName, stravaTypes] of Object.entries(SPORT_TYPE_MAPPING)) {
-      if (
-        stravaTypes.includes(stravaActivity.sport_type) ||
-        stravaTypes.includes(stravaActivity.type)
-      ) {
-        const keyLower = activityName.toLowerCase();
-        matchedActivityType =
-          scoringData.activityTypes.find((t) => {
-            const nameLower = t.name.toLowerCase();
-            return nameLower.includes(keyLower) || keyLower.includes(nameLower);
-          }) || null;
-
-        if (matchedActivityType) {
-          mappingSource = "fallback";
-          break;
-        }
-      }
-    }
-  }
+  const matchedActivityType = choice?.type ?? null;
+  const metricMapping = choice?.mapping?.metricMapping;
+  const mappingSource = choice?.mapping ? "explicit" : "fallback";
 
   if (!matchedActivityType) {
     return {
@@ -694,7 +652,7 @@ export const testStravaConnection = action({
     // Get scoring data and calculate previews
     const scoringData = await ctx.runQuery(
       internal.queries.admin.getScoringPreviewData,
-      { challengeId: args.challengeId },
+      { challengeId: args.challengeId, integrationId: integration._id },
     );
 
     // Check which activities are already imported into this challenge

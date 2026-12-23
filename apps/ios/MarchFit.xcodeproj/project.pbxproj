@@ -300,7 +300,7 @@
 				GOOGLE_WEB_CLIENT_ID = "59361586155-udijjr5nomrfetcq95m9jg5saflc2ut4.apps.googleusercontent.com";
 				INFOPLIST_FILE = MarchFit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points. Heart rate is only used to tell Hi-Intensity from Lo-Intensity.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "March Fit only reads workouts to score your challenge. It does not write or change any data in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -331,7 +331,7 @@
 				GOOGLE_WEB_CLIENT_ID = "59361586155-udijjr5nomrfetcq95m9jg5saflc2ut4.apps.googleusercontent.com";
 				INFOPLIST_FILE = MarchFit/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "March Fit";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "March Fit reads workouts to post their type, date, duration and distance to your challenge and calculate points. Heart rate is only used to tell Hi-Intensity from Lo-Intensity.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "March Fit only reads workouts to score your challenge. It does not write or change any data in Apple Health.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

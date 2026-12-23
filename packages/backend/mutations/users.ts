@@ -1,5 +1,7 @@
 import { internalMutation, mutation } from "../_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { AGE_DECADES, MAX_HEART_RATE_LIMITS } from "../lib/heartRate";
+import { requireCurrentUser } from "../lib/ids";
 
 // Internal mutation for seeding
 export const create = internalMutation({
@@ -228,5 +230,44 @@ export const updateUser = mutation({
     });
 
     return userId;
+  },
+});
+
+/** Save the signed-in member's age range and max heart rate. Null clears either one. */
+export const updateHeartRate = mutation({
+  args: {
+    ageDecade: v.union(v.number(), v.null()),
+    maxHeartRate: v.union(v.number(), v.null()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireCurrentUser(ctx);
+    const { min, max } = MAX_HEART_RATE_LIMITS;
+    if (args.ageDecade !== null && !AGE_DECADES.includes(args.ageDecade)) {
+      throw new ConvexError("Choose an age range.");
+    }
+    if (
+      args.maxHeartRate !== null &&
+      !(Number.isInteger(args.maxHeartRate) && args.maxHeartRate >= min && args.maxHeartRate <= max)
+    ) {
+      throw new ConvexError(`Max heart rate must be between ${min} and ${max}.`);
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(user._id, { age: args.ageDecade ?? undefined, updatedAt: now });
+    const existing = await ctx.db
+      .query("heartRateSettings")
+      .withIndex("userId", (q) => q.eq("userId", user._id))
+      .first();
+    if (args.maxHeartRate === null) {
+      if (existing) await ctx.db.delete(existing._id);
+    } else if (existing) {
+      await ctx.db.patch(existing._id, { maxHeartRate: args.maxHeartRate, updatedAt: now });
+    } else {
+      await ctx.db.insert("heartRateSettings", {
+        userId: user._id,
+        maxHeartRate: args.maxHeartRate,
+        updatedAt: now,
+      });
+    }
   },
 });

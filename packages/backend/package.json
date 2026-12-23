@@ -25,6 +25,14 @@
       "default": "./_generated/api.js"
     },
     "./_generated/*": "./_generated/*",
+    "./lib/heartRate": {
+      "types": "./lib/heartRate.ts",
+      "default": "./lib/heartRate.ts"
+    },
+    "./lib/importedWorkout": {
+      "types": "./lib/importedWorkout.ts",
+      "default": "./lib/importedWorkout.ts"
+    },
     "./lib/emailTemplate": {
       "types": "./lib/emailTemplate.ts",
       "default": "./lib/emailTemplate.ts"
