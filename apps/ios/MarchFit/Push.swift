@@ -289,7 +289,7 @@ struct PushSettingsSection: View {
                 }
             }
             if !push.message.isEmpty {
-                Text(push.message).font(.footnote).foregroundStyle(.secondary)
+                Text(push.message).font(.footnote).foregroundStyle(Color.marchMuted)
             }
         }
     }

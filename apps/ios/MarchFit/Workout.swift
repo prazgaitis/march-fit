@@ -251,12 +251,32 @@ private struct WorkoutMediaGallery: View {
                 if let image = phase.image {
                     image.resizable().scaledToFit()
                 } else if phase.error != nil {
-                    Text("Photo unavailable").foregroundStyle(.secondary)
+                    Text("Photo unavailable").foregroundStyle(Color.marchMuted)
                 } else {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 160)
                 }
             }
         }
+    }
+}
+
+/// A number with its unit at the end of the same row.
+private struct AmountField: View {
+    let unit: String
+    @Binding var amount: Double?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let label = unit.replacingOccurrences(of: "_", with: " ")
+        HStack {
+            TextField("0", value: $amount, format: .number)
+                .keyboardType(.decimalPad).focused($focused)
+                .accessibilityLabel(label)
+            Text(label).foregroundStyle(Color.marchMuted).accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 }
 
@@ -647,10 +667,7 @@ private struct WorkoutEditor: View {
                             }
                         }
                         if let unit = sport?.unit {
-                            TextField(unit.capitalized, value: $amount, format: .number)
-                                .keyboardType(.decimalPad)
-                                .accessibilityLabel(unit)
-                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                            AmountField(unit: unit, amount: $amount)
                         }
                         TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
                     }
@@ -665,7 +682,7 @@ private struct WorkoutEditor: View {
                                                 if let image = phase.image {
                                                     image.resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)
@@ -697,7 +714,7 @@ private struct WorkoutEditor: View {
                                                 if let preview = item.preview {
                                                     Image(uiImage: preview).resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)
@@ -938,10 +955,7 @@ struct WorkoutComposer: View {
                             ForEach(options) { Text($0.name).tag($0.id) }
                         }.onChange(of: sportID) { amount = nil }
                         if let unit = sport?.unit {
-                            TextField(unit.capitalized, value: $amount, format: .number)
-                                .keyboardType(.decimalPad)
-                                .accessibilityLabel(unit)
-                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                            AmountField(unit: unit, amount: $amount)
                         }
                         TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
                     }
@@ -956,7 +970,7 @@ struct WorkoutComposer: View {
                                                 if let preview = item.preview {
                                                     Image(uiImage: preview).resizable().scaledToFill()
                                                 } else {
-                                                    Color.secondary.opacity(0.15)
+                                                    Color.marchMuted.opacity(0.15)
                                                 }
                                             }
                                             .frame(width: 78, height: 78)

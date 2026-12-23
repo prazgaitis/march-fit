@@ -307,13 +307,13 @@ struct CumulativeCategoryLeaderboardView: View {
                     ContentUnavailableView("No activities yet", systemImage: "trophy", description: Text("No one has logged category activities yet."))
                         .listRowSeparator(.hidden)
                 } else if groups.isEmpty {
-                    Text("No matching participants").foregroundStyle(.secondary)
+                    Text("No matching participants").foregroundStyle(Color.marchMuted)
                 } else {
                     ForEach(groups, id: \.0.id) { category, women, men in
                         Section {
                             genderHeader("Women’s", symbol: "♀", tint: .pink)
                             if women.isEmpty {
-                                Text("No entries in Women’s").font(.footnote).foregroundStyle(.secondary)
+                                Text("No entries in Women’s").font(.footnote).foregroundStyle(Color.marchMuted)
                             } else {
                                 ForEach(women) { entry in
                                     CategoryLeaderRow(
@@ -332,7 +332,7 @@ struct CumulativeCategoryLeaderboardView: View {
                             }
                             genderHeader("Men’s / Open", symbol: "♂", tint: .blue)
                             if men.isEmpty {
-                                Text("No entries in Men’s / Open").font(.footnote).foregroundStyle(.secondary)
+                                Text("No entries in Men’s / Open").font(.footnote).foregroundStyle(Color.marchMuted)
                             } else {
                                 ForEach(men) { entry in
                                     CategoryLeaderRow(
@@ -466,7 +466,7 @@ struct WeeklyCategoryLeaderboardView: View {
                     )
                     .listRowSeparator(.hidden)
                 } else if groups.isEmpty {
-                    Text("No matching participants").foregroundStyle(.secondary)
+                    Text("No matching participants").foregroundStyle(Color.marchMuted)
                 } else {
                     ForEach(groups, id: \.0.id) { category, entries in
                         Section(category.name) {
@@ -926,7 +926,7 @@ struct ScoringCatalogView: View {
                     if !type.validWeeks.isEmpty {
                         Label("Week \(type.validWeeks.map(String.init).joined(separator: ", "))", systemImage: "calendar")
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.marchBonus)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
                             .background(Color.marchBonus.opacity(0.14), in: Capsule())

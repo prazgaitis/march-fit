@@ -59,7 +59,7 @@ struct Leaderboard: View {
                     if let entries {
                         Section("\(entries.count) participants") {
                             ForEach(filtered) { member in row(member).listRowBackground(Color.clear) }
-                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(.secondary).listRowBackground(Color.clear) }
+                            if filtered.isEmpty { Text("No matching participants").foregroundStyle(Color.marchMuted).listRowBackground(Color.clear) }
                         }
                     } else if !failure { ProgressView().listRowBackground(Color.clear) }
                     if failure { Button("Couldn’t load rankings. Retry") { Task { await load() } }.listRowBackground(Color.clear) }
@@ -118,11 +118,95 @@ struct Leaderboard: View {
     }
 }
 
+/// A finger jabs the avatar twice. The avatar is shoved each time and wobbles back, with a tap you can feel.
+private struct PokeableAvatar: View {
+    private struct Finger { var x = -130.0, opacity = 0.0 }
+    private struct Shove { var x = 0.0, tilt = 0.0, squash = 1.0 }
+    private static let size: CGFloat = 76
+    private static let touching = -60.0
+
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    let name: String
+    let url: URL?
+    /// Goes up by one for each poke.
+    let pokes: Int
+    @State private var jab = 0
+    @State private var shove = 0
+
+    var body: some View {
+        MemberAvatar(name: name, url: url, size: Self.size)
+            .keyframeAnimator(initialValue: Shove(), trigger: reduced ? 0 : pokes) { avatar, pose in
+                avatar.scaleEffect(x: pose.squash, y: 2 - pose.squash, anchor: .trailing)
+                    .rotationEffect(.degrees(pose.tilt), anchor: .bottom)
+                    .offset(x: pose.x)
+            } keyframes: { _ in
+                KeyframeTrack(\.x) {
+                    LinearKeyframe(0, duration: 0.40)
+                    CubicKeyframe(7, duration: 0.06)
+                    CubicKeyframe(0, duration: 0.18)
+                    CubicKeyframe(16, duration: 0.07)
+                    SpringKeyframe(0, duration: 0.7, spring: .init(duration: 0.3, bounce: 0.65))
+                }
+                KeyframeTrack(\.tilt) {
+                    LinearKeyframe(0, duration: 0.40)
+                    CubicKeyframe(4, duration: 0.06)
+                    CubicKeyframe(0, duration: 0.18)
+                    CubicKeyframe(12, duration: 0.07)
+                    SpringKeyframe(0, duration: 0.7, spring: .init(duration: 0.3, bounce: 0.7))
+                }
+                KeyframeTrack(\.squash) {
+                    LinearKeyframe(1, duration: 0.38)
+                    CubicKeyframe(0.92, duration: 0.05)
+                    CubicKeyframe(1, duration: 0.19)
+                    CubicKeyframe(0.84, duration: 0.06)
+                    SpringKeyframe(1, duration: 0.6, spring: .init(duration: 0.3, bounce: 0.6))
+                }
+            }
+            .overlay {
+                Image(systemName: "hand.point.right.fill")
+                    .font(.system(size: 42)).foregroundStyle(Color.marchBonus)
+                    .shadow(color: .black.opacity(0.35), radius: 5, y: 3)
+                    .keyframeAnimator(initialValue: Finger(), trigger: reduced ? 0 : pokes) { hand, pose in
+                        hand.offset(x: pose.x, y: 4).opacity(pose.opacity)
+                    } keyframes: { _ in
+                        KeyframeTrack(\.x) {
+                            CubicKeyframe(-84, duration: 0.20)
+                            CubicKeyframe(-92, duration: 0.12)
+                            CubicKeyframe(Self.touching + 3, duration: 0.08)
+                            CubicKeyframe(-96, duration: 0.17)
+                            CubicKeyframe(Self.touching + 10, duration: 0.07)
+                            CubicKeyframe(-88, duration: 0.18)
+                            CubicKeyframe(-130, duration: 0.25)
+                        }
+                        KeyframeTrack(\.opacity) {
+                            LinearKeyframe(1, duration: 0.14)
+                            LinearKeyframe(1, duration: 0.68)
+                            LinearKeyframe(0, duration: 0.25)
+                        }
+                    }
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+            .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: jab)
+            .sensoryFeedback(.impact(flexibility: .rigid, intensity: 1), trigger: shove)
+            .task(id: pokes) {
+                guard pokes > 0 else { return }
+                // Felt as the finger lands, not as the button is pressed.
+                if !reduced { try? await Task.sleep(for: .seconds(0.40)) }
+                guard !Task.isCancelled else { return }
+                jab += 1
+                try? await Task.sleep(for: .seconds(0.24))
+                guard !Task.isCancelled else { return }
+                shove += 1
+            }
+    }
+}
+
 struct MemberProfile: View {
     @EnvironmentObject var social: Social
     let feed: Feed
     let userID: String
     @State private var mentionID: String?
+    @State private var pokes = 0
     @State private var profile: Feed?
     @State private var posts: [Feed.Post] = []
     @State private var cursor: String?
@@ -133,7 +217,7 @@ struct MemberProfile: View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 if let person = profile?.participant {
-                    MemberAvatar(name: person.name, url: person.avatar, size: 76).padding(.top, 18)
+                    PokeableAvatar(name: person.name, url: person.avatar, pokes: pokes).padding(.top, 18)
                     Text(person.name).font(.title2.bold()).padding(.top, 10)
                     Text("@\(person.username)").font(.subheadline).foregroundStyle(Color.marchMuted)
                     HStack {
@@ -149,6 +233,7 @@ struct MemberProfile: View {
                                 FollowButton(target: person.id, challenge: challenge.id)
                                 let sent = social.poked.contains(person.id)
                                 Button(sent ? "Poked" : "Poke", systemImage: "hand.point.right") {
+                                    pokes += 1
                                     social.interact("poke", target: person.id, challenge: challenge.id)
                                 }.disabled(sent || social.pending.contains(person.id))
                             }.buttonStyle(.bordered)
@@ -175,7 +260,7 @@ struct MemberProfile: View {
                     heading("Achievements")
                     let awards = profile.achievements ?? []
                     if awards.isEmpty {
-                        Text("No achievements yet").foregroundStyle(.secondary).font(.subheadline).padding(.bottom)
+                        Text("No achievements yet").foregroundStyle(Color.marchMuted).font(.subheadline).padding(.bottom)
                     }
                     ForEach(awards.indices, id: \.self) { index in
                         let award = awards[index]
@@ -190,7 +275,7 @@ struct MemberProfile: View {
                     }
                     heading("Activity history")
                     Divider()
-                    if posts.isEmpty { Text("No activities yet").foregroundStyle(.secondary).padding() }
+                    if posts.isEmpty { Text("No activities yet").foregroundStyle(Color.marchMuted).padding() }
                     ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, account: feed.account, linksToProfile: false) { mentionID = $0 } }
                     if cursor != nil && !failure && !loading {
                         Button("Older activities") { Task { await load(more: true) } }.padding()
