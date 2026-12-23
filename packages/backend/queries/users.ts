@@ -45,27 +45,12 @@ export const getByEmail = internalQuery({
 /**
  * Get user by ID
  */
-export const getById = query({
+export const getById = internalQuery({
   args: {
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.userId);
-  },
-});
-
-/**
- * Get user by email (for matching imported users)
- */
-export const getByEmailPublic = query({
-  args: {
-    email: v.string(),
-  },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("users")
-      .withIndex("email", (q) => q.eq("email", args.email))
-      .first();
   },
 });
 

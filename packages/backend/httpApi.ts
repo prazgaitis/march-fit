@@ -670,7 +670,7 @@ async function handleListFlagged(
   const limit = parseInt(url.searchParams.get("limit") ?? "50");
   const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
-  const result = await ctx.runQuery(api.queries.admin.listFlaggedActivities, {
+  const result = await ctx.runQuery(internal.queries.admin.listFlaggedActivitiesInternal, {
     challengeId,
     status: status ?? undefined,
     limit,
@@ -690,7 +690,7 @@ async function handleGetFlaggedDetail(
 
   const activityId = params.activityId as Id<"activities">;
   const detail = await ctx.runQuery(
-    api.queries.admin.getFlaggedActivityDetail,
+    internal.queries.admin.getFlaggedActivityDetailInternal,
     { activityId }
   );
 
@@ -990,7 +990,7 @@ async function handleCreateAchievement(
 
   try {
     const achievementId = await ctx.runMutation(
-      api.mutations.achievements.createAchievement,
+      internal.mutations.achievements.createAchievementInternal,
       { challengeId, name, description, bonusPoints, criteria, frequency }
     );
     return jsonResponse({ id: achievementId }, 201);
@@ -1048,7 +1048,7 @@ async function handleUpdateAchievement(
   if (body instanceof Response) return body;
 
   try {
-    await ctx.runMutation(api.mutations.achievements.updateAchievement, {
+    await ctx.runMutation(internal.mutations.achievements.updateAchievementInternal, {
       achievementId,
       ...body,
     });
@@ -1087,7 +1087,7 @@ async function handleDeleteAchievement(
   }
 
   try {
-    await ctx.runMutation(api.mutations.achievements.deleteAchievement, {
+    await ctx.runMutation(internal.mutations.achievements.deleteAchievementInternal, {
       achievementId,
     });
     return jsonResponse({ success: true });

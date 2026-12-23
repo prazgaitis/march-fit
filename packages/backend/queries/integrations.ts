@@ -1,18 +1,25 @@
 import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import { getCurrentUser } from "../lib/ids";
 
 /**
- * Get integrations for a user
+ * The signed-in member's own integrations. Tokens never leave the server.
  */
 export const getByUser = query({
   args: {
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    return await ctx.db
+    if ((await getCurrentUser(ctx))?._id !== args.userId) return [];
+
+    const integrations = await ctx.db
       .query("userIntegrations")
       .withIndex("userId", (q) => q.eq("userId", args.userId))
       .collect();
+    return integrations.map(
+      ({ accessToken: _accessToken, refreshToken: _refreshToken, ...integration }) => integration,
+    );
   },
 });
 
@@ -76,6 +83,8 @@ export const getChallengeParticipantsWithStrava = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     // Get all participants in this challenge
     const participations = await ctx.db
       .query("userChallenges")
@@ -108,9 +117,6 @@ export const getChallengeParticipantsWithStrava = query({
             integration: {
               id: stravaIntegration._id,
               athleteId: stravaIntegration.athleteId,
-              accessToken: stravaIntegration.accessToken,
-              refreshToken: stravaIntegration.refreshToken,
-              expiresAt: stravaIntegration.expiresAt,
             },
           });
         }

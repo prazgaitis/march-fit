@@ -1,5 +1,6 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import type { Doc } from "../_generated/dataModel";
 import { DEFAULT_EMAIL_PLAN } from "../lib/defaultEmailPlan";
 import { getEmailTemplatePreviewHtml } from "../lib/emailTemplate";
@@ -13,6 +14,8 @@ export const list = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     const emailSequences = await ctx.db
       .query("emailSequences")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -61,6 +64,8 @@ export const getById = query({
     if (!emailSequence) {
       return null;
     }
+
+    if (!(await isCurrentUserChallengeAdmin(ctx, emailSequence.challengeId))) return null;
 
     // Get all sends with user data
     const sends = await ctx.db
@@ -112,6 +117,8 @@ export const getUnsentParticipants = query({
     if (!emailSequence) {
       return [];
     }
+
+    if (!(await isCurrentUserChallengeAdmin(ctx, emailSequence.challengeId))) return [];
 
     // Get all participants in the challenge
     const participations = await ctx.db
@@ -175,6 +182,8 @@ export const listSends = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     const sends = await ctx.db
       .query("emailSends")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -230,11 +239,16 @@ export const listChallengesForImport = query({
     excludeChallengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.excludeChallengeId))) return [];
+
     const challenges = await ctx.db.query("challenges").collect();
 
-    // Exclude the current challenge
+    // Exclude the current challenge and any this person doesn't manage
+    const managed = await Promise.all(
+      challenges.map((c) => isCurrentUserChallengeAdmin(ctx, c._id)),
+    );
     const filtered = challenges.filter(
-      (c) => c._id !== args.excludeChallengeId,
+      (c, i) => managed[i] && c._id !== args.excludeChallengeId,
     );
 
     // Sort by startDate descending (most recent first)
@@ -277,6 +291,14 @@ export const getOtherChallengeParticipants = query({
   handler: async (ctx, args) => {
     const emailSequence = await ctx.db.get(args.emailSequenceId);
     if (!emailSequence) return [];
+
+    // Anyone can create a challenge, so check the one the people come from too.
+    if (
+      !(await isCurrentUserChallengeAdmin(ctx, emailSequence.challengeId)) ||
+      !(await isCurrentUserChallengeAdmin(ctx, args.sourceChallengeId))
+    ) {
+      return [];
+    }
 
     // Get participants from the source challenge
     const participations = await ctx.db
@@ -326,6 +348,11 @@ export const getUsersByEmailsCsv = query({
     emails: v.array(v.string()),
   },
   handler: async (ctx, args) => {
+    const emailSequence = await ctx.db.get(args.emailSequenceId);
+    if (!emailSequence || !(await isCurrentUserChallengeAdmin(ctx, emailSequence.challengeId))) {
+      return { matched: [], notFound: [] };
+    }
+
     // Deduplicate emails on the backend as well
     const uniqueEmails = Array.from(new Set(args.emails.map((e) => e.toLowerCase().trim())));
 
@@ -381,6 +408,8 @@ export const getDefaultTemplates = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     // Get existing sequences for this challenge
     const existingSequences = await ctx.db
       .query("emailSequences")

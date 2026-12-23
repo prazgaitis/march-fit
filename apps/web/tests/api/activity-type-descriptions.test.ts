@@ -58,7 +58,7 @@ describe('Activity Type Description Mutations', () => {
     });
 
     // Update with a description
-    await t.mutation(api.mutations.activityTypes.updateActivityType, {
+    await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.updateActivityType, {
       activityTypeId: activityTypeId as Id<'activityTypes'>,
       description: 'Earn points for every **km** cycled.',
     });
@@ -70,7 +70,7 @@ describe('Activity Type Description Mutations', () => {
   it('createActivityType mutation stores description', async () => {
     const { challengeId } = await setup();
 
-    const activityTypeId = await t.mutation(api.mutations.activityTypes.createActivityType, {
+    const activityTypeId = await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Yoga',
       description: 'Mindful movement for recovery points.',

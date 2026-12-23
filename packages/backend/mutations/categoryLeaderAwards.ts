@@ -1,5 +1,6 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getTotalWeeks } from "../lib/weeks";
@@ -28,6 +29,7 @@ export const applyWeeklyAwards = mutation({
     weekNumber: v.number(), // 0 = cumulative
   },
   handler: async (ctx, args) => {
+    await requireChallengeAdmin(ctx, args.challengeId);
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) throw new Error("Challenge not found");
 
@@ -173,6 +175,7 @@ export const revokeWeeklyAwards = mutation({
     weekNumber: v.number(), // 0 = cumulative
   },
   handler: async (ctx, args) => {
+    await requireChallengeAdmin(ctx, args.challengeId);
     const isCumulative = args.weekNumber === 0;
 
     // Find all category_leader activities for this challenge

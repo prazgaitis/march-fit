@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
@@ -18,7 +18,7 @@ const PAGE_SIZE = 500;
  * Paginates through activities in batches to avoid hitting Convex limits.
  * Stores the result in Convex file storage and emails the admin a download link.
  */
-export const generateCSV = action({
+export const generateCSV = internalAction({
   args: {
     exportId: v.id("exports"),
     challengeId: v.id("challenges"),

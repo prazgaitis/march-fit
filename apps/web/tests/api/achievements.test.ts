@@ -511,7 +511,7 @@ describe("Achievement CRUD mutations", () => {
   });
 
   it("createAchievement stores all fields correctly (count)", async () => {
-    const achievementId = await t.mutation(
+    const achievementId = await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(
       api.mutations.achievements.createAchievement,
       {
         challengeId,
@@ -540,7 +540,7 @@ describe("Achievement CRUD mutations", () => {
     const swim = await createTestActivityType(t, challengeId, { name: "Swim" });
     const row = await createTestActivityType(t, challengeId, { name: "Row" });
 
-    const achievementId = await t.mutation(
+    const achievementId = await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(
       api.mutations.achievements.createAchievement,
       {
         challengeId,
@@ -565,7 +565,7 @@ describe("Achievement CRUD mutations", () => {
   it("createAchievement works for one_of_each criteria", async () => {
     const swim = await createTestActivityType(t, challengeId, { name: "Swim" });
 
-    const achievementId = await t.mutation(
+    const achievementId = await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(
       api.mutations.achievements.createAchievement,
       {
         challengeId,
@@ -589,7 +589,7 @@ describe("Achievement CRUD mutations", () => {
     const swim = await createTestActivityType(t, challengeId, { name: "Swim" });
     const cycle = await createTestActivityType(t, challengeId, { name: "Cycle" });
 
-    const achievementId = await t.mutation(
+    const achievementId = await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(
       api.mutations.achievements.createAchievement,
       {
         challengeId,
@@ -625,7 +625,7 @@ describe("Achievement CRUD mutations", () => {
       requiredCount: 3,
     });
 
-    await t.mutation(api.mutations.achievements.updateAchievement, {
+    await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(api.mutations.achievements.updateAchievement, {
       achievementId,
       name: "Updated Name",
       bonusPoints: 100,
@@ -663,7 +663,7 @@ describe("Achievement CRUD mutations", () => {
       });
     });
 
-    await t.mutation(api.mutations.achievements.deleteAchievement, {
+    await t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(api.mutations.achievements.deleteAchievement, {
       achievementId,
     });
 
@@ -685,7 +685,7 @@ describe("Achievement CRUD mutations", () => {
     // Use a valid-format but non-existent ID
     const fakeId = challengeId as unknown as Id<"achievements">;
     await expect(
-      t.mutation(api.mutations.achievements.updateAchievement, {
+      t.withIdentity({ subject: "admin", email: "test@example.com" }).mutation(api.mutations.achievements.updateAchievement, {
         achievementId: fakeId,
         name: "Nope",
       })

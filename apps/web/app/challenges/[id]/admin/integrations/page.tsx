@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
@@ -30,7 +31,7 @@ export default async function IntegrationsAdminPage({
     convex.query(api.queries.activityTypes.getByChallengeId, {
       challengeId: challenge.id as Id<"challenges">,
     }),
-    convex.query(api.queries.integrations.getChallengeParticipantsWithStrava, {
+    fetchAuthQuery<ComponentProps<typeof IntegrationsTabs>["participantsWithStrava"]>(api.queries.integrations.getChallengeParticipantsWithStrava, {
       challengeId: challenge.id as Id<"challenges">,
     }),
   ]);

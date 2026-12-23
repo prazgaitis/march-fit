@@ -1,4 +1,4 @@
-import { query, type QueryCtx } from "../_generated/server";
+import { query, type QueryCtx, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
@@ -68,7 +68,7 @@ export const getByUserAndChallenge = query({
 /**
  * Get participation by ID
  */
-export const getById = query({
+export const getById = internalQuery({
   args: {
     participationId: v.id("userChallenges"),
   },

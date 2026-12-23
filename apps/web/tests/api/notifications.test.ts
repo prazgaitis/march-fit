@@ -782,7 +782,7 @@ describe("Notifications", () => {
         await add("poke", actorId, { challengeId: current });
       });
 
-      const rows = await t.query(api.queries.notifications.getByUser, {
+      const rows = await t.withIdentity({ subject: "me", email: "me@example.com" }).query(api.queries.notifications.getByUser, {
         userId,
       });
       const data = Object.fromEntries(

@@ -627,7 +627,7 @@ export const getMediaUrls = query({
 /**
  * Debug: Get recent activities with bonus info
  */
-export const debugRecentActivities = query({
+export const debugRecentActivities = internalQuery({
   args: {},
   handler: async (ctx) => {
     const activities = await ctx.db
@@ -659,7 +659,7 @@ export const debugRecentActivities = query({
 /**
  * Debug: Check user roles and challenge ownership
  */
-export const debugUsers = query({
+export const debugUsers = internalQuery({
   args: {},
   handler: async (ctx) => {
     const users = await ctx.db.query("users").collect();
@@ -684,7 +684,7 @@ export const debugUsers = query({
 /**
  * Debug: Get achievements and user achievements
  */
-export const debugAchievements = query({
+export const debugAchievements = internalQuery({
   args: {},
   handler: async (ctx) => {
     const achievements = await ctx.db.query("achievements").collect();

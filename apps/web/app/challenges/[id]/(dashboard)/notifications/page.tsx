@@ -1,8 +1,10 @@
+import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
 import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
+import { fetchAuthQuery } from "@/lib/server-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { NotificationsList } from "./notifications-list";
 
@@ -19,7 +21,7 @@ export default async function NotificationsPage({ params }: NotificationsPagePro
 
   const [challenge, notifications] = await Promise.all([
     convex.query(api.queries.challenges.getById, { challengeId }),
-    convex.query(api.queries.notifications.getByUser, {
+    fetchAuthQuery<ComponentProps<typeof NotificationsList>["notifications"]>(api.queries.notifications.getByUser, {
       userId: user._id,
     }),
   ]);

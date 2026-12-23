@@ -1,5 +1,6 @@
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { requireGlobalAdmin } from "../lib/challengeAdmin";
 
 export const create = internalMutation({
   args: {
@@ -24,7 +25,7 @@ export const create = internalMutation({
 
 /**
  * Public mutation for admin UI — create a category.
- * Auth is enforced at the page level (admin layout).
+ * Categories are shared by every challenge, so only site admins can change them.
  */
 export const createCategory = mutation({
   args: {
@@ -34,6 +35,7 @@ export const createCategory = mutation({
     showInCategoryLeaderboard: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireGlobalAdmin(ctx);
     return await ctx.db.insert("categories", {
       name: args.name,
       description: args.description,
@@ -79,7 +81,7 @@ export const updateInternal = internalMutation({
 
 /**
  * Public mutation for admin UI — update a category's settings.
- * Auth is enforced at the page level (admin layout).
+ * Categories are shared by every challenge, so only site admins can change them.
  */
 export const updateCategory = mutation({
   args: {
@@ -90,6 +92,7 @@ export const updateCategory = mutation({
     showInCategoryLeaderboard: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireGlobalAdmin(ctx);
     const { categoryId, ...updates } = args;
 
     const category = await ctx.db.get(categoryId);

@@ -120,14 +120,15 @@ describe("dashboard queries", () => {
         userId: other, actorId: viewer, type: "like", createdAt: 1,
       });
     });
-    const unread = (userId: Id<"users">) =>
-      t.query(api.queries.notifications.getUnreadCount, { userId });
+    const as = (name: string) => t.withIdentity({ email: `${name}@example.com` });
+    const unread = (userId: Id<"users">, name = "viewer") =>
+      as(name).query(api.queries.notifications.getUnreadCount, { userId });
 
     expect(await unread(viewer)).toBe(2);
-    expect(await t.mutation(api.mutations.notifications.markAllAsRead, { userId: viewer }))
+    expect(await as("viewer").mutation(api.mutations.notifications.markAllAsRead, { userId: viewer }))
       .toEqual({ marked: 2 });
     expect(await unread(viewer)).toBe(0);
-    expect(await unread(other)).toBe(1);
+    expect(await unread(other, "other")).toBe(1);
   });
 
   it("loads only recent activities with media for stories", async () => {

@@ -1,5 +1,6 @@
-import { mutation, internalMutation } from "../_generated/server";
-import { v } from "convex/values";
+import { mutation, internalMutation, type MutationCtx } from "../_generated/server";
+import { v, type ObjectType } from "convex/values";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import { computeCriteriaProgress } from "../lib/achievements";
 import { notDeleted } from "../lib/activityFilters";
 import { insertActivity } from "../lib/activityWrites";
@@ -63,109 +64,152 @@ export const criteriaValidator = v.union(
   }),
 );
 
+const createArgs = {
+  challengeId: v.id("challenges"),
+  name: v.string(),
+  description: v.string(),
+  bonusPoints: v.number(),
+  criteria: criteriaValidator,
+  frequency: v.union(
+    v.literal("once_per_challenge"),
+    v.literal("once_per_week"),
+    v.literal("unlimited")
+  ),
+};
+
+async function createRecord(ctx: MutationCtx, args: ObjectType<typeof createArgs>) {
+  const now = Date.now();
+
+  const achievementId = await ctx.db.insert("achievements", {
+    challengeId: args.challengeId,
+    name: args.name,
+    description: args.description,
+    bonusPoints: args.bonusPoints,
+    criteria: args.criteria,
+    frequency: args.frequency,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return achievementId;
+}
+
 /**
  * Create a new achievement
  */
 export const createAchievement = mutation({
-  args: {
-    challengeId: v.id("challenges"),
-    name: v.string(),
-    description: v.string(),
-    bonusPoints: v.number(),
-    criteria: criteriaValidator,
-    frequency: v.union(
+  args: createArgs,
+  handler: async (ctx, args) => {
+    await requireChallengeAdmin(ctx, args.challengeId);
+    return createRecord(ctx, args);
+  },
+});
+
+/** For the HTTP API, which checks the API key and admin role itself. */
+export const createAchievementInternal = internalMutation({
+  args: createArgs,
+  handler: createRecord,
+});
+
+const updateArgs = {
+  achievementId: v.id("achievements"),
+  name: v.optional(v.string()),
+  description: v.optional(v.string()),
+  bonusPoints: v.optional(v.number()),
+  criteria: v.optional(criteriaValidator),
+  frequency: v.optional(
+    v.union(
       v.literal("once_per_challenge"),
       v.literal("once_per_week"),
       v.literal("unlimited")
-    ),
-  },
-  handler: async (ctx, args) => {
-    const now = Date.now();
+    )
+  ),
+};
 
-    const achievementId = await ctx.db.insert("achievements", {
-      challengeId: args.challengeId,
-      name: args.name,
-      description: args.description,
-      bonusPoints: args.bonusPoints,
-      criteria: args.criteria,
-      frequency: args.frequency,
-      createdAt: now,
-      updatedAt: now,
-    });
+async function updateRecord(ctx: MutationCtx, args: ObjectType<typeof updateArgs>) {
+  const { achievementId, ...updates } = args;
 
-    return achievementId;
-  },
-});
+  const achievement = await ctx.db.get(achievementId);
+  if (!achievement) {
+    throw new Error("Achievement not found");
+  }
+
+  const updateData: Record<string, any> = {
+    updatedAt: Date.now(),
+  };
+
+  if (updates.name !== undefined) updateData.name = updates.name;
+  if (updates.description !== undefined) updateData.description = updates.description;
+  if (updates.bonusPoints !== undefined) updateData.bonusPoints = updates.bonusPoints;
+  if (updates.criteria !== undefined) updateData.criteria = updates.criteria;
+  if (updates.frequency !== undefined) updateData.frequency = updates.frequency;
+
+  await ctx.db.patch(achievementId, updateData);
+
+  return { success: true };
+}
 
 /**
  * Update an achievement
  */
 export const updateAchievement = mutation({
-  args: {
-    achievementId: v.id("achievements"),
-    name: v.optional(v.string()),
-    description: v.optional(v.string()),
-    bonusPoints: v.optional(v.number()),
-    criteria: v.optional(criteriaValidator),
-    frequency: v.optional(
-      v.union(
-        v.literal("once_per_challenge"),
-        v.literal("once_per_week"),
-        v.literal("unlimited")
-      )
-    ),
-  },
+  args: updateArgs,
   handler: async (ctx, args) => {
-    const { achievementId, ...updates } = args;
-
-    const achievement = await ctx.db.get(achievementId);
-    if (!achievement) {
-      throw new Error("Achievement not found");
-    }
-
-    const updateData: Record<string, any> = {
-      updatedAt: Date.now(),
-    };
-
-    if (updates.name !== undefined) updateData.name = updates.name;
-    if (updates.description !== undefined) updateData.description = updates.description;
-    if (updates.bonusPoints !== undefined) updateData.bonusPoints = updates.bonusPoints;
-    if (updates.criteria !== undefined) updateData.criteria = updates.criteria;
-    if (updates.frequency !== undefined) updateData.frequency = updates.frequency;
-
-    await ctx.db.patch(achievementId, updateData);
-
-    return { success: true };
+    const achievement = await ctx.db.get(args.achievementId);
+    if (!achievement) throw new Error("Achievement not found");
+    await requireChallengeAdmin(ctx, achievement.challengeId);
+    return updateRecord(ctx, args);
   },
 });
+
+/** For the HTTP API, which checks the API key and admin role itself. */
+export const updateAchievementInternal = internalMutation({
+  args: updateArgs,
+  handler: updateRecord,
+});
+
+const deleteArgs = {
+  achievementId: v.id("achievements"),
+};
+
+async function deleteRecord(ctx: MutationCtx, args: ObjectType<typeof deleteArgs>) {
+  const achievement = await ctx.db.get(args.achievementId);
+  if (!achievement) {
+    throw new Error("Achievement not found");
+  }
+
+  // Delete associated user achievements
+  const userAchievements = await ctx.db
+    .query("userAchievements")
+    .withIndex("achievementId", (q) => q.eq("achievementId", args.achievementId))
+    .collect();
+
+  for (const ua of userAchievements) {
+    await ctx.db.delete(ua._id);
+  }
+
+  await ctx.db.delete(args.achievementId);
+
+  return { success: true };
+}
 
 /**
  * Delete an achievement
  */
 export const deleteAchievement = mutation({
-  args: {
-    achievementId: v.id("achievements"),
-  },
+  args: deleteArgs,
   handler: async (ctx, args) => {
     const achievement = await ctx.db.get(args.achievementId);
-    if (!achievement) {
-      throw new Error("Achievement not found");
-    }
-
-    // Delete associated user achievements
-    const userAchievements = await ctx.db
-      .query("userAchievements")
-      .withIndex("achievementId", (q) => q.eq("achievementId", args.achievementId))
-      .collect();
-
-    for (const ua of userAchievements) {
-      await ctx.db.delete(ua._id);
-    }
-
-    await ctx.db.delete(args.achievementId);
-
-    return { success: true };
+    if (!achievement) throw new Error("Achievement not found");
+    await requireChallengeAdmin(ctx, achievement.challengeId);
+    return deleteRecord(ctx, args);
   },
+});
+
+/** For the HTTP API, which checks the API key and admin role itself. */
+export const deleteAchievementInternal = internalMutation({
+  args: deleteArgs,
+  handler: deleteRecord,
 });
 
 /**

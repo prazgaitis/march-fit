@@ -42,7 +42,7 @@ describe('Activity Type Category Assignment', () => {
   it('createActivityType stores categoryId', async () => {
     const { challengeId, categoryId } = await setup();
 
-    const activityTypeId = await t.mutation(api.mutations.activityTypes.createActivityType, {
+    const activityTypeId = await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Running',
       scoringConfig: { basePoints: 5 },
@@ -59,7 +59,7 @@ describe('Activity Type Category Assignment', () => {
   it('createActivityType without categoryId leaves it undefined', async () => {
     const { challengeId } = await setup();
 
-    const activityTypeId = await t.mutation(api.mutations.activityTypes.createActivityType, {
+    const activityTypeId = await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Stretching',
       scoringConfig: { basePoints: 2 },
@@ -75,7 +75,7 @@ describe('Activity Type Category Assignment', () => {
   it('updateActivityType can set categoryId', async () => {
     const { challengeId, categoryId } = await setup();
 
-    const activityTypeId = await t.mutation(api.mutations.activityTypes.createActivityType, {
+    const activityTypeId = await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Cycling',
       scoringConfig: { basePoints: 3 },
@@ -83,7 +83,7 @@ describe('Activity Type Category Assignment', () => {
       isNegative: false,
     });
 
-    await t.mutation(api.mutations.activityTypes.updateActivityType, {
+    await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.updateActivityType, {
       activityTypeId: activityTypeId as Id<'activityTypes'>,
       categoryId: categoryId as Id<'categories'>,
     });
@@ -95,7 +95,7 @@ describe('Activity Type Category Assignment', () => {
   it('updateActivityType can change categoryId', async () => {
     const { challengeId, categoryId, categoryId2 } = await setup();
 
-    const activityTypeId = await t.mutation(api.mutations.activityTypes.createActivityType, {
+    const activityTypeId = await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Swimming',
       scoringConfig: { basePoints: 4 },
@@ -104,7 +104,7 @@ describe('Activity Type Category Assignment', () => {
       categoryId: categoryId as Id<'categories'>,
     });
 
-    await t.mutation(api.mutations.activityTypes.updateActivityType, {
+    await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.updateActivityType, {
       activityTypeId: activityTypeId as Id<'activityTypes'>,
       categoryId: categoryId2 as Id<'categories'>,
     });
@@ -128,7 +128,7 @@ describe('Activity Type Category Assignment', () => {
     const { challengeId, categoryId } = await setup();
 
     // Create activity type with categoryId
-    await t.mutation(api.mutations.activityTypes.createActivityType, {
+    await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Running',
       scoringConfig: { basePoints: 5 },
@@ -138,7 +138,7 @@ describe('Activity Type Category Assignment', () => {
     });
 
     // Create activity type without category
-    await t.mutation(api.mutations.activityTypes.createActivityType, {
+    await t.withIdentity({ subject: 'admin', email: 'admin@example.com' }).mutation(api.mutations.activityTypes.createActivityType, {
       challengeId: challengeId as Id<'challenges'>,
       name: 'Yoga',
       scoringConfig: { basePoints: 2 },
