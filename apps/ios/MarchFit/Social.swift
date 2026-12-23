@@ -107,15 +107,22 @@ struct Reactions: View {
                 Image(systemName: reaction.liked ? "heart.fill" : "heart")
                     .foregroundStyle(reaction.liked ? Color.red : .marchMuted)
                     .symbolEffect(.bounce, value: reaction.liked)
-                    .frame(width: 36, height: 44)
+                    .font(.system(size: 22))
+                    .frame(height: 44).contentShape(Rectangle().inset(by: -7))
             }.accessibilityLabel(reaction.liked ? "Unlike" : "Like")
                 .sensoryFeedback(.impact(weight: .light), trigger: reaction.liked)
-            Button { likers = true } label: {
-                Text("\(reaction.count)").frame(minWidth: 32, minHeight: 44)
-            }.accessibilityLabel("View \(reaction.count) likes")
+            if reaction.count > 0 {
+                Button { likers = true } label: {
+                    Text("\(reaction.count)").padding(.leading, 6).frame(minWidth: 22, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }.accessibilityLabel("View \(reaction.count) likes")
+            }
             Button { thread = true } label: {
-                Label("\(count)", systemImage: "bubble.right").frame(minWidth: 68, minHeight: 44)
-            }.accessibilityLabel("View \(count) comments")
+                HStack(spacing: 6) {
+                    Image(systemName: "bubble.right").font(.system(size: 21))
+                    if count > 0 { Text("\(count)") }
+                }.frame(minHeight: 44).contentShape(Rectangle().inset(by: -7))
+            }.padding(.leading, 16).accessibilityLabel("View \(count) comments")
         }.buttonStyle(.plain)
         .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id) }
         .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count) }
@@ -258,7 +265,9 @@ struct Comments: View {
 }
 
 struct Inbox: View {
-    struct Notice: Decodable, Identifiable {
+    struct Notice: Decodable, Identifiable, Hashable {
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
         let id, type: String
         let actor: Person
         let createdAt: Double
@@ -283,8 +292,23 @@ struct Inbox: View {
     struct Page: Decodable { let items: [Notice] }
     let feed: Feed
     let api: SocialAPI
+    /// A tapped push notification opens its own item on top of the list.
+    var opening: String? = nil
     @State private var page: Page?
     @State private var failed = false
+    @State private var opened: Notice?
+    @State private var openedPush = false
+
+    @ViewBuilder private func destination(_ item: Notice) -> some View {
+        let challenge = item.challengeId ?? api.challenge
+        if let thread = item.threadId {
+            ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
+        } else if let activity = item.activityId {
+            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
+        } else {
+            MemberProfile(feed: context(challenge), userID: item.actor.id)
+        }
+    }
 
     var body: some View {
         List {
@@ -293,16 +317,7 @@ struct Inbox: View {
                 if let page {
                     if page.items.isEmpty { ContentUnavailableView("No notifications yet", systemImage: "bell") }
                     ForEach(page.items) { item in
-                        NavigationLink {
-                            let challenge = item.challengeId ?? api.challenge
-                            if let thread = item.threadId {
-                                ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
-                            } else if let activity = item.activityId {
-                                WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
-                            } else {
-                                MemberProfile(feed: context(challenge), userID: item.actor.id)
-                            }
-                        } label: {
+                        NavigationLink { destination(item) } label: {
                             HStack {
                                 MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
                                 VStack(alignment: .leading) {
@@ -317,6 +332,7 @@ struct Inbox: View {
             }.listRowBackground(Color.clear)
         }.marchCanvas().navigationTitle("Notifications").listStyle(.plain)
             .toolbar { Button("Mark all read") { Task { await load(read: true) } } }
+            .navigationDestination(item: $opened) { destination($0) }
             .task { await load() }.refreshable { await load() }
     }
     func context(_ id: String) -> Feed {
@@ -328,7 +344,12 @@ struct Inbox: View {
         failed = false
         do {
             if read { try await api.send("read") }
-            page = try await api.call("notifications")
+            let latest: Page = try await api.call("notifications")
+            page = latest
+            if let opening, !openedPush {
+                openedPush = true
+                opened = latest.items.first { $0.id == opening }
+            }
         } catch { failed = true }
     }
 }

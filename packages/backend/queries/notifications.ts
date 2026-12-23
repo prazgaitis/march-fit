@@ -1,5 +1,60 @@
-import { query } from "../_generated/server";
+import { query, type QueryCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
+
+/**
+ * Many notifications store only a workout, a comment or nothing at all. Fill in
+ * the workout and challenge so a client never has to guess where a link goes.
+ */
+async function withLinkTarget(
+  ctx: QueryCtx,
+  notification: Doc<"notifications">,
+) {
+  const data: Record<string, unknown> = { ...notification.data };
+  if (data.challengeId) return data;
+
+  if (!data.activityId && typeof data.commentId === "string") {
+    const id = ctx.db.normalizeId("comments", data.commentId);
+    const comment = id && (await ctx.db.get(id));
+    if (comment?.activityId) data.activityId = comment.activityId;
+  }
+  if (typeof data.activityId === "string") {
+    const id = ctx.db.normalizeId("activities", data.activityId);
+    const activity = id && (await ctx.db.get(id));
+    if (activity) data.challengeId = activity.challengeId;
+    return data;
+  }
+
+  const shared = await latestSharedChallenge(
+    ctx,
+    notification.userId,
+    notification.actorId,
+  );
+  if (shared) data.challengeId = shared;
+  return data;
+}
+
+/** The challenge both people joined most recently, for profile links. */
+async function latestSharedChallenge(
+  ctx: QueryCtx,
+  userId: Id<"users">,
+  actorId: Id<"users">,
+) {
+  const [mine, theirs] = await Promise.all(
+    [userId, actorId].map((id) =>
+      ctx.db
+        .query("userChallenges")
+        .withIndex("userId", (q) => q.eq("userId", id))
+        .collect(),
+    ),
+  );
+  const joined = new Set(
+    theirs.filter((row) => !row.leftAt).map((row) => row.challengeId),
+  );
+  return mine
+    .filter((row) => !row.leftAt && joined.has(row.challengeId))
+    .sort((a, b) => b._creationTime - a._creationTime)[0]?.challengeId;
+}
 
 /**
  * Get notifications for a user
@@ -25,7 +80,7 @@ export const getByUser = query({
         return {
           id: notification._id,
           type: notification.type,
-          data: notification.data,
+          data: await withLinkTarget(ctx, notification),
           readAt: notification.readAt,
           createdAt: notification.createdAt,
           actor: actor

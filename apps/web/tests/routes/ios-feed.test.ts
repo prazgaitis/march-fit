@@ -140,6 +140,24 @@ test("mobile posts render editor notes with separate profile targets", async () 
   });
 });
 
+test("mobile posts send every photo, with the first repeated for older apps", async () => {
+  const photos = ["https://example.org/1.jpg", "https://example.org/2.jpg"];
+  query.mockResolvedValueOnce({
+    page: [photos, []].map((mediaUrls, i) => ({
+      activity: { _id: String(i), loggedDate: Date.UTC(2026, 2, 25), metrics: {} },
+      mediaUrls,
+    })),
+  });
+  const response = await GET(new Request("https://march.fit/api/ios?filter=all"));
+  const { posts } = await response.json();
+  expect(posts[0]).toMatchObject({
+    photo: photos[0],
+    media: photos.map((url) => ({ url })),
+  });
+  expect(posts[1].media).toEqual([]);
+  expect(posts[1].photo).toBeUndefined();
+});
+
 test("profile scopes history and achievements to a current participant", async () => {
   query
     .mockResolvedValueOnce({ id: "runner", rank: 2 })

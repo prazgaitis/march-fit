@@ -137,9 +137,19 @@ async function loadAccount(
         comments,
         likedByUser,
       }) => {
-        const mediaId = isMediaOptimizationEnabled(viewer.email)
-          ? resolveMediaIds(activity)[0]
-          : undefined;
+        const media = isMediaOptimizationEnabled(viewer.email)
+          ? resolveMediaIds(activity).flatMap((id) => {
+              const url = getOptimizedMediaUrl(id);
+              const videoUrl = id.startsWith("cfs:")
+                ? getOptimizedVideoPlaybackUrl(id).hls
+                : undefined;
+              return url ? [{ url, videoUrl }] : [];
+            })
+          : [];
+        if (!media.length) {
+          const urls = mediaUrls.length ? mediaUrls : [activity.imageUrl];
+          for (const url of urls) if (url) media.push({ url, videoUrl: undefined });
+        }
         return {
           userId: activity.userId,
           username: user?.username,
@@ -159,11 +169,10 @@ async function loadAccount(
           points: activity.pointsEarned,
           day: formatDateOnlyFromUtcMs(activity.loggedDate),
           ...activityNoteFields(activity.notes),
-          videoUrl: mediaId?.startsWith("cfs:") ? getOptimizedVideoPlaybackUrl(mediaId).hls : undefined,
-          photo:
-            (mediaId && getOptimizedMediaUrl(mediaId)) ||
-            mediaUrls[0] ||
-            activity.imageUrl,
+          media,
+          // Installed apps that predate `media` read only the first item.
+          videoUrl: media[0]?.videoUrl,
+          photo: media[0]?.url,
         };
       },
     ),

@@ -35,6 +35,142 @@ struct MarchFitApp: App {
     }
 }
 
+/// Moves the feed's title and filter bar point for point with the scroll.
+/// Only the small views that read it redraw while scrolling.
+@MainActor @Observable
+private final class FeedChrome {
+    static let height: CGFloat = 52
+    /// How much of the title has scrolled off, from 0 to its full height.
+    private(set) var hidden: CGFloat = 0
+    /// How far each tab has scrolled past its stories, up to the title's height.
+    private(set) var past: [FeedFilter: CGFloat] = [:]
+    @ObservationIgnored private var storyHeight: [FeedFilter: CGFloat] = [:]
+    @ObservationIgnored private var offsets: [FeedFilter: CGFloat] = [:]
+    @ObservationIgnored private var snap: Task<Void, Never>?
+    @ObservationIgnored private var jumping = false
+
+    func measured(stories height: CGFloat, in tab: FeedFilter) {
+        storyHeight[tab] = height
+        place(tab)
+    }
+
+    func scrolled(_ tab: FeedFilter, to raw: CGFloat, end: CGFloat, current: Bool) {
+        // The bounce at the end of the list isn't a scroll back up.
+        let offset = min(raw, max(0, end))
+        let delta = offset - (offsets[tab] ?? 0)
+        offsets[tab] = offset
+        place(tab)
+        guard current, delta != 0 else { return }
+        let next = min(max(hidden + (jumping ? 0 : delta), 0), Self.height, max(0, offset))
+        if next != hidden { hidden = next }
+        snapWhenStill(offset)
+    }
+
+    /// Show the title in full again, for example after leaving the feed.
+    func reset() {
+        snap?.cancel()
+        hidden = 0
+    }
+
+    /// Line the new tab up with the bar as it stands. Returns the anchor to scroll its filter bar to, if it needs to move.
+    func switched(from old: FeedFilter, to new: FeedFilter, viewport: CGFloat) -> UnitPoint? {
+        let pinned = (offsets[old] ?? 0) >= (storyHeight[old] ?? 0) + hidden
+        if pinned, (offsets[new] ?? 0) < (storyHeight[new] ?? 0) + hidden, viewport > Self.height {
+            jumping = true
+            Task { try? await Task.sleep(for: .milliseconds(150)); jumping = false }
+            // Measured from below the title's space, so a hidden title means a little above it.
+            return UnitPoint(x: 0, y: -hidden / (viewport - Self.height))
+        }
+        let limit = max(0, offsets[new] ?? 0)
+        if hidden > limit { withAnimation(.easeOut(duration: 0.2)) { hidden = limit } }
+        return nil
+    }
+
+    private func place(_ tab: FeedFilter) {
+        let next = min(max((offsets[tab] ?? 0) - (storyHeight[tab] ?? 0), 0), Self.height)
+        if past[tab] != next { past[tab] = next }
+    }
+
+    /// Never rest with half a title showing.
+    private func snapWhenStill(_ offset: CGFloat) {
+        snap?.cancel()
+        guard hidden > 0, hidden < Self.height, offset > Self.height else { return }
+        snap = Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { hidden = hidden > Self.height / 2 ? Self.height : 0 }
+        }
+    }
+}
+
+/// The feed's title row. It replaces the system bar, which can't follow a finger.
+private struct FeedTitleBar<Leading: View, Trailing: View>: View {
+    let chrome: FeedChrome
+    let title: String
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        ZStack {
+            Text(title).font(.marchDisplay(18)).foregroundStyle(Color.marchInk)
+                .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 60)
+                .accessibilityAddTraits(.isHeader)
+            HStack { leading; Spacer(); trailing }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: FeedChrome.height)
+        // Gone before it reaches the clock.
+        .opacity(1 - chrome.hidden / FeedChrome.height * 1.2)
+        .frame(maxWidth: .infinity)
+        .background(alignment: .bottom) { Color.marchGround.frame(height: 400) }
+        .offset(y: -chrome.hidden)
+        .allowsHitTesting(chrome.hidden < FeedChrome.height / 2)
+        .accessibilityHidden(chrome.hidden >= FeedChrome.height)
+        .onChange(of: chrome.hidden > FeedChrome.height / 2) { _, tucked in shrinkTabBar(tucked) }
+    }
+}
+
+private struct TitleBarButton: ViewModifier {
+    func body(content: Content) -> some View {
+        let icon = content.labelStyle(.iconOnly).font(.system(size: 19)).frame(width: 42, height: 42).contentShape(Circle())
+        if #available(iOS 26, *) {
+            icon.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            icon.background(Color.marchSurface, in: Circle())
+        }
+    }
+}
+
+/// Lifts the pinned filter bar into the space the title leaves.
+private struct FollowsTitle: ViewModifier {
+    let chrome: FeedChrome
+    let tab: FeedFilter
+    func body(content: Content) -> some View {
+        content.offset(y: -min(chrome.past[tab] ?? 0, chrome.hidden))
+    }
+}
+
+/// Shrinks the system tab bar a little toward the bottom edge.
+@MainActor private func shrinkTabBar(_ shrunk: Bool) {
+    func find(_ controller: UIViewController?) -> UITabBarController? {
+        guard let controller else { return nil }
+        if let tabs = controller as? UITabBarController { return tabs }
+        return controller.children.lazy.compactMap { find($0) }.first
+    }
+    let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows }.joined()
+    guard let bar = windows.lazy.compactMap({ find($0.rootViewController) }).first?.tabBar else { return }
+    let scale = 0.82
+    UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0,
+                   options: [.allowUserInteraction, .beginFromCurrentState]) {
+        // Scale what the bar draws: transforming the bar itself leaves its glass full size.
+        for view in bar.subviews {
+            view.transform = shrunk
+                ? CGAffineTransform(translationX: 0, y: view.bounds.height * (1 - scale) / 4).scaledBy(x: scale, y: scale)
+                : .identity
+        }
+    }
+}
+
 struct Home: View {
     @EnvironmentObject private var push: PushManager
     @StateObject private var social = Social()
@@ -55,6 +191,8 @@ struct Home: View {
 
     @State private var tab = 0
     @State private var storyRevision = 0
+    @StateObject private var stories = StoryStore()
+    @State private var chrome = FeedChrome()
     @State private var starting = true
 
     private func profile(_ id: String, in feed: Feed) -> some View {
@@ -70,23 +208,11 @@ struct Home: View {
                             timeline(feed)
                                 .background(Color.marchGround.ignoresSafeArea())
                                 .navigationDestination(item: $mentionID) { id in profile(id, in: feed) }
+                                .toolbar(.hidden, for: .navigationBar)
+                                .onDisappear { chrome.reset() }
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
                                 .navigationBarTitleDisplayMode(.inline)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
-                                .toolbar {
-                                    if let challenge = feed.challenge {
-                                        ToolbarItem(placement: .topBarLeading) {
-                                            NavigationLink { Inbox(feed: feed, api: SocialAPI(challenge: challenge.id)) } label: {
-                                                Label("Notifications", systemImage: "bell")
-                                            }
-                                        }
-                                        if feed.archive == nil {
-                                            ToolbarItem(placement: .topBarTrailing) {
-                                                Button("Log workout", systemImage: "plus") { storyMode = false; composing = true }
-                                            }
-                                        }
-                                    }
-                                }
                         }.tabItem { Label("Home", systemImage: "house") }.tag(0)
                         NavigationStack {
                             Leaderboard(feed: feed)
@@ -126,7 +252,7 @@ struct Home: View {
                     .sheet(item: $push.pendingRoute) { route in
                         NavigationStack {
                             if let id = route.challengeId ?? feed.challenge?.id {
-                                Inbox(feed: feed, api: SocialAPI(challenge: id))
+                                Inbox(feed: feed, api: SocialAPI(challenge: id), opening: route.notificationId)
                             } else {
                                 ContentUnavailableView("No challenge available", systemImage: "bell")
                             }
@@ -233,64 +359,117 @@ struct Home: View {
         }.padding(.vertical, 8)
     }
 
-    private func timeline(_ feed: Feed) -> some View {
-        VStack(spacing: 0) {
-            if let challenge = feed.challenge {
-                StoryStrip(feed: feed, challenge: challenge, revision: storyRevision, compose: { storyMode = true; composing = true }).id(challenge.id)
-                HStack(spacing: 0) {
-                    ForEach(FeedFilter.allCases, id: \.self) { tab in
-                        Button {
-                            tabs.select(tab, context: feed)
-                        } label: {
-                            Text(tab.title).font(.subheadline.weight(.semibold))
-                                .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .overlay(alignment: .bottom) {
-                                    if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
-                                }
-                        }.accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
+    @ViewBuilder private func timeline(_ feed: Feed) -> some View {
+        if let challenge = feed.challenge {
+            // Retain each scroll view so a tab switch preserves its offset.
+            ZStack {
+                ForEach(FeedFilter.allCases, id: \.self) { key in
+                    feedList(key, context: feed, challenge: challenge)
+                        .opacity(tabs.selected == key ? 1 : 0)
+                        .allowsHitTesting(tabs.selected == key)
+                        .accessibilityHidden(tabs.selected != key)
+                }
+            }
+            .overlay(alignment: .top) {
+                FeedTitleBar(chrome: chrome, title: challenge.name) {
+                    NavigationLink { Inbox(feed: feed, api: SocialAPI(challenge: challenge.id)) } label: {
+                        Label("Notifications", systemImage: "bell").modifier(TitleBarButton())
+                    }
+                } trailing: {
+                    if feed.archive == nil {
+                        Button { storyMode = false; composing = true } label: {
+                            Label("Log workout", systemImage: "plus").modifier(TitleBarButton())
+                        }
                     }
                 }
-                Divider()
-                // Retain each scroll view so a tab switch preserves its offset.
-                ZStack {
-                    ForEach(FeedFilter.allCases, id: \.self) { key in
-                        feedList(key, context: feed, challengeID: challenge.id)
-                            .opacity(tabs.selected == key ? 1 : 0)
-                            .allowsHitTesting(tabs.selected == key)
-                            .accessibilityHidden(tabs.selected != key)
+            }
+            .task(id: "\(challenge.id) \(storyRevision)") { await stories.load(feed) }
+        }
+    }
+
+    private func filterBar(_ feed: Feed) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(FeedFilter.allCases, id: \.self) { tab in
+                    Button {
+                        tabs.select(tab, context: feed)
+                    } label: {
+                        Text(tab.title).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(tabs.selected == tab ? Color.primary : .marchMuted)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                            .overlay(alignment: .bottom) {
+                                if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
+                            }
+                    }.buttonStyle(.plain).accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
+                }
+            }
+            Divider()
+        }.background(Color.marchGround)
+    }
+
+    /// Stories scroll away with the feed; the filter bar stays pinned under the title.
+    private func feedList(_ key: FeedFilter, context: Feed, challenge: Feed.Challenge) -> some View {
+        GeometryReader { screen in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                        VStack(spacing: 0) {
+                            StoryStrip(feed: context, challenge: challenge, store: stories, compose: { storyMode = true; composing = true })
+                                .id(challenge.id)
+                            Color.clear.frame(height: 0).id("filters")
+                        }
+                        .background(GeometryReader { strip in
+                            Color.clear.onChange(of: strip.size.height, initial: true) { _, height in
+                                chrome.measured(stories: height, in: key)
+                            }
+                        })
+                        Section {
+                            posts(key, context: context, challengeID: challenge.id)
+                        } header: { filterBar(context).modifier(FollowsTitle(chrome: chrome, tab: key)) }
+                    }
+                    .background(GeometryReader { list in
+                        Color.clear.onChange(of: FeedChrome.height - list.frame(in: .named(key)).minY) { _, offset in
+                            chrome.scrolled(key, to: offset, end: list.size.height - screen.size.height, current: tabs.selected == key)
+                        }
+                    })
+                }
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: FeedChrome.height) }
+                .coordinateSpace(name: key)
+                .refreshable { await refresh() }
+                // Keep the bar under the finger: don't bring stories back on a tab switch.
+                .onChange(of: tabs.selected) { old, new in
+                    guard new == key else { return }
+                    if let anchor = chrome.switched(from: old, to: new, viewport: screen.size.height) {
+                        proxy.scrollTo("filters", anchor: anchor)
                     }
                 }
             }
         }
     }
 
-    private func feedList(_ key: FeedFilter, context: Feed, challengeID: String) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if let page = tabs.pages[key] {
-                    if page.posts?.isEmpty == true {
-                        ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
-                    }
-                    ForEach(page.posts ?? []) { post in
-                        ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
-                    }
-                    if let cursor = page.cursor {
-                        Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
-                            .disabled(tabs.requests[key] != nil).frame(maxWidth: .infinity).padding()
-                    } else if key == .forYou && page.posts?.isEmpty == false {
-                        Button("See all activities") { tabs.select(.all, context: context) }
-                            .frame(maxWidth: .infinity).padding()
-                    }
-                }
-                if tabs.failures.contains(key) {
-                    Button("Couldn’t update feed. Retry") { Task { await refresh() } }
-                        .frame(maxWidth: .infinity).padding()
-                } else if tabs.requests[key] != nil {
-                    ProgressView().frame(maxWidth: .infinity).padding()
-                }
+    @ViewBuilder private func posts(_ key: FeedFilter, context: Feed, challengeID: String) -> some View {
+        if let page = tabs.pages[key] {
+            if page.posts?.isEmpty == true {
+                ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
             }
-        }.refreshable { await refresh() }
+            ForEach(page.posts ?? []) { post in
+                ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
+            }
+            if let cursor = page.cursor {
+                Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
+                    .disabled(tabs.requests[key] != nil).frame(maxWidth: .infinity).padding()
+            } else if key == .forYou && page.posts?.isEmpty == false {
+                Button("See all activities") { tabs.select(.all, context: context) }
+                    .frame(maxWidth: .infinity).padding()
+            }
+        }
+        if tabs.failures.contains(key) {
+            Button("Couldn’t update feed. Retry") { Task { await refresh() } }
+                .frame(maxWidth: .infinity).padding()
+        } else if tabs.requests[key] != nil {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        }
     }
 
     @AppStorage("appearance") private var appearance = "System"
