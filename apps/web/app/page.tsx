@@ -60,18 +60,12 @@ export default async function Home() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#141A27] text-[#F7F4F0]">
-      {/* Warm rose & buttercream ambient glow on midnight navy */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_55%_45%_at_42%_-5%,rgba(216,137,162,0.14),transparent_70%),radial-gradient(ellipse_50%_45%_at_60%_0%,rgba(236,208,120,0.1),transparent_70%)]"
-      />
-
       <SiteHeader user={null} />
 
       <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-20 pt-8 sm:pb-24 sm:pt-10">
         <div className="flex w-full max-w-lg flex-col items-center text-center">
           <div className="flex h-36 w-36 items-center justify-center rounded-[28px] border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(247,244,240,0.08)] sm:h-40 sm:w-40">
-            <RibbonMark mode="clasp" className="h-full w-full" />
+            <RibbonMark mode="slap" className="h-full w-full" />
           </div>
 
           <h1 className="mt-8 font-display text-5xl leading-[1.02] tracking-[-0.02em] text-[#F7F4F0] sm:text-6xl">

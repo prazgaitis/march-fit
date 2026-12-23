@@ -131,7 +131,7 @@ struct SignIn: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 26) {
-                    FlipBoard(header: true)
+                    RibbonHeader()
                         .frame(height: 70)
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 18) {

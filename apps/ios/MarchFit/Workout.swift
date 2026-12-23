@@ -854,6 +854,20 @@ private struct WorkoutEditor: View {
 }
 
 struct WorkoutComposer: View {
+    struct Logged: Decodable {
+        struct Streak: Decodable { let currentStreak, days: Int }
+        let pointsEarned: Double?
+        let streakUpdate: Streak?
+
+        var penalty: Bool { (pointsEarned ?? 0) < 0 }
+
+        /// The streak length, when this workout just completed another full week of it.
+        var milestone: Int? {
+            guard !penalty, let streak = streakUpdate, streak.days > 0, streak.currentStreak > 0, streak.currentStreak % 7 == 0 else { return nil }
+            return streak.currentStreak
+        }
+    }
+
     struct Sport: Decodable, Identifiable { let id, name: String; let unit: String? }
     struct Options: Decodable { let options: [Sport] }
 
@@ -875,6 +889,7 @@ struct WorkoutComposer: View {
     @State private var busy = false
     @State private var progress = ""
     @State private var error = ""
+    @State private var logged: Logged?
 
     private var workoutAPI: WorkoutAPI { WorkoutAPI(challenge: challenge.id) }
     private var socialAPI: SocialAPI { SocialAPI(challenge: challenge.id) }
@@ -882,6 +897,22 @@ struct WorkoutComposer: View {
     private var remainingMediaSlots: Int { max(0, WorkoutMediaLimit.maxItems - draftMedia.count) }
 
     var body: some View {
+        if let logged {
+            RibbonCelebration(
+                motion: logged.penalty ? nil : logged.milestone == nil ? .bump : .handshake,
+                title: logged.penalty ? "Penalty logged" : logged.milestone.map { "\($0)-day streak" } ?? (story ? "Story posted" : "Workout logged"),
+                detail: logged.pointsEarned.map { "\(CompetitionFormat.points($0, signed: true)) pts" }
+            )
+            .task {
+                try? await Task.sleep(for: .seconds(logged.milestone == nil ? 2.4 : 4))
+                if !Task.isCancelled { dismiss() }
+            }
+        } else {
+            composer
+        }
+    }
+
+    private var composer: some View {
         NavigationStack {
             Form {
                 Section("Workout") {
@@ -1069,10 +1100,10 @@ struct WorkoutComposer: View {
             if !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { body["notes"] = notes }
             if !uploadedIDs.isEmpty { body["mediaIds"] = uploadedIDs }
 
-            try await workoutAPI.send("log", body)
+            let result: Logged = try await workoutAPI.call("log", body)
             cleanupDrafts()
+            logged = result
             NotificationCenter.default.post(name: .marchFitWorkoutChanged, object: nil)
-            dismiss()
             saved()
         } catch {
             self.error = "Couldn’t confirm the post. Check the feed before trying again."

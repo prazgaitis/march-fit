@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
+import { RibbonMark } from "@/components/brand/ribbon-mark";
 import { primaryPill, secondaryPill } from "@/components/site/pill";
 import { useAction, useMutation } from "@/lib/convex-auth-react";
 import { isUnauthenticatedConvexError } from "@/lib/convex-auth-error";
@@ -46,8 +48,17 @@ export function JoinPanel({
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [joined, setJoined] = useState(false);
+
   const id = challengeId as Id<"challenges">;
   const dashboardPath = `/challenges/${challengeId}/dashboard`;
+
+  // Let the high five land before moving on.
+  useEffect(() => {
+    if (!joined) return;
+    const timer = setTimeout(() => router.push(dashboardPath), 2000);
+    return () => clearTimeout(timer);
+  }, [joined, dashboardPath, router]);
 
   async function handleJoin() {
     setError(null);
@@ -64,8 +75,9 @@ export function JoinPanel({
         window.location.href = url;
         return;
       }
+      router.prefetch(dashboardPath);
       await joinChallenge({ challengeId: id, inviteCode });
-      router.push(dashboardPath);
+      setJoined(true);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
       if (isUnauthenticatedConvexError(cause)) {
@@ -84,6 +96,20 @@ export function JoinPanel({
       );
       setIsWorking(false);
     }
+  }
+
+  if (joined) {
+    // Full screen, because on phones the button is in a bar far from this spot on the page.
+    return createPortal(
+      <div
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#141A27] text-center"
+        role="status"
+      >
+        <RibbonMark mode="highfive" className="mt-20 h-32 w-36" />
+        <p className="mt-6 font-display text-3xl text-[#F7F4F0]">You’re in!</p>
+      </div>,
+      document.body,
+    );
   }
 
   if (state === "invite-only") {

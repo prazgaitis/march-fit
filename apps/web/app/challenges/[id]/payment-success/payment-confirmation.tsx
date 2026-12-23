@@ -89,9 +89,8 @@ export function PaymentConfirmation({
 export function PaymentConfirmed({ challengeId }: { challengeId: string }) {
   return (
     <main className="mx-auto flex max-w-lg flex-col items-center px-5 py-12 text-center sm:py-20">
-      <div className="flex h-36 w-36 items-center justify-center rounded-[28px] border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
-        <RibbonMark mode="highfive" className="h-full w-full" label="You are in" />
-      </div>
+      {/* The hands meet well above the mark, so it needs the space. */}
+      <RibbonMark mode="highfive" replayable className="mt-24 h-32 w-36" label="March Fitness" />
 
       <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-300">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />

@@ -144,11 +144,6 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
 
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-[#141A27] pb-32 text-[#F7F4F0] lg:pb-20">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_55%_45%_at_35%_-10%,rgba(216,137,162,0.12),transparent_70%),radial-gradient(ellipse_50%_45%_at_70%_-5%,rgba(236,208,120,0.08),transparent_70%)]"
-      />
-
       <SiteHeader user={user} returnPath={returnPath} />
 
       <main className="relative mx-auto max-w-5xl px-5 pt-8 sm:pt-12">
@@ -177,7 +172,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
             {/* Editorial ribbon countdown card */}
             <div className="flex items-center gap-5 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-5 shadow-[inset_0_1px_0_rgba(247,244,240,0.06)] sm:gap-6 sm:p-6">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#F7F4F0]/10 bg-[#141A27] p-2.5 sm:h-20 sm:w-20">
-                <RibbonMark mode="clasp" className="h-full w-full" />
+                <RibbonMark mode="slap" className="h-full w-full" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#ECD078]">
