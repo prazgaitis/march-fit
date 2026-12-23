@@ -9,7 +9,7 @@ export default defineSchema({
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
     gender: v.optional(v.union(v.literal("male"), v.literal("female"))),
-    age: v.optional(v.number()),
+    age: v.optional(v.number()), // Decade, e.g. 30 for 30s. Older rows may hold an exact age.
     location: v.optional(v.string()), // Self-entered location (e.g., "Chicago, IL")
     role: v.union(v.literal("user"), v.literal("admin")),
     createdAt: v.number(),
@@ -17,6 +17,13 @@ export default defineSchema({
   })
     .index("username", ["username"])
     .index("email", ["email"]),
+
+  // Kept apart from users, whose records other members' screens can load
+  heartRateSettings: defineTable({
+    userId: v.id("users"),
+    maxHeartRate: v.number(),
+    updatedAt: v.number(),
+  }).index("userId", ["userId"]),
 
   // User Integrations
   userIntegrations: defineTable({

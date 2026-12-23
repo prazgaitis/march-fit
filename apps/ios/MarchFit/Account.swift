@@ -3,6 +3,22 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
+/// Optional. Only the member can see their max heart rate.
+struct HeartRateSettings: Codable, Equatable {
+    static let decades = [10, 20, 30, 40, 50, 60, 70, 80]
+    static let limits = 120...230
+
+    var ageDecade: Int?
+    var maxHeartRate: Int?
+
+    static func label(_ decade: Int) -> String {
+        decade <= 10 ? "Under 20" : decade >= 80 ? "80 or older" : "\(decade)s"
+    }
+
+    /// 220 minus age, across the decade.
+    static func suggested(_ decade: Int) -> ClosedRange<Int> { (220 - decade - 9)...(220 - decade) }
+}
+
 struct AccountState: Decodable {
     struct User: Decodable, Equatable {
         let id, username, email, name, location: String
@@ -30,6 +46,7 @@ struct AccountState: Decodable {
     var strava: Strava
     let avatarUploadEnabled: Bool
     let activeChallenge: ActiveChallenge?
+    var heartRate: HeartRateSettings?
 }
 
 struct AccountInviteState: Decodable {
@@ -54,6 +71,7 @@ struct AccountInviteState: Decodable {
 enum AccountAPI {
     struct UploadTicket: Decodable { let uploadUrl: URL; let id: String }
     struct UserResponse: Decodable { let user: AccountState.User }
+    struct HeartRateResponse: Decodable { let heartRate: HeartRateSettings }
     struct InviteLinkResponse: Decodable { let code: String; let inviteUrl: URL? }
     struct SendInvitesResponse: Decodable {
         let sentCount, failedCount: Int
@@ -151,6 +169,7 @@ enum AccountAPI {
 
 struct AccountSettings: View {
     let feed: Feed
+    let health: Health
     let onChange: () -> Void
 
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
@@ -207,6 +226,14 @@ struct AccountSettings: View {
                 }.padding(.vertical, 2)
             } else if loading {
                 ProgressView("Loading account…")
+            }
+
+            if let heartRate = account?.heartRate {
+                NavigationLink {
+                    HeartRateEditor(saved: heartRate, health: health) { account?.heartRate = $0 }
+                } label: {
+                    LabeledContent("Max heart rate", value: heartRate.maxHeartRate.map { "\($0) bpm" } ?? "Not set")
+                }
             }
 
             if loadError {
@@ -367,6 +394,109 @@ struct AccountSettings: View {
         } catch {
             stravaMessage = "Couldn’t disconnect Strava. Please try again."
             stravaMessageIsError = true
+        }
+    }
+}
+
+private struct HeartRateEditor: View {
+    let saved: HeartRateSettings
+    let health: Health
+    let onSaved: (HeartRateSettings) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var decade: Int?
+    @State private var maximum: String
+    @State private var busy = false
+    @State private var error = ""
+
+    init(saved: HeartRateSettings, health: Health, onSaved: @escaping (HeartRateSettings) -> Void) {
+        self.saved = saved
+        self.health = health
+        self.onSaved = onSaved
+        _decade = State(initialValue: saved.ageDecade)
+        _maximum = State(initialValue: saved.maxHeartRate.map(String.init) ?? "")
+    }
+
+    private var edited: HeartRateSettings { HeartRateSettings(ageDecade: decade, maxHeartRate: Int(maximum)) }
+
+    private var valid: Bool {
+        maximum.isEmpty || Int(maximum).map(HeartRateSettings.limits.contains) == true
+    }
+
+    private var hint: String {
+        if !valid { return "Enter a number from \(HeartRateSettings.limits.lowerBound) to \(HeartRateSettings.limits.upperBound)." }
+        guard let decade else { return maximum.isEmpty ? "Choose an age range to see a typical max." : "" }
+        let range = HeartRateSettings.suggested(decade)
+        return "Usually \(range.lowerBound)–\(range.upperBound) at your age. Use a measured number if you have one."
+    }
+
+    var body: some View {
+        Form {
+            Group {
+                Section {
+                    Picker("Age range", selection: $decade) {
+                        Text("Not set").tag(Int?.none)
+                        ForEach(HeartRateSettings.decades, id: \.self) { Text(HeartRateSettings.label($0)).tag(Int?.some($0)) }
+                    }
+                    LabeledContent("Max heart rate") {
+                        HStack(spacing: 4) {
+                            TextField("Not set", text: $maximum)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                                .accessibilityLabel("Max heart rate in beats per minute")
+                            if !maximum.isEmpty { Text("bpm").foregroundStyle(Color.marchMuted) }
+                        }
+                    }
+                } footer: {
+                    Text(hint).foregroundStyle(valid ? Color.marchMuted : Color.red)
+                }
+
+                Section {
+                    Text("Optional. Some challenges use heart rate to choose the activity type for an imported workout, by comparing its average with your max. Without a max, those workouts get the lower-intensity type.")
+                    Text("Changes apply to workouts imported from now on. Other members can’t see your max heart rate.")
+                }
+                .font(.footnote)
+                .foregroundStyle(Color.marchMuted)
+
+                if !error.isEmpty {
+                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
+                }
+            }.listRowBackground(Color.marchSurface)
+        }
+        .marchCanvas()
+        .navigationTitle("Max Heart Rate")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                if busy {
+                    ProgressView()
+                } else {
+                    Button("Save") { Task { await save() } }.disabled(!valid || edited == saved)
+                }
+            }
+        }
+        .disabled(busy)
+    }
+
+    @MainActor
+    private func save() async {
+        guard !busy else { return }
+        busy = true
+        error = ""
+        defer { busy = false }
+        do {
+            let next = edited
+            let result: AccountAPI.HeartRateResponse = try await AccountAPI.call("updateHeartRate", [
+                "ageDecade": next.ageDecade as Any? ?? NSNull(),
+                "maxHeartRate": next.maxHeartRate as Any? ?? NSNull(),
+            ])
+            if next.maxHeartRate != nil { await health.allowHeartRate() }
+            onSaved(result.heartRate)
+            dismiss()
+        } catch API.Failure.expired {
+            error = "Your session expired. Sign in again to save your heart rate."
+        } catch {
+            self.error = "Couldn’t save your heart rate. Please try again."
         }
     }
 }

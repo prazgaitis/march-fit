@@ -307,7 +307,7 @@ struct Home: View {
                     }
                 }
             } message: {
-                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile → Settings. Existing posts will remain.")
+                Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Heart rate is only used to choose the activity type, in challenges that need it, and isn’t shown. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
         .sheet(isPresented: $healthConnected) {
             RibbonCelebration(motion: .highFive, title: "Apple Health connected", detail: "Your workouts will be added automatically.")
@@ -477,7 +477,7 @@ struct Home: View {
     private func settings(_ feed: Feed) -> some View {
         List {
             Group {
-                AccountSettings(feed: feed, onChange: {
+                AccountSettings(feed: feed, health: health, onChange: {
                     Task { await refresh(syncHealth: false) }
                 })
                 Section("Workout imports") {
@@ -495,7 +495,7 @@ struct Home: View {
                     }
                     if enabled {
                         if !paused {
-                            Button("Sync now") { Task { await refresh() } }.disabled(busy)
+                            Button("Sync now") { Task { await health.allowHeartRate(); await refresh() } }.disabled(busy)
                         }
                         Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
                     }

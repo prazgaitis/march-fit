@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAction, useMutation, useQuery } from "@/lib/convex-auth-react";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
+import { AGE_DECADES, ageDecade, ageDecadeLabel } from "@repo/backend/lib/heartRate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -114,7 +115,7 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
     {
       key: "bio",
       label: "Fill out your bio",
-      description: "Gender & age (displayed as decade, e.g. 30s)",
+      description: "Gender and age range",
       complete: bioComplete,
       icon: User,
     },
@@ -347,7 +348,7 @@ function BioForm({
   currentAge?: number;
 }) {
   const [gender, setGender] = useState<string>(currentGender ?? "");
-  const [age, setAge] = useState<string>(currentAge?.toString() ?? "");
+  const [age, setAge] = useState<string>(ageDecade(currentAge)?.toString() ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const updateUser = useMutation(api.mutations.users.updateUser);
@@ -408,14 +409,18 @@ function BioForm({
           <label className="text-xs text-muted-foreground mb-1 block">
             Age
           </label>
-          <Input
-            type="number"
-            placeholder="e.g. 35"
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            min={13}
-            max={120}
-          />
+          <Select value={age} onValueChange={setAge}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select..." />
+            </SelectTrigger>
+            <SelectContent>
+              {AGE_DECADES.map((decade) => (
+                <SelectItem key={decade} value={String(decade)}>
+                  {ageDecadeLabel(decade)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       <div className="flex gap-2">

@@ -729,6 +729,8 @@ export const importHealthWorkout = mutation({
     account: v.id("users"), challengeId: v.id("challenges"), today: v.string(),
     localTime: v.string(), uuid: v.string(), day: v.string(), sport: v.string(), seconds: v.number(),
     meters: v.optional(v.number()), dualImport: v.optional(v.boolean()),
+    // Only used to pick the category. Not saved, since members can see workout details.
+    averageHeartRate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const { account, challenge: current, recentChallenge, strava } = await mobileContext(ctx, args.today);
@@ -746,15 +748,15 @@ export const importHealthWorkout = mutation({
       q.eq("userId", account).eq("challengeId", challenge.id).eq("externalId", externalId)
     ).first();
     if (existing) return "duplicate";
-    const match = await detectWorkoutType(ctx, challenge.id,
-      { type: args.sport, sport_type: args.sport }, "apple_health");
+    const match = await detectWorkoutType(ctx, challenge.id, account,
+      { type: args.sport, sport_type: args.sport, average_heartrate: args.averageHeartRate }, "apple_health");
     if (!match) return "unsupported";
     const metrics = workoutMetrics({
       elapsed_time: args.seconds, moving_time: args.seconds, distance: args.meters,
     }, match.metricMapping);
     if (await otherProviderMatch(ctx, {
       userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,
-      source: "apple_health", metrics, loggedDate: args.day, localTime: args.localTime,
+      otherIntensityId: match.otherIntensityId, source: "apple_health", metrics, loggedDate: args.day, localTime: args.localTime,
     })) return "duplicate";
     await logActivityWithLifecycle(ctx, {
       userId: account, challengeId: challenge.id, activityTypeId: match.activityTypeId,

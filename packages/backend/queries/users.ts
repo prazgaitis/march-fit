@@ -3,6 +3,9 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { coerceDateOnlyToString, formatDateOnlyFromUtcMs } from "../lib/dateOnly";
 import { notDeleted, withoutAdminNotes, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
+import { ageDecade } from "../lib/heartRate";
+import { getCurrentUser } from "../lib/ids";
+import { maxHeartRateFor } from "../lib/importedWorkout";
 import { aggregateDailyStreakPoints, computeStreak } from "../lib/streak";
 import { canViewChallenge } from "../lib/challengeAccess";
 
@@ -27,6 +30,19 @@ export const current = query({
     }
 
     return null;
+  },
+});
+
+/** The signed-in member's age range and max heart rate. Never returns anyone else's. */
+export const heartRate = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return null;
+    return {
+      ageDecade: ageDecade(user.age),
+      maxHeartRate: await maxHeartRateFor(ctx, user._id),
+    };
   },
 });
 

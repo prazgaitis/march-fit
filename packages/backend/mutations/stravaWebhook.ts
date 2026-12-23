@@ -112,6 +112,7 @@ export const createFromStrava = internalMutation({
     const detectionResult = await detectWorkoutType(
       ctx,
       args.challengeId,
+      args.userId,
       stravaActivity
     );
 
@@ -122,7 +123,7 @@ export const createFromStrava = internalMutation({
       return null;
     }
 
-    const { activityTypeId, metricMapping } = detectionResult;
+    const { activityTypeId, metricMapping, otherIntensityId } = detectionResult;
 
     // Get the activity type details for scoring
     const activityType = await ctx.db.get(activityTypeId);
@@ -354,7 +355,7 @@ export const createFromStrava = internalMutation({
       localTime: mappedActivity.localTime ?? undefined,
       source: "strava" as const,
     };
-    if (await otherProviderMatch(ctx, { ...workout, metrics: mappedActivity.metrics })) return null;
+    if (await otherProviderMatch(ctx, { ...workout, otherIntensityId, metrics: mappedActivity.metrics })) return null;
     const { id: activityId, pointsEarned } = await logActivityWithLifecycle(ctx, {
       ...workout,
       metrics: mappedActivity.metrics,

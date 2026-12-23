@@ -1,3 +1,4 @@
+import { maxHeartRateFor } from "../lib/importedWorkout";
 import { query, internalQuery, type QueryCtx } from "../_generated/server";
 import { v, type ObjectType } from "convex/values";
 import { coerceDateOnlyToString, dateOnlyToUtcMs } from "../lib/dateOnly";
@@ -778,8 +779,11 @@ export const getUserActivitiesForStravaDebug = query({
 export const getScoringPreviewData = internalQuery({
   args: {
     challengeId: v.id("challenges"),
+    userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    const maxHeartRate = await maxHeartRateFor(ctx, args.userId);
+
     // Get all activity types for this challenge
     const activityTypes = await ctx.db
       .query("activityTypes")
@@ -794,6 +798,7 @@ export const getScoringPreviewData = internalQuery({
       .collect();
 
     return {
+      maxHeartRate,
       activityTypes: activityTypes.map((at) => ({
         _id: at._id,
         name: at.name,

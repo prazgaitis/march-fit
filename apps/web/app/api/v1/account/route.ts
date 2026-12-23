@@ -31,6 +31,11 @@ type ChallengeDoc = {
   allowGenderEdit?: boolean;
 };
 
+type HeartRate = {
+  ageDecade: number | null;
+  maxHeartRate: number | null;
+};
+
 type InvitedUser = {
   id: string;
   username: string;
@@ -59,6 +64,11 @@ const command = z.discriminatedUnion("action", [
     avatarPhoto: cfiId.optional(),
     removeAvatar: z.boolean().optional(),
     gender: z.enum(["male", "female"]).optional(),
+  }),
+  z.object({
+    action: z.literal("updateHeartRate"),
+    ageDecade: z.number().int().nullable(),
+    maxHeartRate: z.number().int().nullable(),
   }),
   z.object({
     action: z.literal("invites"),
@@ -154,11 +164,12 @@ export async function POST(request: Request) {
 
     switch (a.action) {
       case "profile": {
-        const [ctx, integrations] = await Promise.all([
+        const [ctx, integrations, heartRate] = await Promise.all([
           homeData.context(a.today),
           fetchAuthQuery<IntegrationDoc[]>(q.integrations.getByUser, {
             userId: viewer._id,
           }),
+          fetchAuthQuery<HeartRate | null>(q.users.heartRate, {}),
         ]);
         const challenge = ctx.challenge
           ? await fetchAuthQuery<ChallengeDoc | null>(q.challenges.getById, {
@@ -171,6 +182,7 @@ export async function POST(request: Request) {
 
         return mobileJson({
           user: formatUser(viewer),
+          heartRate: heartRate ?? { ageDecade: null, maxHeartRate: null },
           allowGenderEdit: Boolean(challenge?.allowGenderEdit),
           strava: {
             connected: Boolean(activeStrava),
@@ -247,6 +259,15 @@ export async function POST(request: Request) {
         };
 
         return mobileJson({ user: formatUser(updatedUser) });
+      }
+
+      case "updateHeartRate": {
+        const heartRate: HeartRate = {
+          ageDecade: a.ageDecade,
+          maxHeartRate: a.maxHeartRate,
+        };
+        await mutate(m.users.updateHeartRate, heartRate);
+        return mobileJson({ heartRate });
       }
 
       case "invites":
