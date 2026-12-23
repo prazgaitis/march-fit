@@ -19,6 +19,9 @@ Stories scroll away with the iPhone feed, and notifications open the thing they 
 - [x] Web notification list uses the workout's own challenge
 - [x] Tapping a push opens its item, with the list behind it
 
+## Workout page
+- [x] Laid out like a feed post, photo edge to edge, instead of a settings-style card
+
 ## Colours
 - [x] Workout page, log form and edit form use the navy theme
 

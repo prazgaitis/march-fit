@@ -258,7 +258,7 @@ private struct WorkoutMediaGallery: View {
         } else {
             AsyncImage(url: item.url) { phase in
                 if let image = phase.image {
-                    image.resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+                    image.resizable().scaledToFit()
                 } else if phase.error != nil {
                     Text("Photo unavailable").foregroundStyle(.secondary)
                 } else {
@@ -321,122 +321,31 @@ struct WorkoutDetail: View {
     private var workoutAPI: WorkoutAPI { WorkoutAPI(challenge: api.challenge) }
 
     var body: some View {
-        List {
-            Group {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
                 if let detail {
-                    Section {
-                        HStack(spacing: 10) {
-                            MemberAvatar(name: detail.author.title, url: detail.author.avatarUrl, size: 36)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(detail.author.title).fontWeight(.semibold)
-                                Text("@\(detail.author.username)").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        Text(detail.sport).font(.title2.bold())
-                        Text(detail.day + " · " + (detail.source ?? "manual").replacingOccurrences(of: "_", with: " ").capitalized)
-                            .foregroundStyle(.secondary)
-                        if let notes = detail.notes, !notes.isEmpty {
-                            Text(notes)
-                        }
-                        if !detail.taggedUsers.isEmpty {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 6) {
-                                    ForEach(detail.taggedUsers) { person in
-                                        Text("@\(person.username)")
-                                            .font(.caption.weight(.medium))
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 4)
-                                            .background(Color.marchLink.opacity(0.12), in: Capsule())
-                                            .foregroundStyle(Color.marchLink)
-                                    }
-                                }
-                            }
-                        }
-                        if !detail.media.isEmpty {
-                            WorkoutMediaGallery(items: detail.media)
-                                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                        }
-                        HStack {
-                            Button {
-                                Task { await toggleRepost() }
-                            } label: {
-                                Label(
-                                    repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
-                                    systemImage: "arrow.2.squarepath"
-                                )
-                                .foregroundStyle(reposted ? Color.marchLink : .primary)
-                            }
-                            .disabled(reposting)
-                            .buttonStyle(.borderless)
-                            Spacer()
-                        }
-                    }
-
-                    Section("Score") {
-                        ForEach(detail.metrics, id: \.key) { metric in
-                            LabeledContent(
-                                metric.key.replacingOccurrences(of: "_", with: " ").capitalized,
-                                value: metric.value.formatted(.number.precision(.fractionLength(0...2)))
-                            )
-                        }
-                        if !detail.bonuses.isEmpty {
-                            LabeledContent(
-                                "Before bonuses",
-                                value: (detail.points - detail.bonuses.reduce(0) { $0 + $1.bonusPoints }).formatted()
-                            )
-                        }
-                        ForEach(detail.bonuses.indices, id: \.self) { index in
-                            let bonus = detail.bonuses[index]
-                            LabeledContent(bonus.description, value: bonus.bonusPoints.formatted())
-                        }
-                        LabeledContent("Total points", value: detail.points.formatted()).bold()
-                    }
-
-                    if detail.owner {
-                        Section("Manage workout") {
-                            Button {
-                                editing = true
-                            } label: {
-                                Label("Edit workout", systemImage: "pencil")
-                            }
-                            .disabled(deleting)
-
-                            Button(role: .destructive) {
-                                confirmingDelete = true
-                            } label: {
-                                Label(deleting ? "Deleting…" : "Delete workout", systemImage: "trash")
-                            }
-                            .disabled(deleting)
-                        }
-                    } else {
-                        Section("Flag for review") {
-                            if sent {
-                                Label("Sent for review", systemImage: "checkmark.circle")
-                            } else {
-                                TextField("What looks incorrect?", text: $reason, axis: .vertical)
-                                Button("Submit flag", role: .destructive) { Task { await submitFlag() } }
-                                    .disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            }
-                        }
-                    }
+                    post(detail)
+                    score(detail)
+                    if detail.owner { manage } else { flag }
                 } else if !failed {
-                    ProgressView()
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
 
                 if !actionError.isEmpty {
-                    Section {
-                        Text(actionError).foregroundStyle(.red)
-                    }
+                    Text(actionError).foregroundStyle(.red)
                 }
 
                 if failed {
                     if detail == nil {
                         Button("Activity unavailable. Retry") { Task { await load() } }
+                            .frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
                         Text("Couldn’t flag this activity. Please try again.")
                     }
                 }
-            }.listRowBackground(Color.marchSurface)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 32)
         }
         .marchCanvas()
         .navigationTitle("Activity")
@@ -483,6 +392,115 @@ struct WorkoutDetail: View {
         }
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    /// Laid out like a feed post, with the photo running edge to edge.
+    @ViewBuilder private func post(_ detail: Detail) -> some View {
+        HStack(spacing: 10) {
+            MemberAvatar(name: detail.author.title, url: detail.author.avatarUrl)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(detail.author.title).fontWeight(.semibold)
+                Text("@\(detail.author.username)").foregroundStyle(Color.marchMuted)
+            }.font(.subheadline)
+        }
+        if !detail.media.isEmpty {
+            WorkoutMediaGallery(items: detail.media).padding(.horizontal, -16)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(detail.sport).font(.title2.bold())
+            Text(dateLabel(detail.day) + " · " + (detail.source ?? "manual").replacingOccurrences(of: "_", with: " ").capitalized)
+                .font(.subheadline).foregroundStyle(Color.marchMuted)
+        }
+        if let notes = detail.notes, !notes.isEmpty {
+            Text(notes)
+        }
+        if !detail.taggedUsers.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(detail.taggedUsers) { person in
+                        Text("@\(person.username)")
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.marchLink.opacity(0.12), in: Capsule())
+                            .foregroundStyle(Color.marchLink)
+                    }
+                }
+            }
+        }
+        Button {
+            Task { await toggleRepost() }
+        } label: {
+            Label(
+                repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
+                systemImage: "arrow.2.squarepath"
+            )
+            .font(.subheadline)
+            .foregroundStyle(reposted ? Color.marchLink : .marchMuted)
+            .frame(minHeight: 44)
+        }
+        .disabled(reposting)
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func score(_ detail: Detail) -> some View {
+        Divider()
+        ForEach(detail.metrics, id: \.key) { metric in
+            LabeledContent(
+                metric.key.replacingOccurrences(of: "_", with: " ").capitalized,
+                value: metric.value.formatted(.number.precision(.fractionLength(0...2)))
+            )
+        }
+        if !detail.bonuses.isEmpty {
+            LabeledContent(
+                "Before bonuses",
+                value: (detail.points - detail.bonuses.reduce(0) { $0 + $1.bonusPoints }).formatted()
+            )
+        }
+        ForEach(detail.bonuses.indices, id: \.self) { index in
+            let bonus = detail.bonuses[index]
+            LabeledContent(bonus.description, value: bonus.bonusPoints.formatted())
+        }
+        LabeledContent("Total points") {
+            Text(detail.points.formatted()).foregroundStyle(Color.marchBonus)
+        }.bold()
+        Divider()
+    }
+
+    @ViewBuilder private var manage: some View {
+        Button {
+            editing = true
+        } label: {
+            Label("Edit workout", systemImage: "pencil").frame(minHeight: 44)
+        }
+        .disabled(deleting)
+        Button(role: .destructive) {
+            confirmingDelete = true
+        } label: {
+            Label(deleting ? "Deleting…" : "Delete workout", systemImage: "trash").frame(minHeight: 44)
+        }
+        .disabled(deleting)
+    }
+
+    @ViewBuilder private var flag: some View {
+        if sent {
+            Label("Sent for review", systemImage: "checkmark.circle")
+        } else {
+            Text("Flag for review").font(.subheadline.weight(.semibold)).foregroundStyle(Color.marchMuted)
+            TextField("What looks incorrect?", text: $reason, axis: .vertical)
+                .padding(12)
+                .background(Color.marchSurface, in: RoundedRectangle(cornerRadius: 11))
+            Button("Submit flag", role: .destructive) { Task { await submitFlag() } }
+                .disabled(busy || reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    private func dateLabel(_ day: String) -> String {
+        guard let date = try? Date(day, strategy: .iso8601.year().month().day()) else { return day }
+        // The day is a calendar date, so read it back in the zone it was parsed in.
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()
+        style.timeZone = .gmt
+        return date.formatted(style)
     }
 
     private func notifyChanged() {
