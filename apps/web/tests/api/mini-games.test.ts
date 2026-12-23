@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import { insertTestActivity } from "../helpers/activities";
 
 // Fixed base timestamp within the test challenge window (Jan 10 2024)
@@ -812,7 +812,7 @@ describe('Mini-Games Scoring', () => {
         });
       });
 
-      const status = await t.query(api.queries.miniGames.getUserStatus, {
+      const status = await (await asSiteAdmin(t)).query(api.queries.miniGames.getUserStatus, {
         challengeId,
         userId: user1,
       });

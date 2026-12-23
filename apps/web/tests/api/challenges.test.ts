@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { api } from '@repo/backend';
+import { api, internal } from '@repo/backend';
 import { dateOnlyToUtcMs } from '@/lib/date-only';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import { insertTestActivity } from "../helpers/activities";
 import type { Id } from '@repo/backend/_generated/dataModel';
 
@@ -33,7 +33,7 @@ describe('Challenges Logic', () => {
       await createTestChallenge(t, userId);
 
       // Execute
-      const challenges = await t.query(api.queries.challenges.listForUser, {
+      const challenges = await t.query(internal.queries.challenges.listForUser, {
         userId: userId,
       });
 
@@ -71,7 +71,7 @@ describe('Challenges Logic', () => {
       }
 
       // Test with pagination
-      const challenges = await t.query(api.queries.challenges.listForUser, {
+      const challenges = await t.query(internal.queries.challenges.listForUser, {
         userId,
         limit: 10,
         offset: 0
@@ -127,7 +127,7 @@ describe('Challenges Logic', () => {
         });
       });
 
-      const challenges = await t.query(api.queries.challenges.listForUser, {
+      const challenges = await t.query(internal.queries.challenges.listForUser, {
         userId: userId as Id<'users'>,
       });
 
@@ -477,7 +477,7 @@ describe('Challenges Logic', () => {
         });
       });
 
-      const result = await t.query(api.queries.challenges.getDashboardData, {
+      const result = await (await asSiteAdmin(t)).query(api.queries.challenges.getDashboardData, {
         challengeId: challengeId as Id<'challenges'>,
         userId: userId as Id<'users'>,
       });

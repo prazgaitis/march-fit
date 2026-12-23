@@ -51,9 +51,6 @@ interface ParticipantWithStrava {
   integration: {
     id: string;
     athleteId?: number;
-    accessToken: string;
-    refreshToken: string;
-    expiresAt?: number;
   };
 }
 
@@ -179,11 +176,8 @@ export function StravaPreviewClient({
 
     try {
       const result = await fetchActivities({
-        integrationId: selectedParticipant.integration.id as Id<"userIntegrations">,
+        userId: selectedParticipant.id as Id<"users">,
         challengeId: challengeId as Id<"challenges">,
-        accessToken: selectedParticipant.integration.accessToken,
-        refreshToken: selectedParticipant.integration.refreshToken,
-        expiresAt: selectedParticipant.integration.expiresAt ?? 0,
         perPage: 20,
       });
 

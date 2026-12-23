@@ -220,11 +220,7 @@ export function UserProfileContent({
     (integration: {
       service: string;
       revoked: boolean;
-      accessToken?: string;
-    }) =>
-      integration.service === "strava" &&
-      integration.revoked === false &&
-      integration.accessToken,
+    }) => integration.service === "strava" && !integration.revoked,
   );
   const showStravaCard = followData?.isOwnProfile && integrations && !hasStrava;
   const profilePath = `/challenges/${challengeId}/users/${profileUserId}`;

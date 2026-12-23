@@ -1,9 +1,11 @@
-import { query } from "../_generated/server";
+import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id, Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import { canViewActivity, emptyPage } from "../lib/challengeAccess";
 
 async function enrichComments(
   ctx: QueryCtx,
@@ -59,6 +61,8 @@ export const getByActivityId = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
+    if (!(await canViewActivity(ctx, args.activityId))) return emptyPage();
+
     const user = await getCurrentUser(ctx);
 
     // Use the compound index to filter by parentType at the DB level so that
@@ -89,6 +93,26 @@ export const getByActivityId = query({
   },
 });
 
+async function readFeedbackComments(
+  ctx: QueryCtx,
+  feedbackId: Id<"feedback">,
+  viewerId: Id<"users">,
+) {
+  const comments = await ctx.db
+    .query("comments")
+    .withIndex("feedbackId", (q) => q.eq("feedbackId", feedbackId))
+    .order("asc")
+    .collect();
+  const enriched = await enrichComments(
+    ctx,
+    comments.filter((c) => c.parentType === "feedback"),
+    viewerId,
+  );
+  return enriched
+    .filter((item) => item.author !== null)
+    .map((item) => ({ ...item, author: item.author! }));
+}
+
 // Get comments for a feedback item
 export const getByFeedbackId = query({
   args: {
@@ -100,23 +124,21 @@ export const getByFeedbackId = query({
 
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback) throw new Error("Feedback not found");
+    if (
+      feedback.userId !== user._id &&
+      !(await isCurrentUserChallengeAdmin(ctx, feedback.challengeId))
+    ) {
+      throw new Error("Not authorized");
+    }
 
-    const comments = await ctx.db
-      .query("comments")
-      .withIndex("feedbackId", (q) => q.eq("feedbackId", args.feedbackId))
-      .order("asc")
-      .collect();
-
-    const feedbackComments = comments.filter(
-      (c) => c.parentType === "feedback",
-    );
-
-    const enriched = await enrichComments(ctx, feedbackComments, user._id);
-    return enriched.filter((item) => item.author !== null).map((item) => ({
-      ...item,
-      author: item.author!,
-    }));
+    return readFeedbackComments(ctx, args.feedbackId, user._id);
   },
+});
+
+/** For the HTTP API, which checks access itself. */
+export const getByFeedbackIdInternal = internalQuery({
+  args: { feedbackId: v.id("feedback"), userId: v.id("users") },
+  handler: (ctx, args) => readFeedbackComments(ctx, args.feedbackId, args.userId),
 });
 
 // Get admin comments for a flagged activity

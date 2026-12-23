@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import type { Id } from '@repo/backend/_generated/dataModel';
 import { insertTestActivity } from "../helpers/activities";
 
@@ -121,7 +121,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
       await ctx.db.delete(challengeId);
     });
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -131,7 +131,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
   it('should return empty categories when no activities exist', async () => {
     const { challengeId } = await setupChallenge();
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -145,7 +145,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
   it('should return correct totalWeeks and weekNumber metadata', async () => {
     const { challengeId } = await setupChallenge();
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 3,
     });
@@ -158,14 +158,14 @@ describe('getWeeklyCategoryLeaderboard', () => {
     const { challengeId } = await setupChallenge();
 
     // Week 0 should clamp to 1
-    const low = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const low = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 0,
     });
     expect(low!.weekNumber).toBe(1);
 
     // Week 99 should clamp to totalWeeks (4)
-    const high = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const high = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 99,
     });
@@ -192,7 +192,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(bob, challengeId, runningType, Date.UTC(2024, 0, 4), 40);
     await insertActivity(bob, challengeId, liftingType, Date.UTC(2024, 0, 4), 25);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -242,7 +242,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     );
     await insertActivity(bob, challengeId, runningType, Date.UTC(2024, 0, 4), 40);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -268,7 +268,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 10), 200);
 
     // Query week 1: should only see 100 pts
-    const week1 = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const week1 = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -276,7 +276,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     expect(week1!.categories[0].entries[0].weeklyPoints).toBe(100);
 
     // Query week 2: should only see 200 pts
-    const week2 = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const week2 = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 2,
     });
@@ -284,7 +284,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     expect(week2!.categories[0].entries[0].weeklyPoints).toBe(200);
 
     // Query week 3: no activities
-    const week3 = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const week3 = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 3,
     });
@@ -299,7 +299,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
 
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 50);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -324,7 +324,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, aType, Date.UTC(2024, 0, 2), 10);
     await insertActivity(alice, challengeId, uncatType, Date.UTC(2024, 0, 2), 10);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -349,7 +349,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 75);
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 2), 50);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -385,7 +385,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
       await insertActivity(userId, challengeId, actType, Date.UTC(2024, 0, 2), (8 - i) * 10);
     }
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -413,7 +413,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
 
     // No activities for strength category
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -434,7 +434,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 3), 20);
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 5), 30);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -453,7 +453,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, running, Date.UTC(2024, 0, 2), 30);
     await insertActivity(alice, challengeId, cycling, Date.UTC(2024, 0, 3), 20);
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -484,7 +484,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 100); // week 1
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 10), 200); // week 2
 
-    const result = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -519,7 +519,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 11), 5);   // week 2
 
     // Week 1 winner should be Bob (50), not Alice (10 week-1, 999 cumulative)
-    const week1 = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const week1 = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 1,
     });
@@ -529,7 +529,7 @@ describe('getWeeklyCategoryLeaderboard', () => {
     expect(week1!.categories[0].entries[1].weeklyPoints).toBe(10);
 
     // Week 2 winner should be Alice (999), not Bob (5)
-    const week2 = await t.query(api.queries.participations.getWeeklyCategoryLeaderboard, {
+    const week2 = await (await asSiteAdmin(t)).query(api.queries.participations.getWeeklyCategoryLeaderboard, {
       challengeId,
       weekNumber: 2,
     });

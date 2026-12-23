@@ -1,7 +1,7 @@
 "use node";
 
 import { action } from "../_generated/server";
-import { internal } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { resend } from "../lib/resend";
@@ -34,6 +34,16 @@ export const generateXLSX = action({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    const [{ isAdmin }, requested] = await Promise.all([
+      ctx.runQuery(api.queries.participations.isUserChallengeAdmin, {
+        challengeId: args.challengeId,
+      }),
+      ctx.runQuery(internal.queries.exports.getById, { exportId: args.exportId }),
+    ]);
+    if (!isAdmin || requested?.challengeId !== args.challengeId) {
+      throw new Error("Not authorized - challenge admin required");
+    }
+
     await ctx.runMutation(internal.mutations.exports.markProcessing, {
       exportId: args.exportId,
     });

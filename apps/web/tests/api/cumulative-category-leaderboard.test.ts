@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { api } from '@repo/backend';
-import { createTestContext, createTestUser } from '../helpers/convex';
+import { createTestContext, createTestUser, asSiteAdmin } from '../helpers/convex';
 import type { Id } from '@repo/backend/_generated/dataModel';
 import { insertTestActivity } from "../helpers/activities";
 
@@ -155,7 +155,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
       await ctx.db.delete(challengeId);
     });
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
     expect(result).toBeNull();
@@ -164,7 +164,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
   it('should return empty categories when no activities exist', async () => {
     const { challengeId } = await setupChallenge();
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -183,7 +183,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 50);
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 2), 40);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -212,7 +212,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     const charlie = await createParticipant(challengeId, 'charlie@test.com', 'Charlie');
     await insertActivity(charlie, challengeId, actType, Date.UTC(2024, 0, 2), 30);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -238,7 +238,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(charlie, challengeId, actType, Date.UTC(2024, 0, 2), 80);
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 2), 50);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -267,7 +267,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 10), 75); // week 2
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 18), 25); // week 3
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -288,7 +288,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 3), 999, Date.now());
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 2), 50);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -320,7 +320,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
       await insertActivity(m, challengeId, actType, Date.UTC(2024, 0, 2), (7 - i) * 10);
     }
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -349,7 +349,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 100);
     await insertActivity(bob, challengeId, actType, Date.UTC(2024, 0, 2), 150);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -382,7 +382,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, aType, Date.UTC(2024, 0, 2), 10);
     await insertActivity(alice, challengeId, uncatType, Date.UTC(2024, 0, 2), 10);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -403,7 +403,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     await insertActivity(alice, challengeId, running, Date.UTC(2024, 0, 2), 30);
     await insertActivity(alice, challengeId, cycling, Date.UTC(2024, 0, 5), 20);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 
@@ -419,7 +419,7 @@ describe('getCumulativeCategoryLeaderboard', () => {
     const alice = await createParticipant(challengeId, 'alice@test.com', 'Alice', 'female');
     await insertActivity(alice, challengeId, actType, Date.UTC(2024, 0, 2), 50);
 
-    const result = await t.query(api.queries.participations.getCumulativeCategoryLeaderboard, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.participations.getCumulativeCategoryLeaderboard, {
       challengeId,
     });
 

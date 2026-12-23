@@ -1,5 +1,6 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * List all integration mappings for a challenge
@@ -10,6 +11,8 @@ export const listByChallenge = query({
     service: v.optional(v.union(v.literal("strava"), v.literal("apple_health"))),
   },
   handler: async (ctx, args) => {
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
+
     let mappings = await ctx.db
       .query("integrationMappings")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -34,25 +37,3 @@ export const listByChallenge = query({
   },
 });
 
-/**
- * Get a specific mapping by external type
- */
-export const getByExternalType = query({
-  args: {
-    challengeId: v.id("challenges"),
-    service: v.union(v.literal("strava"), v.literal("apple_health")),
-    externalType: v.string(),
-  },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("integrationMappings")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("service"), args.service),
-          q.eq(q.field("externalType"), args.externalType)
-        )
-      )
-      .first();
-  },
-});

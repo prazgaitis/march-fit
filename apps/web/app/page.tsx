@@ -10,9 +10,8 @@ import { primaryPill } from "@/components/site/pill";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
 import { chooseHomePath, getChallengePhase, phaseLabel } from "@/lib/challenge-phase";
-import { getConvexClient } from "@/lib/convex-server";
 import { formatDateRange, toDateOnly } from "@/lib/date-only";
-import { getToken } from "@/lib/server-auth";
+import { fetchAuthQuery, getToken } from "@/lib/server-auth";
 import { getCachedFeaturedChallenge, getFeaturedChallenge, serverToday } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +25,13 @@ export const metadata: Metadata = {
 async function getHomePath(userId: Id<"users">): Promise<string> {
   try {
     const [joined, featured] = await Promise.all([
-      getConvexClient().query(api.queries.participations.getUserChallenges, {
+      fetchAuthQuery<Doc<"challenges">[]>(api.queries.participations.getUserChallenges, {
         userId,
       }),
       getFeaturedChallenge(),
     ]);
     return chooseHomePath(
-      (joined as Doc<"challenges">[]).map((c) => ({
+      joined.map((c) => ({
         id: c._id,
         startDate: toDateOnly(c.startDate),
         endDate: toDateOnly(c.endDate),

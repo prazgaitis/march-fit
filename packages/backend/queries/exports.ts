@@ -1,5 +1,6 @@
 import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import { notDeleted } from "../lib/activityFilters";
 
 /**
@@ -10,8 +11,7 @@ export const listByChallenge = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) return [];
 
     const exports = await ctx.db
       .query("exports")

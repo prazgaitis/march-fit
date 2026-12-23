@@ -6,7 +6,7 @@ import {
   createTestUser,
   createTestChallenge,
   createTestActivityType,
-  createTestParticipation,
+  createTestParticipation, asSiteAdmin
 } from '../helpers/convex';
 import type { Id } from '@repo/backend/_generated/dataModel';
 import { insertTestActivity } from "../helpers/activities";
@@ -154,7 +154,7 @@ describe('editActivity mutation', () => {
       });
     });
 
-    const leaderboard = await t.query(api.queries.participations.getFullLeaderboard, {
+    const leaderboard = await (await asSiteAdmin(t)).query(api.queries.participations.getFullLeaderboard, {
       challengeId: challengeId as Id<'challenges'>,
     });
 

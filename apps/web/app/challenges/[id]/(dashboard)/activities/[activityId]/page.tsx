@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { getCurrentUser } from "@/lib/auth";
 import { ActivityDetailContent } from "./activity-detail-content";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface ActivityDetailPageProps {
   params: Promise<{ id: string; activityId: string }>;
@@ -13,14 +13,13 @@ interface ActivityDetailPageProps {
 export default async function ActivityDetailPage({
   params,
 }: ActivityDetailPageProps) {
-  const convex = getConvexClient();
   const [user, { id: challengeId, activityId }] = await Promise.all([
     getCurrentUser(),
     params,
   ]);
   if (!user) return null;
 
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId: challengeId as Id<"challenges">,
   });
 

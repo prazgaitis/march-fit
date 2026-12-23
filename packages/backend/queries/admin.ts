@@ -1,5 +1,5 @@
 import { query, internalQuery, type QueryCtx } from "../_generated/server";
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
 import { coerceDateOnlyToString, dateOnlyToUtcMs } from "../lib/dateOnly";
 import { notDeleted } from "../lib/activityFilters";
 import { getCurrentUser } from "../lib/ids";
@@ -49,7 +49,7 @@ async function getChallengeAdminUser(
 /**
  * List all users (for debugging)
  */
-export const listUsers = query({
+export const listUsers = internalQuery({
   args: {
     email: v.optional(v.string()),
   },
@@ -72,7 +72,7 @@ export const listUsers = query({
 /**
  * Check for activities outside challenge date bounds
  */
-export const checkOutOfBoundsActivities = query({
+export const checkOutOfBoundsActivities = internalQuery({
   args: {},
   handler: async (ctx) => {
     const challenges = await ctx.db.query("challenges").collect();
@@ -147,272 +147,301 @@ export const checkOutOfBoundsActivities = query({
   },
 });
 
+const listFlaggedActivitiesArgs = {
+  challengeId: v.id("challenges"),
+  status: v.optional(v.union(v.literal("pending"), v.literal("resolved"))),
+  participantId: v.optional(v.id("users")),
+  search: v.optional(v.string()),
+  limit: v.optional(v.number()),
+  offset: v.optional(v.number()),
+};
+
+async function loadFlaggedActivities(ctx: QueryCtx, args: ObjectType<typeof listFlaggedActivitiesArgs>) {
+  const limit = args.limit ?? 50;
+  const offset = args.offset ?? 0;
+
+  // Get flagged activities for this challenge using compound index
+  let activities = await ctx.db
+    .query("activities")
+    .withIndex("challengeFlagged", (q) =>
+      q.eq("challengeId", args.challengeId).eq("flagged", true),
+    )
+    .filter(notDeleted)
+    .collect();
+
+  // Filter by status if provided
+  if (args.status) {
+    activities = activities.filter((a) => a.resolutionStatus === args.status);
+  }
+
+  // Filter by participant if provided
+  if (args.participantId) {
+    activities = activities.filter((a) => a.userId === args.participantId);
+  }
+
+  // Sort by flaggedAt descending, then createdAt descending
+  activities.sort((a, b) => {
+    const aFlagged = a.flaggedAt ?? 0;
+    const bFlagged = b.flaggedAt ?? 0;
+    if (bFlagged !== aFlagged) return bFlagged - aFlagged;
+    return b.createdAt - a.createdAt;
+  });
+
+  const total = activities.length;
+  const paginatedActivities = activities.slice(offset, offset + limit);
+
+  // Fetch related data
+  const items = await Promise.all(
+    paginatedActivities.map(async (activity) => {
+      const user = await ctx.db.get(activity.userId);
+      const activityType = activity.activityTypeId
+        ? await ctx.db.get(activity.activityTypeId)
+        : null;
+
+      // Apply search filter
+      if (args.search) {
+        const searchLower = args.search.toLowerCase();
+        const nameMatch = user?.name?.toLowerCase().includes(searchLower);
+        const emailMatch = user?.email?.toLowerCase().includes(searchLower);
+        const reasonMatch = activity.flaggedReason
+          ?.toLowerCase()
+          .includes(searchLower);
+
+        if (!nameMatch && !emailMatch && !reasonMatch) {
+          return null;
+        }
+      }
+
+      return {
+        activity: {
+          id: activity._id,
+          flaggedReason: activity.flaggedReason,
+          flaggedAt: activity.flaggedAt,
+          resolutionStatus: activity.resolutionStatus,
+          pointsEarned: activity.pointsEarned,
+          loggedDate: activity.loggedDate,
+          notes: activity.notes,
+        },
+        participant: user
+          ? {
+              id: user._id,
+              name: user.name,
+              email: user.email,
+              avatarUrl: user.avatarUrl,
+            }
+          : null,
+        activityType: activityType
+          ? {
+              id: activityType._id,
+              name: activityType.name,
+            }
+          : null,
+      };
+    }),
+  );
+
+  return {
+    items: items.filter((item) => item !== null && item.participant !== null),
+    total,
+  };
+}
+
 /**
  * List flagged activities for a challenge
  */
 export const listFlaggedActivities = query({
-  args: {
-    challengeId: v.id("challenges"),
-    status: v.optional(v.union(v.literal("pending"), v.literal("resolved"))),
-    participantId: v.optional(v.id("users")),
-    search: v.optional(v.string()),
-    limit: v.optional(v.number()),
-    offset: v.optional(v.number()),
-  },
+  args: listFlaggedActivitiesArgs,
   handler: async (ctx, args) => {
-    const limit = args.limit ?? 50;
-    const offset = args.offset ?? 0;
-
-    // Get flagged activities for this challenge using compound index
-    let activities = await ctx.db
-      .query("activities")
-      .withIndex("challengeFlagged", (q) =>
-        q.eq("challengeId", args.challengeId).eq("flagged", true),
-      )
-      .filter(notDeleted)
-      .collect();
-
-    // Filter by status if provided
-    if (args.status) {
-      activities = activities.filter((a) => a.resolutionStatus === args.status);
+    if (!(await getChallengeAdminUser(ctx, args.challengeId))) {
+      return { items: [], total: 0 };
     }
-
-    // Filter by participant if provided
-    if (args.participantId) {
-      activities = activities.filter((a) => a.userId === args.participantId);
-    }
-
-    // Sort by flaggedAt descending, then createdAt descending
-    activities.sort((a, b) => {
-      const aFlagged = a.flaggedAt ?? 0;
-      const bFlagged = b.flaggedAt ?? 0;
-      if (bFlagged !== aFlagged) return bFlagged - aFlagged;
-      return b.createdAt - a.createdAt;
-    });
-
-    const total = activities.length;
-    const paginatedActivities = activities.slice(offset, offset + limit);
-
-    // Fetch related data
-    const items = await Promise.all(
-      paginatedActivities.map(async (activity) => {
-        const user = await ctx.db.get(activity.userId);
-        const activityType = activity.activityTypeId
-          ? await ctx.db.get(activity.activityTypeId)
-          : null;
-
-        // Apply search filter
-        if (args.search) {
-          const searchLower = args.search.toLowerCase();
-          const nameMatch = user?.name?.toLowerCase().includes(searchLower);
-          const emailMatch = user?.email?.toLowerCase().includes(searchLower);
-          const reasonMatch = activity.flaggedReason
-            ?.toLowerCase()
-            .includes(searchLower);
-
-          if (!nameMatch && !emailMatch && !reasonMatch) {
-            return null;
-          }
-        }
-
-        return {
-          activity: {
-            id: activity._id,
-            flaggedReason: activity.flaggedReason,
-            flaggedAt: activity.flaggedAt,
-            resolutionStatus: activity.resolutionStatus,
-            pointsEarned: activity.pointsEarned,
-            loggedDate: activity.loggedDate,
-            notes: activity.notes,
-          },
-          participant: user
-            ? {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                avatarUrl: user.avatarUrl,
-              }
-            : null,
-          activityType: activityType
-            ? {
-                id: activityType._id,
-                name: activityType.name,
-              }
-            : null,
-        };
-      }),
-    );
-
-    return {
-      items: items.filter((item) => item !== null && item.participant !== null),
-      total,
-    };
+    return loadFlaggedActivities(ctx, args);
   },
 });
+
+/** For the HTTP API, which checks the API key and admin role itself. */
+export const listFlaggedActivitiesInternal = internalQuery({
+  args: listFlaggedActivitiesArgs,
+  handler: loadFlaggedActivities,
+});
+
+const getFlaggedActivityDetailArgs = {
+  activityId: v.id("activities"),
+};
+
+async function loadFlaggedActivityDetail(ctx: QueryCtx, args: ObjectType<typeof getFlaggedActivityDetailArgs>) {
+  const activity = await ctx.db.get(args.activityId);
+  if (!activity || activity.deletedAt) {
+    return null;
+  }
+
+  const [user, activityType, history, flagRecords, commentCount] =
+    await Promise.all([
+      ctx.db.get(activity.userId),
+      activity.activityTypeId
+        ? ctx.db.get(activity.activityTypeId)
+        : Promise.resolve(null),
+      ctx.db
+        .query("activityFlagHistory")
+        .withIndex("activityId", (q) =>
+          q.eq("activityId", args.activityId),
+        )
+        .collect(),
+      ctx.db
+        .query("flags")
+        .withIndex("activityId", (q) =>
+          q.eq("activityId", args.activityId),
+        )
+        .collect(),
+      ctx.db
+        .query("comments")
+        .withIndex("activityIdByType", (q) =>
+          q
+            .eq("activityId", args.activityId)
+            .eq("parentType", "activity"),
+        )
+        .collect()
+        .then((c) => c.length),
+    ]);
+
+  // Resolve media URLs from storage
+  const mediaUrls =
+    activity.mediaIds && activity.mediaIds.length > 0
+      ? (
+          await Promise.all(
+            activity.mediaIds.map((storageId) =>
+              ctx.storage.getUrl(storageId),
+            ),
+          )
+        ).filter((url): url is string => url !== null)
+      : [];
+
+  // Sort history by createdAt descending
+  history.sort((a, b) => b.createdAt - a.createdAt);
+
+  // Fetch actors for history entries
+  const historyWithActors = await Promise.all(
+    history.map(async (entry) => {
+      const actor = await ctx.db.get(entry.actorId);
+      return {
+        entry: {
+          id: entry._id,
+          actionType: entry.actionType,
+          payload: entry.payload,
+          createdAt: entry.createdAt,
+        },
+        actor: actor
+          ? {
+              id: actor._id,
+              name: actor.name,
+              email: actor.email,
+              avatarUrl: actor.avatarUrl,
+            }
+          : null,
+      };
+    }),
+  );
+
+  // Fetch flagger user info for each flag record
+  const flaggers = await Promise.all(
+    flagRecords.map(async (flag) => {
+      const flagger = await ctx.db.get(flag.flaggerUserId);
+      return {
+        id: flag._id,
+        reason: flag.reason,
+        createdAt: flag.createdAt,
+        resolved: flag.resolved,
+        flagger: flagger
+          ? {
+              id: flagger._id,
+              name: flagger.name,
+              email: flagger.email,
+              avatarUrl: flagger.avatarUrl,
+              username: flagger.username,
+            }
+          : null,
+      };
+    }),
+  );
+
+  // Sort flaggers by createdAt descending (most recent first)
+  flaggers.sort((a, b) => b.createdAt - a.createdAt);
+
+  return {
+    activity: {
+      id: activity._id,
+      challengeId: activity.challengeId,
+      activityTypeId: activity.activityTypeId,
+      flagged: activity.flagged,
+      flaggedReason: activity.flaggedReason,
+      flaggedAt: activity.flaggedAt,
+      resolutionStatus: activity.resolutionStatus,
+      resolutionNotes: activity.resolutionNotes,
+      resolvedAt: activity.resolvedAt,
+      pointsEarned: activity.pointsEarned,
+      loggedDate: activity.loggedDate,
+      notes: activity.notes,
+      metrics: activity.metrics,
+      adminComment: activity.adminComment,
+      adminCommentVisibility: activity.adminCommentVisibility,
+      source: activity.source,
+      externalId: activity.externalId,
+      createdAt: activity.createdAt,
+      triggeredBonuses: activity.triggeredBonuses,
+      localTime: activity.localTime,
+      timezone: activity.timezone,
+      locationCity: activity.locationCity,
+      locationState: activity.locationState,
+      locationCountry: activity.locationCountry,
+    },
+    participant: user
+      ? {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          avatarUrl: user.avatarUrl,
+          username: user.username,
+        }
+      : null,
+    activityType: activityType
+      ? {
+          id: activityType._id,
+          name: activityType.name,
+          scoringConfig: activityType.scoringConfig,
+          isNegative: activityType.isNegative,
+        }
+      : null,
+    mediaUrls,
+    cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
+    optimizedMediaIds: activity.optimizedMediaIds ?? [],
+    commentCount,
+    flaggers,
+    history: historyWithActors,
+  };
+}
 
 /**
  * Get flagged activity detail
  */
 export const getFlaggedActivityDetail = query({
-  args: {
-    activityId: v.id("activities"),
-  },
+  args: getFlaggedActivityDetailArgs,
   handler: async (ctx, args) => {
     const activity = await ctx.db.get(args.activityId);
-    if (!activity || activity.deletedAt) {
-      return null;
-    }
-
-    const [user, activityType, history, flagRecords, commentCount] =
-      await Promise.all([
-        ctx.db.get(activity.userId),
-        activity.activityTypeId
-          ? ctx.db.get(activity.activityTypeId)
-          : Promise.resolve(null),
-        ctx.db
-          .query("activityFlagHistory")
-          .withIndex("activityId", (q) =>
-            q.eq("activityId", args.activityId),
-          )
-          .collect(),
-        ctx.db
-          .query("flags")
-          .withIndex("activityId", (q) =>
-            q.eq("activityId", args.activityId),
-          )
-          .collect(),
-        ctx.db
-          .query("comments")
-          .withIndex("activityIdByType", (q) =>
-            q
-              .eq("activityId", args.activityId)
-              .eq("parentType", "activity"),
-          )
-          .collect()
-          .then((c) => c.length),
-      ]);
-
-    // Resolve media URLs from storage
-    const mediaUrls =
-      activity.mediaIds && activity.mediaIds.length > 0
-        ? (
-            await Promise.all(
-              activity.mediaIds.map((storageId) =>
-                ctx.storage.getUrl(storageId),
-              ),
-            )
-          ).filter((url): url is string => url !== null)
-        : [];
-
-    // Sort history by createdAt descending
-    history.sort((a, b) => b.createdAt - a.createdAt);
-
-    // Fetch actors for history entries
-    const historyWithActors = await Promise.all(
-      history.map(async (entry) => {
-        const actor = await ctx.db.get(entry.actorId);
-        return {
-          entry: {
-            id: entry._id,
-            actionType: entry.actionType,
-            payload: entry.payload,
-            createdAt: entry.createdAt,
-          },
-          actor: actor
-            ? {
-                id: actor._id,
-                name: actor.name,
-                email: actor.email,
-                avatarUrl: actor.avatarUrl,
-              }
-            : null,
-        };
-      }),
-    );
-
-    // Fetch flagger user info for each flag record
-    const flaggers = await Promise.all(
-      flagRecords.map(async (flag) => {
-        const flagger = await ctx.db.get(flag.flaggerUserId);
-        return {
-          id: flag._id,
-          reason: flag.reason,
-          createdAt: flag.createdAt,
-          resolved: flag.resolved,
-          flagger: flagger
-            ? {
-                id: flagger._id,
-                name: flagger.name,
-                email: flagger.email,
-                avatarUrl: flagger.avatarUrl,
-                username: flagger.username,
-              }
-            : null,
-        };
-      }),
-    );
-
-    // Sort flaggers by createdAt descending (most recent first)
-    flaggers.sort((a, b) => b.createdAt - a.createdAt);
-
-    return {
-      activity: {
-        id: activity._id,
-        challengeId: activity.challengeId,
-        activityTypeId: activity.activityTypeId,
-        flagged: activity.flagged,
-        flaggedReason: activity.flaggedReason,
-        flaggedAt: activity.flaggedAt,
-        resolutionStatus: activity.resolutionStatus,
-        resolutionNotes: activity.resolutionNotes,
-        resolvedAt: activity.resolvedAt,
-        pointsEarned: activity.pointsEarned,
-        loggedDate: activity.loggedDate,
-        notes: activity.notes,
-        metrics: activity.metrics,
-        adminComment: activity.adminComment,
-        adminCommentVisibility: activity.adminCommentVisibility,
-        source: activity.source,
-        externalId: activity.externalId,
-        createdAt: activity.createdAt,
-        triggeredBonuses: activity.triggeredBonuses,
-        localTime: activity.localTime,
-        timezone: activity.timezone,
-        locationCity: activity.locationCity,
-        locationState: activity.locationState,
-        locationCountry: activity.locationCountry,
-      },
-      participant: user
-        ? {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            avatarUrl: user.avatarUrl,
-            username: user.username,
-          }
-        : null,
-      activityType: activityType
-        ? {
-            id: activityType._id,
-            name: activityType.name,
-            scoringConfig: activityType.scoringConfig,
-            isNegative: activityType.isNegative,
-          }
-        : null,
-      mediaUrls,
-      cloudinaryPublicIds: activity.cloudinaryPublicIds ?? [],
-      optimizedMediaIds: activity.optimizedMediaIds ?? [],
-      commentCount,
-      flaggers,
-      history: historyWithActors,
-    };
+    if (!activity || !(await getChallengeAdminUser(ctx, activity.challengeId))) return null;
+    return loadFlaggedActivityDetail(ctx, args);
   },
+});
+
+/** For the HTTP API, which checks the API key and admin role itself. */
+export const getFlaggedActivityDetailInternal = internalQuery({
+  args: getFlaggedActivityDetailArgs,
+  handler: loadFlaggedActivityDetail,
 });
 
 /**
  * List payments for a challenge
  */
-export const listChallengePayments = query({
+export const listChallengePayments = internalQuery({
   args: {
     challengeId: v.id("challenges"),
   },

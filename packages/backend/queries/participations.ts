@@ -1,10 +1,69 @@
-import { query, type QueryCtx } from "../_generated/server";
+import { query, type QueryCtx, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
 import { getChallengeWeekNumber, getTotalWeeks } from "../lib/weeks";
 import type { Id } from "../_generated/dataModel";
 import { dateOnlyToUtcMs } from "../lib/dateOnly";
+import { canViewChallenge } from "../lib/challengeAccess";
+import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import type { ObjectType } from "convex/values";
+
+/** The join page works signed out, but a private challenge needs an invite. */
+async function canSeeJoinPagePeople(
+  ctx: QueryCtx,
+  challengeId: Id<"challenges">,
+  inviteCode?: string,
+) {
+  const challenge = await ctx.db.get(challengeId);
+  if (!challenge) return false;
+  if (challenge.visibility !== "private") return true;
+  if (inviteCode) {
+    const invite = await ctx.db
+      .query("challengeInvites")
+      .withIndex("code", (q) => q.eq("code", inviteCode))
+      .first();
+    if (invite?.challengeId === challengeId) return true;
+  }
+  return canViewChallenge(ctx, challengeId);
+}
+
+/**
+ * The announced winners, for the join page of a finished challenge.
+ */
+export const getWinners = query({
+  args: { challengeId: v.id("challenges"), inviteCode: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    if (!(await canSeeJoinPagePeople(ctx, args.challengeId, args.inviteCode))) return [];
+
+    const winners = (await ctx.db.get(args.challengeId))?.winners ?? [];
+    return Promise.all(
+      winners.map(async (winner) => {
+        const [user, participation] = await Promise.all([
+          ctx.db.get(winner.userId),
+          ctx.db
+            .query("userChallenges")
+            .withIndex("userChallengeUnique", (q) =>
+              q.eq("userId", winner.userId).eq("challengeId", args.challengeId),
+            )
+            .first(),
+        ]);
+        return {
+          ...winner,
+          user: user
+            ? {
+                id: user._id,
+                username: user.username,
+                name: user.name ?? null,
+                avatarUrl: user.avatarUrl ?? null,
+              }
+            : undefined,
+          totalPoints: participation?.totalPoints,
+        };
+      }),
+    );
+  },
+});
 
 /**
  * Get recent participants for a challenge
@@ -13,8 +72,11 @@ export const getRecent = query({
   args: {
     challengeId: v.id("challenges"),
     limit: v.optional(v.number()),
+    inviteCode: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    if (!(await canSeeJoinPagePeople(ctx, args.challengeId, args.inviteCode))) return [];
+
     const limit = args.limit ?? 10;
 
     const participations = await ctx.db
@@ -50,25 +112,44 @@ export const getRecent = query({
 /**
  * Get participation by user and challenge
  */
+const getByUserAndChallengeArgs = {
+  userId: v.id("users"),
+  challengeId: v.id("challenges"),
+};
+
+async function readByUserAndChallenge(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getByUserAndChallengeArgs>,
+) {
+  return await ctx.db
+    .query("userChallenges")
+    .withIndex("userChallengeUnique", (q) =>
+      q.eq("userId", args.userId).eq("challengeId", args.challengeId),
+    )
+    .first();
+}
+
 export const getByUserAndChallenge = query({
-  args: {
-    userId: v.id("users"),
-    challengeId: v.id("challenges"),
-  },
+  args: getByUserAndChallengeArgs,
   handler: async (ctx, args) => {
-    return await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", args.userId).eq("challengeId", args.challengeId),
-      )
-      .first();
+    const viewer = await getCurrentUser(ctx);
+    if (viewer?._id !== args.userId && !(await isCurrentUserChallengeAdmin(ctx, args.challengeId))) {
+      return null;
+    }
+    return readByUserAndChallenge(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getByUserAndChallengeInternal = internalQuery({
+  args: getByUserAndChallengeArgs,
+  handler: readByUserAndChallenge,
 });
 
 /**
  * Get participation by ID
  */
-export const getById = query({
+export const getById = internalQuery({
   args: {
     participationId: v.id("userChallenges"),
   },
@@ -77,59 +158,11 @@ export const getById = query({
   },
 });
 
-/**
- * Get participants for a challenge with pagination
- */
-export const getChallengeParticipants = query({
-  args: {
-    challengeId: v.id("challenges"),
-    paginationOpts: paginationOptsValidator,
-  },
-  handler: async (ctx, args) => {
-    const participations = await ctx.db
-      .query("userChallenges")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .order("desc")
-      .paginate(args.paginationOpts);
-
-    const page = await Promise.all(
-      participations.page.map(async (participation) => {
-        const user = await ctx.db.get(participation.userId);
-        return {
-          participation,
-          user: user
-            ? {
-                id: user._id,
-                username: user.username,
-                name: user.name,
-                avatarUrl: user.avatarUrl,
-              }
-            : null,
-        };
-      })
-    );
-
-    return {
-      ...participations,
-      page: page
-        .filter((item) => item.user !== null)
-        .map((item) => ({
-          user: item.user!,
-          stats: {
-            totalPoints: item.participation.totalPoints,
-            currentStreak: item.participation.currentStreak,
-            modifierFactor: item.participation.modifierFactor,
-          },
-        }))
-        .sort((a, b) => b.stats.totalPoints - a.stats.totalPoints),
-    };
-  },
-});
 
 /**
  * Get challenge participants ordered by points (leaderboard)
  */
-export const getChallengeLeaderboard = query({
+export const getChallengeLeaderboard = internalQuery({
   args: {
     challengeId: v.id("challenges"),
     paginationOpts: paginationOptsValidator,
@@ -211,65 +244,81 @@ export const getMemberSummary = query({
  * Get full leaderboard for a challenge (all participants)
  * Optimized to batch user lookups
  */
+const getFullLeaderboardArgs = {
+  challengeId: v.id("challenges"),
+};
+
+async function readFullLeaderboard(
+  ctx: QueryCtx,
+  args: ObjectType<typeof getFullLeaderboardArgs>,
+) {
+  const sorted = await rankedMembers(ctx, args.challengeId);
+
+  // Fetch all userBadges for this challenge in one pass
+  const allUserBadges = await ctx.db
+    .query("userBadges")
+    .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    .collect();
+
+  // Group by userId and find most recent badge per user
+  const latestBadgeByUser = new Map<string, { badgeId: any; awardedAt: number }>();
+  for (const ub of allUserBadges) {
+    const existing = latestBadgeByUser.get(ub.userId as string);
+    if (!existing || ub.awardedAt > existing.awardedAt) {
+      latestBadgeByUser.set(ub.userId as string, { badgeId: ub.badgeId, awardedAt: ub.awardedAt });
+    }
+  }
+
+  // Batch-fetch unique badge details
+  const uniqueBadgeIds = [...new Set([...latestBadgeByUser.values()].map((b) => b.badgeId))];
+  const badgeDocs = await Promise.all(uniqueBadgeIds.map((id) => ctx.db.get(id)));
+  const badgeMap = new Map<string, { name: string; imagePublicId?: string; icon?: string }>();
+  for (const b of badgeDocs) {
+    if (b && "name" in b) badgeMap.set(b._id as string, b as any);
+  }
+
+  // Batch fetch all users in parallel
+  const entries = await Promise.all(
+    sorted.map(async (participation, index) => {
+      const user = await ctx.db.get(participation.userId);
+      if (!user) return null;
+
+      const latestBadgeRef = latestBadgeByUser.get(user._id as string);
+      const badgeDoc = latestBadgeRef ? badgeMap.get(latestBadgeRef.badgeId as string) : null;
+
+      return {
+        rank: index + 1,
+        user: {
+          id: user._id,
+          username: user.username,
+          name: user.name,
+          avatarUrl: user.avatarUrl,
+          location: user.location ?? null,
+        },
+        totalPoints: participation.totalPoints,
+        currentStreak: participation.currentStreak,
+        latestBadge: badgeDoc
+          ? { name: badgeDoc.name, imagePublicId: badgeDoc.imagePublicId ?? null, icon: badgeDoc.icon ?? null }
+          : null,
+      };
+    })
+  );
+
+  return entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+}
+
 export const getFullLeaderboard = query({
-  args: {
-    challengeId: v.id("challenges"),
-  },
+  args: getFullLeaderboardArgs,
   handler: async (ctx, args) => {
-    const sorted = await rankedMembers(ctx, args.challengeId);
-
-    // Fetch all userBadges for this challenge in one pass
-    const allUserBadges = await ctx.db
-      .query("userBadges")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
-
-    // Group by userId and find most recent badge per user
-    const latestBadgeByUser = new Map<string, { badgeId: any; awardedAt: number }>();
-    for (const ub of allUserBadges) {
-      const existing = latestBadgeByUser.get(ub.userId as string);
-      if (!existing || ub.awardedAt > existing.awardedAt) {
-        latestBadgeByUser.set(ub.userId as string, { badgeId: ub.badgeId, awardedAt: ub.awardedAt });
-      }
-    }
-
-    // Batch-fetch unique badge details
-    const uniqueBadgeIds = [...new Set([...latestBadgeByUser.values()].map((b) => b.badgeId))];
-    const badgeDocs = await Promise.all(uniqueBadgeIds.map((id) => ctx.db.get(id)));
-    const badgeMap = new Map<string, { name: string; imagePublicId?: string; icon?: string }>();
-    for (const b of badgeDocs) {
-      if (b && "name" in b) badgeMap.set(b._id as string, b as any);
-    }
-
-    // Batch fetch all users in parallel
-    const entries = await Promise.all(
-      sorted.map(async (participation, index) => {
-        const user = await ctx.db.get(participation.userId);
-        if (!user) return null;
-
-        const latestBadgeRef = latestBadgeByUser.get(user._id as string);
-        const badgeDoc = latestBadgeRef ? badgeMap.get(latestBadgeRef.badgeId as string) : null;
-
-        return {
-          rank: index + 1,
-          user: {
-            id: user._id,
-            username: user.username,
-            name: user.name,
-            avatarUrl: user.avatarUrl,
-            location: user.location ?? null,
-          },
-          totalPoints: participation.totalPoints,
-          currentStreak: participation.currentStreak,
-          latestBadge: badgeDoc
-            ? { name: badgeDoc.name, imagePublicId: badgeDoc.imagePublicId ?? null, icon: badgeDoc.icon ?? null }
-            : null,
-        };
-      })
-    );
-
-    return entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+    return readFullLeaderboard(ctx, args);
   },
+});
+
+/** For callers that have already checked access. */
+export const getFullLeaderboardInternal = internalQuery({
+  args: getFullLeaderboardArgs,
+  handler: readFullLeaderboard,
 });
 
 /**
@@ -280,6 +329,8 @@ export const getMentionable = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const participations = await ctx.db
       .query("userChallenges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -310,6 +361,9 @@ export const getUserChallenges = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
+    const viewer = await getCurrentUser(ctx);
+    if (viewer?._id !== args.userId && viewer?.role !== "admin") return [];
+
     const participations = await ctx.db
       .query("userChallenges")
       .withIndex("userId", (q) => q.eq("userId", args.userId))
@@ -340,6 +394,8 @@ export const getCount = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return 0;
+
     const participations = await ctx.db
       .query("userChallenges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
@@ -479,6 +535,8 @@ export const getCumulativeCategoryLeaderboard = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) {
       return null;
@@ -653,6 +711,8 @@ export const getWeeklyCategoryLeaderboard = query({
     weekNumber: v.number(),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) {
       return null;
@@ -803,6 +863,8 @@ export const getInvitedUsers = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const invitedParticipations = await ctx.db
       .query("userChallenges")
       .withIndex("invitedByUserId", (q) => q.eq("invitedByUserId", args.userId))
@@ -840,6 +902,8 @@ export const getInviteLeaderboard = query({
     challengeId: v.id("challenges"),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const allParticipations = await ctx.db
       .query("userChallenges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))

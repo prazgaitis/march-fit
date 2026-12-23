@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { getChallengeWeekNumber, getTotalWeeks, isInFinalDays } from "../lib/weeks";
 import { getCurrentUser } from "../lib/ids";
 import { notDeleted } from "../lib/activityFilters";
+import { canViewChallenge } from "../lib/challengeAccess";
 
 // Internal query for looking up a single activity type by ID
 export const getByIdInternal = internalQuery({
@@ -71,6 +72,8 @@ export const getVisibleByChallengeId = query({
     todayDateMs: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (!(await canViewChallenge(ctx, args.challengeId))) return [];
+
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) return [];
 

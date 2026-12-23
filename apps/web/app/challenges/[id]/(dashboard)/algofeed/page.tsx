@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { AlgorithmicFeed } from "./algorithmic-feed";
 import { getCurrentUser } from "@/lib/auth";
+import { fetchAuthQuery } from "@/lib/server-auth";
 
 interface AlgoFeedPageProps {
   params: Promise<{ id: string }>;
@@ -12,12 +12,11 @@ interface AlgoFeedPageProps {
 
 export default async function AlgoFeedPage({ params }: AlgoFeedPageProps) {
   const { id } = await params;
-  const convex = getConvexClient();
   const user = await getCurrentUser();
   if (!user) return null;
 
   const challengeId = id as Id<"challenges">;
-  const challenge = await convex.query(api.queries.challenges.getById, {
+  const challenge = await fetchAuthQuery(api.queries.challenges.getById, {
     challengeId,
   });
 

@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal, api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -14,7 +14,7 @@ const SEED_CHALLENGES_TO_DELETE = [
   "Holiday Wellness Challenge",
 ];
 
-export const setup2026Challenges = action({
+export const setup2026Challenges = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🗑️ Deleting seed challenges...");
@@ -46,7 +46,7 @@ export const setup2026Challenges = action({
     }
 
     // Get the challenge details to find the creator
-    const mf2025Full = await ctx.runQuery(api.queries.challenges.getById, {
+    const mf2025Full = await ctx.runQuery(internal.queries.challenges.getByIdWithRulesInternal, {
       challengeId: mf2025.id,
     });
 

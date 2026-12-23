@@ -160,3 +160,13 @@ export const createTestPaymentRecord = async (
     });
   });
 };
+
+/** A site admin, who can see every challenge. For tests that only read results back. */
+export const asSiteAdmin = async (t: ReturnType<typeof createTestContext>) => {
+  const email = "site-admin@example.com";
+  const existing = await t.run((ctx) =>
+    ctx.db.query("users").filter((q) => q.eq(q.field("email"), email)).first(),
+  );
+  if (!existing) await createTestUser(t, { email, username: "site-admin", role: "admin" });
+  return t.withIdentity({ subject: "site-admin", email });
+};

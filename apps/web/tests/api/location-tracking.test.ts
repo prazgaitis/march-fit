@@ -7,7 +7,7 @@ import {
   createTestUser,
   createTestChallenge,
   createTestParticipation,
-  createTestActivityType,
+  createTestActivityType, asSiteAdmin
 } from "../helpers/convex";
 import { insertTestActivity } from "../helpers/activities";
 
@@ -335,7 +335,7 @@ describe("Location & Time Tracking", () => {
       const challengeId = await createTestChallenge(t, userId);
       await createTestParticipation(t, userId, challengeId);
 
-      const profile = await t.query(api.queries.users.getProfile, {
+      const profile = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
         userId,
         challengeId,
       });
@@ -351,7 +351,7 @@ describe("Location & Time Tracking", () => {
       const challengeId = await createTestChallenge(t, userId);
       await createTestParticipation(t, userId, challengeId);
 
-      const profile = await t.query(api.queries.users.getProfile, {
+      const profile = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
         userId,
         challengeId,
       });
@@ -368,7 +368,7 @@ describe("Location & Time Tracking", () => {
       const challengeId = await createTestChallenge(t, userId);
       await createTestParticipation(t, userId, challengeId);
 
-      const leaderboard = await t.query(
+      const leaderboard = await (await asSiteAdmin(t)).query(
         api.queries.participations.getFullLeaderboard,
         { challengeId }
       );

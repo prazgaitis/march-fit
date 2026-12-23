@@ -5,7 +5,7 @@ import {
   createTestUser,
   createTestChallenge,
   createTestParticipation,
-  createTestActivityType,
+  createTestActivityType, asSiteAdmin
 } from "../helpers/convex";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import { dateOnlyToUtcMs } from "@/lib/date-only";
@@ -71,7 +71,7 @@ describe("Points negative + local date grouping", () => {
       });
     });
 
-    const leaderboard = await t.query(
+    const leaderboard = await (await asSiteAdmin(t)).query(
       api.queries.participations.getFullLeaderboard,
       { challengeId }
     );
@@ -136,7 +136,7 @@ describe("Points negative + local date grouping", () => {
       });
     });
 
-    const profile = await t.query(api.queries.users.getProfile, {
+    const profile = await (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
       userId,
       challengeId,
     });

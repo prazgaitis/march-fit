@@ -7,7 +7,7 @@ import {
   createTestChallenge,
   createTestContext,
   createTestParticipation,
-  createTestUser,
+  createTestUser, asSiteAdmin
 } from "../helpers/convex";
 import { insertTestActivity } from "../helpers/activities";
 
@@ -22,7 +22,7 @@ describe("getLedger", () => {
     const userId = await createTestUser(t, { email: "ledger-none@example.com" });
     const challengeId = await createTestChallenge(t, userId);
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -35,7 +35,7 @@ describe("getLedger", () => {
     const challengeId = await createTestChallenge(t, userId);
     await createTestParticipation(t, userId, challengeId);
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -106,7 +106,7 @@ describe("getLedger", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -210,7 +210,7 @@ describe("getLedger", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -306,11 +306,11 @@ describe("getLedger", () => {
     });
 
     const [ledger, profile] = await Promise.all([
-      t.query(api.queries.users.getLedger, {
+      (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
         userId: userId as Id<"users">,
         challengeId: challengeId as Id<"challenges">,
       }),
-      t.query(api.queries.users.getProfile, {
+      (await asSiteAdmin(t)).query(api.queries.users.getProfile, {
         userId: userId as Id<"users">,
         challengeId: challengeId as Id<"challenges">,
       }),
@@ -370,7 +370,7 @@ describe("getLedger", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeId as Id<"challenges">,
     });
@@ -421,7 +421,7 @@ describe("getLedger", () => {
       });
     });
 
-    const result = await t.query(api.queries.users.getLedger, {
+    const result = await (await asSiteAdmin(t)).query(api.queries.users.getLedger, {
       userId: userId as Id<"users">,
       challengeId: challengeA as Id<"challenges">,
     });
