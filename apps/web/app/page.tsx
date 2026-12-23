@@ -6,6 +6,7 @@ import { api } from "@repo/backend";
 import type { Doc, Id } from "@repo/backend/_generated/dataModel";
 
 import { RibbonMark } from "@/components/brand/ribbon-mark";
+import { PhotoStrip } from "@/components/site/photo-strip";
 import { primaryPill } from "@/components/site/pill";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
@@ -62,7 +63,7 @@ export default async function Home() {
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[#141A27] text-[#F7F4F0]">
       <SiteHeader user={null} />
 
-      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-20 pt-8 sm:pb-24 sm:pt-10">
+      <main className="relative flex flex-1 flex-col items-center justify-center px-5 pb-10 pt-8 sm:pt-10">
         <div className="flex w-full max-w-lg flex-col items-center text-center">
           <div className="flex h-36 w-36 items-center justify-center rounded-[28px] border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(247,244,240,0.08)] sm:h-40 sm:w-40">
             <RibbonMark mode="slap" className="h-full w-full" />
@@ -100,6 +101,10 @@ export default async function Home() {
           </div>
         </div>
       </main>
+
+      <div className="pb-6 sm:pb-8">
+        <PhotoStrip />
+      </div>
     </div>
   );
 }
