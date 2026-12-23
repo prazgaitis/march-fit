@@ -500,7 +500,7 @@ struct Home: View {
                         Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
                     }
                     if !health.message.isEmpty {
-                        Text(health.message).font(.footnote)
+                        Text(health.message).font(.footnote).foregroundStyle(Color.marchMuted)
                     }
                 }
                 PushSettingsSection(account: feed.account)

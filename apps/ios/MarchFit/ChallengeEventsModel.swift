@@ -149,6 +149,15 @@ enum ChallengeEventsFormat {
         return formatter.date(from: value)
     }
 
+    static func day(_ value: String) -> String {
+        guard let date = parseDateOnly(value) else { return value }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.timeZone = utc
+        formatter.dateFormat = "MMM d"
+        return formatter.string(from: date)
+    }
+
     static func dateRange(start: String, end: String, includeYear: Bool = false) -> String {
         guard let startDate = parseDateOnly(start), let endDate = parseDateOnly(end) else {
             return "\(start) – \(end)"

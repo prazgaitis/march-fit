@@ -31,7 +31,7 @@ final class Health: ObservableObject {
             observe()
             try await store.enableBackgroundDelivery(for: type, frequency: .immediate)
         } catch {
-            message = "Check Health permissions. Background sync could not be enabled."
+            message = "Couldn’t connect Apple Health: \(error.localizedDescription)"
         }
     }
 
@@ -94,70 +94,136 @@ final class Health: ObservableObject {
     private func syncChallenges(_ feed: Feed) async -> Bool {
         message = "Checking Apple Health…"
         var imported = false
+        var results: [String] = []
         if let ended = feed.recentChallenge,
-           let enabledDay = UserDefaults.standard.string(forKey: "healthEnabledDay"), enabledDay <= ended.end {
-            imported = await sync(feed, challenge: ended)
+           let enabledDay = UserDefaults.standard.string(forKey: "healthEnabledDay"), enabledDay <= ended.end,
+           let result = await sync(feed, challenge: ended) {
+            imported = result.imported
+            // The current challenge's result matters more once there is one.
+            if feed.challenge == nil { results.append(result.message) }
         }
-        if let current = feed.challenge {
-            imported = await sync(feed, challenge: current) || imported
+        if let current = feed.challenge, let result = await sync(feed, challenge: current) {
+            imported = result.imported || imported
+            results.append(result.message)
         }
-        if message == "Checking Apple Health…" { message = "Health sync complete." }
+        guard feed.account == account else { return imported }
+        message = results.first ?? "No active challenge to sync with."
         return imported
     }
 
-    private func sync(_ feed: Feed, challenge: Feed.Challenge) async -> Bool {
+    private func sync(_ feed: Feed, challenge: Feed.Challenge) async -> (imported: Bool, message: String)? {
         guard feed.account == account,
-              let start = ISO8601DateFormatter().date(from: challenge.start + "T00:00:00Z") else { return false }
-        let range = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-86400), end: nil)
-        let key = "anchor.\(feed.account).\(challenge.id).\(challenge.start).\(challenge.end)"
-        var imported = false
-        var failed = false
+              let start = ISO8601DateFormatter().date(from: challenge.start + "T00:00:00Z") else { return nil }
+        // Look back a month as well: Health never says whether reading is allowed, but seeing older workouts proves it is.
+        let from = min(start.addingTimeInterval(-86400), Date().addingTimeInterval(-30 * 86400))
+        let workouts: [HKWorkout]
         do {
-            let anchor = UserDefaults.standard.data(forKey: key).flatMap {
-                try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0)
+            workouts = try await HKSampleQueryDescriptor(
+                predicates: [.workout(HKQuery.predicateForSamples(withStart: from, end: nil))],
+                sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)]
+            ).result(for: store)
+        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+            return (false, "Apple Health can’t be read while your phone is locked. Unlock it and sync again.")
+        } catch {
+            return (false, "Couldn’t read Apple Health: \(error.localizedDescription)")
+        }
+
+        // Workouts the server has already accepted. It also checks IDs, so losing this list is harmless.
+        let key = "healthSent.\(feed.account).\(challenge.id)"
+        var sent = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        var imported = false
+        var tally = HealthTally(since: challenge.start)
+        for workout in workouts {
+            guard feed.account == account else { return nil }
+            let zone = (workout.metadata?[HKMetadataKeyTimeZone] as? String).flatMap(TimeZone.init(identifier:)) ?? .current
+            let day = API.day(workout.startDate, zone: zone)
+            guard day >= challenge.start, day <= challenge.end, day <= API.day() else {
+                if day < challenge.start && tally.older == nil { tally.older = (name(workout), day) }
+                continue
             }
-            let query = HKAnchoredObjectQueryDescriptor(predicates: [.workout(range)], anchor: anchor)
-            let changes = try await query.result(for: store)
-            let workouts = changes.addedSamples
-            for workout in workouts {
-                guard feed.account == account else { return imported }
-                let id = workout.uuid.uuidString
-                guard let sport = sport(workout), workout.duration > 0,
-                      !workout.sourceRevision.source.bundleIdentifier.lowercased().contains("strava") else { continue }
-                let zone = (workout.metadata?[HKMetadataKeyTimeZone] as? String).flatMap(TimeZone.init(identifier:))
-                let day = API.day(workout.startDate, zone: zone ?? .current)
-                guard day >= challenge.start, day <= challenge.end else { continue }
-                guard day <= API.day() else { failed = true; continue }
-                var calendar = Calendar(identifier: .gregorian)
-                calendar.timeZone = zone ?? .current
-                let time = calendar.dateComponents([.hour, .minute], from: workout.startDate)
-                guard let hour = time.hour, let minute = time.minute else { continue }
-                var body: [String: Any] = ["localTime": String(format: "%02d:%02d", hour, minute),
-                    "account": feed.account, "challengeId": challenge.id,
-                    "today": API.day(), "uuid": id, "day": day, "sport": sport, "seconds": workout.duration]
-                if feed.strava && dualImport { body["dualImport"] = true }
-                body["meters"] = workout.totalDistance?.doubleValue(for: .meter())
-                do {
-                    let data = try await API.request("api/ios", body: body)
-                    let result = try JSONDecoder().decode([String:String].self, from: data)["result"]
-                    switch result {
-                    case "imported": imported = true
-                    case "duplicate", "unsupported": break
-                    default: failed = true
-                    }
-                } catch { failed = true }
-            }
-            guard feed.account == account else { return imported }
-            // Replay partial batches safely using the server's workout UUID check.
-            if failed {
-                message = "Some workouts failed. Pull to retry."
-            } else if anchor == nil && workouts.isEmpty {
-                message = "No workouts visible. Check Apple Health permissions."
-            } else {
-                let data = try NSKeyedArchiver.archivedData(withRootObject: changes.newAnchor, requiringSecureCoding: true)
-                UserDefaults.standard.set(data, forKey: key)
-            }
-        } catch { message = "Unlock your phone and pull to retry Health sync." }
-        return imported
+            let id = workout.uuid.uuidString
+            if sent.contains(id) { tally.synced += 1; continue }
+            if workout.sourceRevision.source.bundleIdentifier.lowercased().contains("strava") { tally.strava += 1; continue }
+            guard let sport = sport(workout), workout.duration > 0 else { tally.unsupported.append(name(workout)); continue }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let time = calendar.dateComponents([.hour, .minute], from: workout.startDate)
+            var body: [String: Any] = ["localTime": String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0),
+                "account": feed.account, "challengeId": challenge.id,
+                "today": API.day(), "uuid": id, "day": day, "sport": sport, "seconds": workout.duration]
+            if feed.strava && dualImport { body["dualImport"] = true }
+            body["meters"] = workout.totalDistance?.doubleValue(for: .meter())
+            do {
+                let data = try await API.request("api/ios", body: body)
+                switch try JSONDecoder().decode([String: String].self, from: data)["result"] {
+                case "imported":
+                    imported = true
+                    fallthrough
+                case "duplicate":
+                    tally.synced += 1
+                    sent.insert(id)
+                    UserDefaults.standard.set(Array(sent), forKey: key)
+                case "unsupported": tally.unsupported.append(name(workout))
+                default: tally.failed += 1
+                }
+            } catch { tally.failed += 1 }
+        }
+        return (imported, tally.summary)
+    }
+
+    private func name(_ workout: HKWorkout) -> String {
+        switch workout.workoutActivityType {
+        case .running: "Running"
+        case .walking: "Walking"
+        case .cycling: "Cycling"
+        case .swimming: "Swimming"
+        case .hiking: "Hiking"
+        case .traditionalStrengthTraining, .functionalStrengthTraining: "Strength training"
+        case .yoga: "Yoga"
+        case .rowing: "Rowing"
+        case .elliptical: "Elliptical"
+        case .highIntensityIntervalTraining: "HIIT"
+        case .coreTraining: "Core training"
+        case .crossTraining: "Cross training"
+        case .mixedCardio: "Mixed cardio"
+        case .stairClimbing, .stairs, .stepTraining: "Stairs"
+        case .pilates: "Pilates"
+        case .cardioDance, .socialDance: "Dance"
+        case .tennis: "Tennis"
+        case .pickleball: "Pickleball"
+        case .basketball: "Basketball"
+        case .soccer: "Soccer"
+        case .golf: "Golf"
+        case .climbing: "Climbing"
+        case .cooldown: "Cooldown"
+        default: "Other"
+        }
+    }
+}
+
+/// What one sync found, in words the member can act on.
+struct HealthTally {
+    let since: String
+    var synced = 0
+    var strava = 0
+    var failed = 0
+    var unsupported: [String] = []
+    var older: (name: String, day: String)?
+
+    var summary: String {
+        let total = synced + strava + failed + unsupported.count
+        let start = ChallengeEventsFormat.day(since)
+        guard total > 0 else {
+            if let older { return "No workouts since \(start). The last one was \(older.name.lowercased()) on \(ChallengeEventsFormat.day(older.day))." }
+            return "March Fit can’t see any workouts from the last month. In the Health app, tap your picture, then Apps, then March Fit, and turn on Workouts."
+        }
+        var parts: [String] = []
+        if synced > 0 { parts.append("\(synced) synced") }
+        if strava > 0 { parts.append("\(strava) left to Strava") }
+        if !unsupported.isEmpty {
+            parts.append("\(unsupported.count) not supported (\(Set(unsupported).sorted().joined(separator: ", ")))")
+        }
+        if failed > 0 { parts.append("\(failed) couldn’t be sent. Try Sync now") }
+        return "\(total) workout\(total == 1 ? "" : "s") since \(start): \(parts.joined(separator: ", "))."
     }
 }
