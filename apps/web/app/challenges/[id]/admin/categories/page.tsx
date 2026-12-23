@@ -1,4 +1,3 @@
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -14,7 +13,6 @@ interface CategoriesAdminPageProps {
 export default async function CategoriesAdminPage({
   params,
 }: CategoriesAdminPageProps) {
-  const convex = getConvexClient();
   const { id } = await params;
   const challenge = await getChallengeOrThrow(id);
 
@@ -29,7 +27,7 @@ export default async function CategoriesAdminPage({
     return null;
   }
 
-  const categories = await convex.query(api.queries.categories.getAll, {});
+  const categories = await fetchAuthQuery(api.queries.categories.getAll, {});
 
   return (
     <Card>

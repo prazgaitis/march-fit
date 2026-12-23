@@ -9,7 +9,7 @@
  *   npx convex run actions/addMarch2026Categories:addMarch2026Categories
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal, api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -36,7 +36,7 @@ const REASSIGNMENTS: Array<{ categoryName: string; activityTypeNames: string[] }
   { categoryName: "Swimming", activityTypeNames: ["Swimming"] },
 ];
 
-export const addMarch2026Categories = action({
+export const addMarch2026Categories = internalAction({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();

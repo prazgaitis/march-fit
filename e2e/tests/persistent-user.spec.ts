@@ -1,14 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { signIn, signUp, trySignIn } from "../helpers/auth";
+import { signIn } from "../helpers/auth";
 import { logActivity } from "../helpers/activity";
 
 const CHALLENGE_ID = process.env.E2E_CHALLENGE_ID!;
-const INVITE_CODE = process.env.E2E_CHALLENGE_INVITE_CODE!;
 const PASSWORD = process.env.E2E_USER_PASSWORD ?? "e2e-test-password-123";
 
 /**
- * Persistent test users. These users are created once (on first run) and
- * reused every night. Each run logs additional activities, so their point
+ * Persistent test users. These accounts already exist, have joined the
+ * challenge and are reused every night. Each run logs additional activities, so their point
  * totals grow over time.
  */
 const PERSISTENT_USERS = [
@@ -31,54 +30,15 @@ const PERSISTENT_USERS = [
 
 test.describe("Persistent user flows", () => {
   test.skip(!CHALLENGE_ID, "E2E_CHALLENGE_ID not set");
-  test.skip(!INVITE_CODE, "E2E_CHALLENGE_INVITE_CODE not set");
 
   for (const user of PERSISTENT_USERS) {
     test(`${user.name}: sign in, log activity, verify progress`, async ({
       page,
     }) => {
       // -----------------------------------------------------------
-      // 1. Try to sign in; if it fails, sign up first
+      // 1. Sign in
       // -----------------------------------------------------------
-      const signedIn = await trySignIn(page, {
-        email: user.email,
-        password: PASSWORD,
-      });
-
-      if (!signedIn) {
-        // Create the user
-        await signUp(page, {
-          name: user.name,
-          email: user.email,
-          password: PASSWORD,
-        });
-
-        // After sign-up, navigate to invite page to join the challenge
-        await page.goto(
-          `/challenges/${CHALLENGE_ID}/invite/${INVITE_CODE}`
-        );
-        await page.waitForLoadState("networkidle");
-
-        // Wait for the page to recognize we're signed in
-        const joinButton = page.getByRole("button", {
-          name: /join challenge/i,
-        });
-
-        // If we see "Join Challenge", click it
-        const isJoinVisible = await joinButton
-          .isVisible()
-          .catch(() => false);
-        if (isJoinVisible) {
-          await joinButton.click();
-          await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
-        } else {
-          // May already be joined or redirected
-          await page.goto(
-            `/challenges/${CHALLENGE_ID}/dashboard`
-          );
-        }
-        await page.waitForLoadState("networkidle");
-      }
+      await signIn(page, { email: user.email, password: PASSWORD });
 
       // -----------------------------------------------------------
       // 2. Navigate to the challenge dashboard

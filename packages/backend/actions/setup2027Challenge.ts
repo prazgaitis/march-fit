@@ -8,7 +8,7 @@
  *   npx convex run actions/setup2027Challenge:setup2027Challenge --prod
  */
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal, api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -17,7 +17,7 @@ const CHALLENGE_START = "2027-03-01";
 const CHALLENGE_END = "2027-03-30";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const setup2027Challenge = action({
+export const setup2027Challenge = internalAction({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
@@ -41,7 +41,7 @@ export const setup2027Challenge = action({
     }
 
     // Get full challenge details (includes creatorId)
-    const source = await ctx.runQuery(api.queries.challenges.getById, {
+    const source = await ctx.runQuery(internal.queries.challenges.getByIdWithRulesInternal, {
       challengeId: sourcePublic.id as Id<"challenges">,
     });
     if (!source) throw new Error(`Could not load ${SOURCE_CHALLENGE} details`);

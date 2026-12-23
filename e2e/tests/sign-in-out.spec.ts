@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
 import {
   expectSessionState,
   signIn,
@@ -9,25 +9,21 @@ import {
 const PASSWORD = process.env.E2E_USER_PASSWORD ?? "e2e-test-password-123";
 
 test.describe("Authentication session flows", () => {
-  test("user can sign up, sign out, sign in again, and sign out", async ({
-    page,
-  }) => {
+  test("new account has to confirm its email first", async ({ page }) => {
     const timestamp = Date.now();
-    const email = `e2e-auth-${timestamp}@test.march.fit`;
-    const name = `E2E Auth ${timestamp}`;
-
-    await signUp(page, { name, email, password: PASSWORD });
-    await expectSessionState(page, "authenticated");
-
-    await signOut(page);
+    await signUp(page, {
+      name: `E2E Auth ${timestamp}`,
+      email: `delivered+e2e-auth-${timestamp}@resend.dev`,
+      password: PASSWORD,
+    });
     await expectSessionState(page, "anonymous");
+  });
 
-    await page.goto("/sign-in");
-    await expect(
-      page.getByRole("heading", { name: /welcome back/i })
-    ).toBeVisible();
-
-    await signIn(page, { email, password: PASSWORD });
+  test("user can sign in and sign out", async ({ page }) => {
+    await signIn(page, {
+      email: "e2e-runner@test.march.fit",
+      password: PASSWORD,
+    });
     await expectSessionState(page, "authenticated");
 
     await signOut(page);

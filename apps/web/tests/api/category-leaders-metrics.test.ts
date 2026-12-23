@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { api } from "@repo/backend";
-import { createTestContext, createTestUser } from "../helpers/convex";
+import { createTestContext, createTestUser, asSiteAdmin } from "../helpers/convex";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import { insertTestActivity } from "../helpers/activities";
 import { extractActivityMetricValue } from "../../../../packages/backend/lib/scoring";
@@ -252,7 +252,7 @@ describe("category leaders ranked by metrics", () => {
     );
 
     // Preview cumulative awards (weekNumber 0)
-    const result = await t.query(
+    const result = await (await asSiteAdmin(t)).query(
       api.queries.categoryLeaderAwards.previewWeeklyAwards,
       { challengeId, weekNumber: 0 }
     );
@@ -317,7 +317,7 @@ describe("category leaders ranked by metrics", () => {
     );
 
     // Preview week 1 awards
-    const result = await t.query(
+    const result = await (await asSiteAdmin(t)).query(
       api.queries.categoryLeaderAwards.previewWeeklyAwards,
       { challengeId, weekNumber: 1 }
     );
@@ -387,7 +387,7 @@ describe("category leaders ranked by metrics", () => {
       {}
     );
 
-    const result = await t.query(
+    const result = await (await asSiteAdmin(t)).query(
       api.queries.categoryLeaderAwards.previewWeeklyAwards,
       { challengeId, weekNumber: 0 }
     );
@@ -436,7 +436,7 @@ describe("category leaders ranked by metrics", () => {
       { miles: 10 }
     );
 
-    const result = await t.query(
+    const result = await (await asSiteAdmin(t)).query(
       api.queries.categoryLeaderAwards.previewWeeklyAwards,
       { challengeId, weekNumber: 0 }
     );

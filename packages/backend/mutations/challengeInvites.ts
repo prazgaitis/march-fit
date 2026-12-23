@@ -1,5 +1,6 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { canUserViewChallenge } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { resend } from "../lib/resend";
 import {
@@ -36,7 +37,7 @@ export const getOrCreateInviteCode = mutation({
       )
       .first();
 
-    if (!participation) {
+    if (!participation || participation.leftAt) {
       throw new Error("Not participating in this challenge");
     }
 
@@ -103,6 +104,10 @@ export const sendInviteEmails = mutation({
       throw new Error("Challenge not found");
     }
 
+    if (!(await canUserViewChallenge(ctx, user, args.challengeId))) {
+      throw new Error("Not participating in this challenge");
+    }
+
     // Get or create invite code (inline pattern from getOrCreateInviteCode)
     let invite = await ctx.db
       .query("challengeInvites")
@@ -133,7 +138,7 @@ export const sendInviteEmails = mutation({
       invite = await ctx.db.get(inviteId);
     }
 
-    const inviteUrl = `${args.origin}/challenges/${args.challengeId}/invite/${invite!.code}`;
+    const inviteUrl = `${process.env.SITE_URL || args.origin}/challenges/${args.challengeId}/invite/${invite!.code}`;
     const inviterName = user.name || user.username;
 
     let sentCount = 0;

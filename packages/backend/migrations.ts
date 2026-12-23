@@ -1,7 +1,7 @@
 import { Migrations } from "@convex-dev/migrations";
 import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
-import { action } from "./_generated/server";
+import { internalAction } from "./_generated/server";
 import { coerceDateOnlyToString } from "./lib/dateOnly";
 import { activityPointsAggregate } from "./lib/activityPointsAggregate";
 
@@ -110,7 +110,7 @@ export const backfillCommentParentType = migrations.define({
 
 export const run = migrations.runner();
 
-export const runAll = action({
+export const runAll = internalAction({
   args: {},
   handler: async (ctx) => {
     // Add new migrations to the END of this array.

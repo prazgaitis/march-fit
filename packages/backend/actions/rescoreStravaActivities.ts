@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { v } from "convex/values";
 
@@ -9,7 +9,7 @@ import { v } from "convex/values";
  * This fixes activities that were scored before the metric alias resolution
  * was added in commit 082141c.
  */
-export const rescoreStravaActivities = action({
+export const rescoreStravaActivities = internalAction({
   args: {
     challengeId: v.id("challenges"),
     dryRun: v.optional(v.boolean()),

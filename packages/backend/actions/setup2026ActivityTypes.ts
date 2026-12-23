@@ -1,6 +1,6 @@
 "use node";
 
-import { action } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { internal, api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 
@@ -466,7 +466,7 @@ function getActivityTypeDefinitions(categories: Record<string, Id<"categories">>
   };
 }
 
-export const setup2026ActivityTypes = action({
+export const setup2026ActivityTypes = internalAction({
   args: {},
   handler: async (ctx) => {
     console.log("🏋️ Setting up activity types for 2026 challenges...");

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { api } from '@repo/backend';
+import { api, internal } from '@repo/backend';
 import { dateOnlyToUtcMs, formatDateOnlyFromUtcMs } from '@/lib/date-only';
-import { createTestContext, createTestUser, createTestChallenge } from '../helpers/convex';
+import { createTestContext, createTestUser, createTestChallenge, asSiteAdmin } from '../helpers/convex';
 import { insertTestActivity } from "../helpers/activities";
 
 describe('Activities Logic', () => {
@@ -1147,7 +1147,7 @@ describe('Activities Logic', () => {
       });
 
       const beforeBonusLeaderboard = await t.query(
-        api.queries.participations.getChallengeLeaderboard,
+        internal.queries.participations.getChallengeLeaderboard,
         { challengeId, paginationOpts: { numItems: 10, cursor: null } }
       );
       const beforeUserEntry = beforeBonusLeaderboard.page.find((entry) => entry.user.id === userId);
@@ -1164,7 +1164,7 @@ describe('Activities Logic', () => {
       });
 
       const afterBonusLeaderboard = await t.query(
-        api.queries.participations.getChallengeLeaderboard,
+        internal.queries.participations.getChallengeLeaderboard,
         { challengeId, paginationOpts: { numItems: 10, cursor: null } }
       );
       const afterUserEntry = afterBonusLeaderboard.page.find((entry) => entry.user.id === userId);
@@ -1901,7 +1901,7 @@ describe('Activities Logic', () => {
         });
       });
 
-      const leaderboard = await t.query(api.queries.participations.getFullLeaderboard, {
+      const leaderboard = await (await asSiteAdmin(t)).query(api.queries.participations.getFullLeaderboard, {
         challengeId,
       });
 
@@ -1953,7 +1953,7 @@ describe('Activities Logic', () => {
         });
       });
 
-      const result = await t.query(api.queries.activities.getById, {
+      const result = await (await asSiteAdmin(t)).query(api.queries.activities.getById, {
         activityId,
       });
 
@@ -2002,7 +2002,7 @@ describe('Activities Logic', () => {
         });
       });
 
-      const feed = await t.query(api.queries.activities.getChallengeFeed, {
+      const feed = await (await asSiteAdmin(t)).query(api.queries.activities.getChallengeFeed, {
         challengeId,
         paginationOpts: { numItems: 10, cursor: null },
       });

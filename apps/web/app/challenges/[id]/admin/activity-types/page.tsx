@@ -1,4 +1,3 @@
-import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
@@ -14,7 +13,6 @@ interface ActivityTypesAdminPageProps {
 export default async function ActivityTypesAdminPage({
   params,
 }: ActivityTypesAdminPageProps) {
-  const convex = getConvexClient();
   const { id } = await params;
   const challenge = await getChallengeOrThrow(id);
 
@@ -27,10 +25,10 @@ export default async function ActivityTypesAdminPage({
   }
 
   const [items, categories] = await Promise.all([
-    convex.query(api.queries.activityTypes.getByChallengeId, {
+    fetchAuthQuery(api.queries.activityTypes.getByChallengeId, {
       challengeId: challenge.id as Id<"challenges">,
     }),
-    convex.query(api.queries.categories.getAll, {}),
+    fetchAuthQuery(api.queries.categories.getAll, {}),
   ]);
 
   return (
