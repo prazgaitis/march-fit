@@ -260,6 +260,26 @@ private struct WorkoutMediaGallery: View {
     }
 }
 
+/// A number with its unit at the end of the same row.
+private struct AmountField: View {
+    let unit: String
+    @Binding var amount: Double?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let label = unit.replacingOccurrences(of: "_", with: " ")
+        HStack {
+            TextField("0", value: $amount, format: .number)
+                .keyboardType(.decimalPad).focused($focused)
+                .accessibilityLabel(label)
+            Text(label).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    }
+}
+
 struct WorkoutDetail: View {
     struct Detail: Decodable {
         struct Metric: Decodable { let key: String; let value: Double }
@@ -647,10 +667,7 @@ private struct WorkoutEditor: View {
                             }
                         }
                         if let unit = sport?.unit {
-                            TextField(unit.capitalized, value: $amount, format: .number)
-                                .keyboardType(.decimalPad)
-                                .accessibilityLabel(unit)
-                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                            AmountField(unit: unit, amount: $amount)
                         }
                         TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
                     }
@@ -938,10 +955,7 @@ struct WorkoutComposer: View {
                             ForEach(options) { Text($0.name).tag($0.id) }
                         }.onChange(of: sportID) { amount = nil }
                         if let unit = sport?.unit {
-                            TextField(unit.capitalized, value: $amount, format: .number)
-                                .keyboardType(.decimalPad)
-                                .accessibilityLabel(unit)
-                            Text(unit.replacingOccurrences(of: "_", with: " ")).foregroundStyle(.secondary)
+                            AmountField(unit: unit, amount: $amount)
                         }
                         TextField("How did it go?", text: $notes, axis: .vertical).lineLimit(2...5)
                     }
