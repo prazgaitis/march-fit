@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { RibbonMark } from "@/components/brand/ribbon-mark";
 
 interface Props {
   userName: string;
@@ -15,7 +15,7 @@ export function ThankYouSlide({
 }: Props) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Sparkles className="h-10 w-10 text-amber-400 mb-6" />
+      <RibbonMark mode="handshake" replayable className="mb-8 mt-16 h-24 w-28" />
       <p className="text-2xl font-black bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-400 bg-clip-text text-transparent">
         That&apos;s a Wrap!
       </p>

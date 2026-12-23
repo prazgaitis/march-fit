@@ -37,13 +37,8 @@ export function AuthShell({
 }) {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-x-clip bg-[#141A27] px-5 pb-16 pt-[calc(2rem+env(safe-area-inset-top))] text-[#F7F4F0]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_55%_45%_at_42%_-10%,rgba(216,137,162,0.14),transparent_70%),radial-gradient(ellipse_50%_45%_at_60%_-5%,rgba(236,208,120,0.09),transparent_70%)]"
-      />
-
       <div className="relative flex w-full max-w-[400px] flex-col items-center">
-        <BrandMark className="mb-6" />
+        <BrandMark className="mb-6" motion="slap" />
 
         <div className="w-full rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(247,244,240,0.07)] sm:p-7">
           <h1 className="font-display text-balance text-2xl tracking-[-0.015em] text-[#F7F4F0]">

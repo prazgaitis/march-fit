@@ -51,6 +51,7 @@ struct Home: View {
     @State private var error = ""
     @State private var tabs = FeedTabs()
     @State private var confirm = false
+    @State private var healthConnected = false
 
     @State private var tab = 0
     @State private var storyRevision = 0
@@ -141,9 +142,26 @@ struct Home: View {
                        google: { Task { await signInWithGoogle() } },
                        submit: { Task { await signIn(path: "email", body: ["email": email, "password": password]) } })
             } else if starting || busy {
-                FlipBoard()
+                RibbonSplash()
             } else {
-                Button("Try again") { Task { await refresh() } }
+                VStack(spacing: 8) {
+                    RibbonMark(motion: .miss, width: 128)
+                        .padding(.top, 96)
+                        .padding(.bottom, 20)
+                    Text("Couldn’t load March Fitness").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
+                    Text("Check your connection and try again.").foregroundStyle(Color.marchMuted)
+                    Button { Task { await refresh() } } label: {
+                        Text("Try again").fontWeight(.semibold)
+                            .padding(.horizontal, 24)
+                            .frame(minHeight: 46)
+                            .foregroundStyle(Color.marchCtaForeground).background(Color.marchIndigo, in: RoundedRectangle(cornerRadius: 11))
+                    }
+                    .padding(.top, 12)
+                }
+                .multilineTextAlignment(.center)
+                .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.marchGround.ignoresSafeArea())
             }
         }
             .safeAreaInset(edge: .bottom) {
@@ -157,12 +175,21 @@ struct Home: View {
                         busy = true
                         await health.enable(for: feed.account, alongsideStrava: feed.strava)
                         busy = false
+                        healthConnected = health.account == feed.account
                         await refresh()
                     }
                 }
             } message: {
                 Text("Supported workouts since this challenge began and future active challenge workouts will be posted automatically. Members can see activity type, day, start time, duration, distance and points. Stop sync anytime in Profile → Settings. Existing posts will remain.")
             }
+        .sheet(isPresented: $healthConnected) {
+            RibbonCelebration(motion: .highFive, title: "Apple Health connected", detail: "Your workouts will be added automatically.")
+                .presentationDetents([.medium])
+                .task {
+                    try? await Task.sleep(for: .seconds(3.5))
+                    if !Task.isCancelled { healthConnected = false }
+                }
+        }
         .tint(.marchLink)
         .onReceive(NotificationCenter.default.publisher(for: .marchFitWorkoutChanged)) { _ in
             Task { await refresh(syncHealth: false) }

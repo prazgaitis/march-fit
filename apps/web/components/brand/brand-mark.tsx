@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-import { RibbonMark } from "./ribbon-mark";
+import { RibbonMark, type RibbonMode } from "./ribbon-mark";
 
 /** The Holding-Hands Ribbon M tile, as the logo icon. */
-export function BrandTile({ className }: { className?: string }) {
+export function BrandTile({ className, motion }: { className?: string; motion?: RibbonMode }) {
   return (
     <span
       className={cn(
@@ -12,7 +12,7 @@ export function BrandTile({ className }: { className?: string }) {
         className,
       )}
     >
-      <RibbonMark className="h-full w-full" />
+      <RibbonMark mode={motion} className="h-full w-full" />
     </span>
   );
 }
@@ -20,9 +20,11 @@ export function BrandTile({ className }: { className?: string }) {
 export function BrandMark({
   className,
   showWordmark = true,
+  motion,
 }: {
   className?: string;
   showWordmark?: boolean;
+  motion?: RibbonMode;
 }) {
   return (
     <Link
@@ -32,7 +34,10 @@ export function BrandMark({
         className,
       )}
     >
-      <BrandTile className="transition-transform duration-200 group-hover:scale-[1.04]" />
+      <BrandTile
+        motion={motion}
+        className="transition-transform duration-200 group-hover:scale-[1.04]"
+      />
       {showWordmark && (
         <span className="font-display text-[17px] leading-none tracking-[-0.015em] text-[#F7F4F0] transition-colors group-hover:text-white">
           March Fitness

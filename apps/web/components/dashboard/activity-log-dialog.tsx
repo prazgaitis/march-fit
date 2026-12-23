@@ -47,6 +47,8 @@ import {
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useMentionableUsers } from "@/hooks/use-mentionable-users";
 import { isEditorContentEmpty } from "@/lib/rich-text-utils";
+import { RibbonMark } from "@/components/brand/ribbon-mark";
+import { streakMilestone } from "@/lib/streak-milestone";
 import { cn } from "@/lib/utils";
 import {
   isMediaOptimizationEnabled,
@@ -305,6 +307,8 @@ interface SuccessState {
   bonusPoints: number;
   triggeredBonuses: string[];
   isNegative: boolean;
+  /** Set when this activity finished another full week of the streak. */
+  streakMilestone: number | null;
 }
 
 export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: ActivityLogDialogProps) {
@@ -409,7 +413,11 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
   // Auto-dismiss after success (longer timeout if bonuses were earned)
   useEffect(() => {
     if (successState) {
-      const timeout = successState.triggeredBonuses.length > 0 ? 3500 : 2000;
+      const timeout = successState.streakMilestone
+        ? 5000
+        : successState.triggeredBonuses.length > 0
+          ? 3500
+          : 2500;
       dismissTimeoutRef.current = setTimeout(() => {
         setOpen(false);
       }, timeout);
@@ -714,7 +722,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
       mediaFiles.forEach((media) => URL.revokeObjectURL(media.url));
       setMediaFiles([]);
 
-      // Show success state (auto-dismisses after 2s)
+      // Show success state (auto-dismisses)
       setSuccessState({
         pointsEarned: result.pointsEarned,
         activityName: selectedActivityType?.name ?? "Activity",
@@ -722,6 +730,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
         bonusPoints: result.bonusPoints,
         triggeredBonuses: result.triggeredBonuses ?? [],
         isNegative: selectedActivityType?.isNegative ?? false,
+        streakMilestone: streakMilestone(result.streakUpdate),
       });
     } catch (error) {
       console.error(error);
@@ -842,10 +851,23 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
         ) : successState ? (
           // Success View
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <div className={cn("mb-4 rounded-full p-4", successState.isNegative ? "bg-red-500/10" : "bg-green-500/10")}>
-              <CheckCircle className={cn("h-12 w-12", successState.isNegative ? "text-red-500" : "text-green-500")} />
-            </div>
-            <h3 className="text-xl font-semibold">{successState.isNegative ? "Penalty Logged" : "Activity Logged!"}</h3>
+            {successState.isNegative ? (
+              <div className="mb-4 rounded-full bg-red-500/10 p-4">
+                <CheckCircle className="h-12 w-12 text-red-500" />
+              </div>
+            ) : (
+              <RibbonMark
+                mode={successState.streakMilestone ? "handshake" : "bump"}
+                className={cn("mb-6 h-20 w-24", successState.streakMilestone && "mt-14")}
+              />
+            )}
+            <h3 className="text-xl font-semibold">
+              {successState.isNegative
+                ? "Penalty Logged"
+                : successState.streakMilestone
+                  ? `${successState.streakMilestone}-day streak!`
+                  : "Activity Logged!"}
+            </h3>
             <p className="mt-2 text-muted-foreground">
               {successState.activityName}
             </p>
