@@ -175,6 +175,7 @@ private struct EventGameRow: View {
         case .partnerWeek: .marchLink
         case .huntWeek: .red
         case .prWeek: .marchBonus
+        case .other: .marchLink
         }
     }
 
@@ -264,6 +265,7 @@ private struct ChallengeEventDetail: View {
         case .partnerWeek: .marchLink
         case .huntWeek: .red
         case .prWeek: .marchBonus
+        case .other: .marchLink
         }
     }
 

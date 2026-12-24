@@ -171,6 +171,35 @@ private struct FollowsTitle: ViewModifier {
     }
 }
 
+private struct FullScreenMessage: View {
+    let title, detail: String
+    let button: String?
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            RibbonMark(motion: .miss, width: 128)
+                .padding(.top, 96)
+                .padding(.bottom, 20)
+            Text(title).font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
+            Text(detail).foregroundStyle(Color.marchMuted)
+            if let button {
+                Button(action: action) {
+                    Text(button).fontWeight(.semibold)
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: 46)
+                        .foregroundStyle(Color.marchCtaForeground).background(Color.marchLink, in: RoundedRectangle(cornerRadius: 11))
+                }
+                .padding(.top, 12)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.marchGround.ignoresSafeArea())
+    }
+}
+
 struct Home: View {
     @EnvironmentObject private var push: PushManager
     @StateObject private var social = Social()
@@ -195,6 +224,9 @@ struct Home: View {
     @StateObject private var stories = StoryStore()
     @State private var chrome = FeedChrome()
     @State private var starting = true
+    @State private var outdated = false
+    @State private var updateLink: URL?
+    @Environment(\.openURL) private var openURL
 
     private func profile(_ id: String, in feed: Feed) -> some View {
         MemberProfile(feed: feed, userID: id)
@@ -202,7 +234,10 @@ struct Home: View {
 
     var body: some View {
         Group {
-            if let feed {
+            if outdated {
+                FullScreenMessage(title: "Update March Fitness", detail: "This version no longer works. Install the latest one to continue.",
+                                  button: updateLink == nil ? nil : "Update") { if let updateLink { openURL(updateLink) } }
+            } else if let feed {
                 TabView(selection: $tab) {
                     if feed.challenge != nil {
                         NavigationStack {
@@ -275,24 +310,8 @@ struct Home: View {
             } else if starting || busy {
                 RibbonSplash()
             } else {
-                VStack(spacing: 8) {
-                    RibbonMark(motion: .miss, width: 128)
-                        .padding(.top, 96)
-                        .padding(.bottom, 20)
-                    Text("Couldn’t load March Fitness").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
-                    Text(error.isEmpty ? "Please try again." : error).foregroundStyle(Color.marchMuted)
-                    Button { Task { await refresh() } } label: {
-                        Text("Try again").fontWeight(.semibold)
-                            .padding(.horizontal, 24)
-                            .frame(minHeight: 46)
-                            .foregroundStyle(Color.marchCtaForeground).background(Color.marchLink, in: RoundedRectangle(cornerRadius: 11))
-                    }
-                    .padding(.top, 12)
-                }
-                .multilineTextAlignment(.center)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.marchGround.ignoresSafeArea())
+                FullScreenMessage(title: "Couldn’t load March Fitness", detail: error.isEmpty ? "Please try again." : error,
+                                  button: "Try again") { Task { await refresh() } }
             }
         }
             .safeAreaInset(edge: .bottom) {
@@ -617,6 +636,7 @@ struct Home: View {
         do {
             let requested = tabs.selected
             let page = try await API.feed(filter: requested, home: true)
+            outdated = false
             tabs.seed(page, for: requested)
             signedOut = false
             if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
@@ -639,7 +659,11 @@ struct Home: View {
                     await refresh(syncHealth: false)
                 }
             }
+        } catch API.Failure.outdated(let link) {
+            updateLink = link
+            outdated = true
         } catch API.Failure.expired {
+            outdated = false
             tabs.reset()
             feed = nil
             signedOut = true

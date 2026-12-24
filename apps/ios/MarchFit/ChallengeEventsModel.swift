@@ -25,12 +25,19 @@ struct EventGame: Decodable, Identifiable, Equatable {
         case partnerWeek = "partner_week"
         case huntWeek = "hunt_week"
         case prWeek = "pr_week"
+        /// A type added after this version of the app. It shows the name and rules the server sends.
+        case other
+
+        init(from decoder: Decoder) throws {
+            self = GameType(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .other
+        }
 
         var label: String {
             switch self {
             case .partnerWeek: "Partner Week"
             case .huntWeek: "Hunt Week"
             case .prWeek: "PR Week"
+            case .other: "Mini-game"
             }
         }
 
@@ -39,6 +46,7 @@ struct EventGame: Decodable, Identifiable, Equatable {
             case .partnerWeek: "person.2.fill"
             case .huntWeek: "scope"
             case .prWeek: "bolt.fill"
+            case .other: "flag.fill"
             }
         }
     }
@@ -233,6 +241,8 @@ enum ChallengeEventsFormat {
                 return "\(points(pr.pointsToGo)) pts to beat \(points(pr.startingPr))"
             }
             return "Best day: \(points(pr.weekMax)) / \(points(pr.startingPr)) pts"
+        case .other:
+            return game.ruleSummary
         }
     }
 }
