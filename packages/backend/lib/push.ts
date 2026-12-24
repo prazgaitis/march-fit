@@ -187,6 +187,12 @@ export function buildMinimalApnsPayload(
     case "feedback_comment":
       body = `${actor} replied to your feedback`;
       break;
+    case "feedback_new":
+      body = `${actor} sent feedback`;
+      break;
+    case "feedback_reply":
+      body = `${actor} replied about their feedback`;
+      break;
     case "feedback_response":
       body = `${actor} marked your feedback as fixed`;
       break;

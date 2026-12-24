@@ -5,6 +5,8 @@ struct FeedbackItem: Decodable, Identifiable, Hashable {
     let title: String?
     let fixed: Bool
     let createdAt: Double
+    /// Who sent it. Only admins get this.
+    let from: Person?
 
     var status: String { fixed ? "Fixed" : "Open" }
     var kind: String { type.prefix(1).uppercased() + type.dropFirst() }
@@ -80,6 +82,31 @@ struct FeedbackView: View {
     }
 }
 
+/// Opens a member's feedback for an admin, from a notification.
+struct AdminFeedback: View {
+    let api: SocialAPI
+    let id: String
+    @State private var item: FeedbackItem?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let item {
+                FeedbackThread(api: api, item: item)
+            } else {
+                MarchList {
+                    if failed { Button("Couldn’t load feedback. Retry") { Task { await load() } } } else { ProgressView() }
+                }.navigationTitle("Feedback").navigationBarTitleDisplayMode(.inline)
+            }
+        }.task { if item == nil { await load() } }
+    }
+
+    private func load() async {
+        failed = false
+        do { item = try await api.call("adminFeedback", ["feedbackId": id]) } catch { failed = true }
+    }
+}
+
 struct FeedbackThread: View {
     struct Reply: Decodable, Identifiable {
         let id, text: String
@@ -99,6 +126,7 @@ struct FeedbackThread: View {
             Section {
                 if let title = item.title { Text(title).font(.headline) }
                 Text(item.text).textSelection(.enabled)
+                if let from = item.from { LabeledContent("From", value: from.title) }
                 LabeledContent("Type", value: item.kind)
                 LabeledContent("Status", value: item.status)
             }

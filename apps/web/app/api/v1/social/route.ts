@@ -28,6 +28,7 @@ type Notice = {
   data?: {
     activityId?: string;
     challengeId?: string;
+    feedbackId?: string;
     postId?: string;
     parentPostId?: string;
   };
@@ -50,6 +51,7 @@ type Feedback = {
   description: string;
   status: "open" | "fixed";
   createdAt: number;
+  reporter: Person | null;
 };
 type FeedbackReply = {
   comment: { id: string; content: string; createdAt: string };
@@ -100,7 +102,10 @@ const command = z.discriminatedUnion("action", [
     type: z.enum(["bug", "question", "idea", "other"]),
     text,
   }),
-  z.object({ action: z.literal("feedbackReplies"), feedbackId: id }),
+  z.object({
+    action: z.enum(["feedbackReplies", "adminFeedback"]),
+    feedbackId: id,
+  }),
   z.object({ action: z.literal("replyFeedback"), feedbackId: id, text }),
   z.object({ action: z.literal("types"), day }),
   z.object({
@@ -122,6 +127,14 @@ const input = z.intersection(
 );
 const q = api.queries;
 const m = api.mutations;
+const feedbackItem = (f: Feedback) => ({
+  id: f.id,
+  type: f.type,
+  title: f.title,
+  text: f.description,
+  fixed: f.status === "fixed",
+  createdAt: f.createdAt,
+});
 const reject = (status = 400) => new Response(null, { status });
 
 export async function POST(request: Request) {
@@ -158,6 +171,7 @@ export async function POST(request: Request) {
             threadId: n.type.startsWith("forum_")
               ? (n.data?.parentPostId ?? n.data?.postId)
               : undefined,
+            feedbackId: n.data?.feedbackId,
             activityId: n.data?.activityId,
             challengeId: n.data?.challengeId,
           })),
@@ -183,15 +197,18 @@ export async function POST(request: Request) {
           { challengeId },
         );
         return mobileJson({
-          items: items.map((f) => ({
-            id: f.id,
-            type: f.type,
-            title: f.title,
-            text: f.description,
-            fixed: f.status === "fixed",
-            createdAt: f.createdAt,
-          })),
+          items: items.map(feedbackItem),
         });
+      }
+      case "adminFeedback": {
+        // The query refuses anyone who isn't a challenge admin.
+        const { items } = await fetchAuthQuery<{ items: Feedback[] }>(
+          q.feedback.listForAdmin,
+          { challengeId },
+        );
+        const found = items.find((f) => f.id === a.feedbackId);
+        if (!found) return reject(404);
+        return mobileJson({ ...feedbackItem(found), from: found.reporter });
       }
       case "sendFeedback": {
         const build = Number(request.headers.get("x-march-build"));

@@ -177,3 +177,19 @@ test("lists feedback and its replies without private fields", async () => {
     items: [{ id: "c", text: "Fixed", author: { id: "admin", username: "sam" }, createdAt: Date.UTC(2027, 2, 2) }],
   });
 });
+test("an admin opens one feedback item from a notification", async () => {
+  query.mockResolvedValueOnce({
+    items: [
+      { id: "f", type: "bug", description: "It froze", status: "open", createdAt: 5, reporter: { id: "r", username: "alex" } },
+    ],
+  });
+  expect(await (await send("adminFeedback", { feedbackId: "f" })).json()).toMatchObject({
+    id: "f",
+    text: "It froze",
+    from: { username: "alex" },
+  });
+});
+test("members can't open other people's feedback", async () => {
+  query.mockRejectedValueOnce(new Error("Not authorized"));
+  expect((await send("adminFeedback", { feedbackId: "f" })).status).toBe(422);
+});
