@@ -455,7 +455,7 @@ export async function checkAndAwardAchievements(
   ctx: any,
   userId: Id<"users">,
   challengeId: Id<"challenges">,
-  _triggeringActivityId: Id<"activities">,
+  triggeringActivityId: Id<"activities">,
 ) {
   const achievements = await ctx.db
     .query("achievements")
@@ -463,6 +463,9 @@ export async function checkAndAwardAchievements(
     .collect();
 
   if (achievements.length === 0) return;
+
+  // The bonus belongs to the member's own day, which the workout carries.
+  const triggeringActivity = await ctx.db.get(triggeringActivityId);
 
   const allActivities = await ctx.db
     .query("activities")
@@ -524,7 +527,7 @@ export async function checkAndAwardAchievements(
       userId,
       challengeId,
       activityTypeId: bonusActivityType._id,
-      loggedDate: Date.now(),
+      loggedDate: triggeringActivity.loggedDate,
       metrics: {
         achievementId: achievement._id,
         achievementName: achievement.name,
@@ -589,7 +592,7 @@ export async function checkAndAwardAchievements(
   }
 }
 
-async function getOrCreateAchievementBonusType(
+export async function getOrCreateAchievementBonusType(
   ctx: any,
   challengeId: Id<"challenges">,
 ) {
@@ -599,11 +602,18 @@ async function getOrCreateAchievementBonusType(
     .filter((q: any) => q.eq(q.field("name"), "Achievement Bonus"))
     .first();
 
-  if (existing) return existing;
+  if (existing) {
+    // Older rows were not marked as a bonus, so members could log them.
+    if (existing.kind !== "bonus") {
+      await ctx.db.patch(existing._id, { kind: "bonus", updatedAt: Date.now() });
+    }
+    return existing;
+  }
 
   const id = await ctx.db.insert("activityTypes", {
     challengeId,
     name: "Achievement Bonus",
+    kind: "bonus",
     description: "Bonus points from earning achievements",
     scoringConfig: { basePoints: 0 },
     contributesToStreak: false,

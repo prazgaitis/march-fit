@@ -179,12 +179,7 @@ struct ActivityRow: View {
 
     private var timestamp: String {
         guard let ms = post.createdAt else { return post.day }
-        let age = max(0, Int(Date().timeIntervalSince1970 - ms / 1000))
-        if age < 60 { return "now" }
-        if age < 3600 { return "\(age / 60)m" }
-        if age < 86400 { return "\(age / 3600)h" }
-        if age < 604800 { return "\(age / 86400)d" }
-        return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day())
+        return shortTimestamp(ms)
     }
 
     private var author: some View {
@@ -240,7 +235,7 @@ struct ActivityRow: View {
                     Text("/").foregroundStyle(Color.marchMuted)
                 }
                 Text("\(post.points.formatted(.number.precision(.fractionLength(2)))) pts")
-                    .foregroundStyle(post.points < 0 ? Color.red : post.bonus == true ? .marchBonus : .marchLink)
+                    .foregroundStyle(post.points < 0 ? Color.red : .marchBonus)
             }.font(.system(.subheadline, design: .monospaced, weight: .medium))
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { openOrLike(true) }
@@ -300,7 +295,7 @@ struct StoryStrip: View {
     private func portrait(_ name: String, _ url: URL?, mine: Bool) -> some View {
         VStack(spacing: 7) {
             MemberAvatar(name: name, url: url, size: 62).padding(4)
-                .overlay(Circle().stroke(LinearGradient(colors: [.marchRose, .marchBonus], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
+                .overlay(Circle().stroke(LinearGradient(colors: [.marchLink, .marchBonus], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2))
             Text(mine ? "Your story" : name).font(.caption).lineLimit(1).foregroundStyle(Color.marchMuted)
         }.frame(width: 76)
     }
@@ -317,7 +312,7 @@ struct StoryStrip: View {
                                 MemberAvatar(name: person.name, url: person.avatar, size: 66)
                                     .overlay(alignment: .bottomTrailing) {
                                         Image(systemName: "plus.circle.fill").symbolRenderingMode(.palette)
-                                            .foregroundStyle(.white, Color.marchLink).font(.title3)
+                                            .foregroundStyle(Color.marchCtaForeground, Color.marchLink).font(.title3)
                                     }
                                 Text("Your story").font(.caption)
                             }
@@ -391,7 +386,7 @@ private struct StoryReader: View {
                                 }
                             }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
-                        Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)
+                        Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser, tint: .white)
                     }.tag(i)
                 }
             }.tabViewStyle(.page(indexDisplayMode: .never))

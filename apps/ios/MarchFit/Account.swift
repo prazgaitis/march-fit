@@ -100,8 +100,7 @@ enum AccountAPI {
 
     static func uploadAvatar(_ item: PhotosPickerItem) async throws -> String {
         guard let data = try await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data),
-              let jpeg = normalizedAvatarJPEG(image),
+              let jpeg = UIImage(data: data)?.fitting(1024).jpegData(compressionQuality: 0.85),
               jpeg.count < 10_000_000 else {
             throw API.Failure.rejected
         }
@@ -148,22 +147,20 @@ enum AccountAPI {
     enum StravaCallbackError: Error {
         case invalidCallback, stateMismatch, denied, providerError, missingCode
     }
+}
 
-    private static func normalizedAvatarJPEG(_ image: UIImage) -> Data? {
-        let maxDimension: CGFloat = 1024
-        let size = image.size
-        let longest = max(size.width, size.height)
-        guard longest > maxDimension, longest > 0 else {
-            return image.jpegData(compressionQuality: 0.85)
-        }
-        let scale = maxDimension / longest
-        let target = CGSize(width: floor(size.width * scale), height: floor(size.height * scale))
+extension UIImage {
+    /// The same picture with its longest side at most this many pixels, small enough to upload.
+    func fitting(_ longest: CGFloat) -> UIImage {
+        let pixels = max(size.width, size.height) * scale
+        guard pixels > longest else { return self }
+        let ratio = longest / max(size.width, size.height)
+        let target = CGSize(width: floor(size.width * ratio), height: floor(size.height * ratio))
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1
-        let rendered = UIGraphicsImageRenderer(size: target, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: target))
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: target))
         }
-        return rendered.jpegData(compressionQuality: 0.85)
     }
 }
 
@@ -294,10 +291,9 @@ struct AccountSettings: View {
                 Text("Connect your Strava account to automatically import workouts to your active challenge.")
             }
         }
-        .confirmationDialog(
+        .alert(
             "Disconnect Strava?",
-            isPresented: $confirmDisconnect,
-            titleVisibility: .visible
+            isPresented: $confirmDisconnect
         ) {
             Button("Disconnect Strava", role: .destructive) {
                 Task { await disconnectStrava() }

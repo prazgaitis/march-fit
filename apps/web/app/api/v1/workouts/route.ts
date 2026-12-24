@@ -266,6 +266,9 @@ export async function POST(request: Request) {
           owner: row.isOwner,
           reposts: row.reposts ?? 0,
           repostedByUser: row.repostedByUser ?? false,
+          likes: row.likes ?? 0,
+          comments: row.comments ?? 0,
+          likedByUser: row.likedByUser ?? false,
           taggedUsers: (
             (row.taggedUsers ?? []) as Array<{
               id: string;

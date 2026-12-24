@@ -97,7 +97,10 @@ struct Leaderboard: View {
                 MemberAvatar(name: member.name, url: member.avatar)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(member.name).font(.subheadline.bold()).lineLimit(1)
-                    Label("\(member.streak) day streak", systemImage: "flame.fill")
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill").accessibilityHidden(true)
+                        Text("\(member.streak) day streak")
+                    }
                         .font(.caption).foregroundStyle(Color.marchMuted)
                 }
                 Spacer(minLength: 2)

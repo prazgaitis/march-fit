@@ -147,6 +147,9 @@ export const getAvailabilityForUser = query({
     const specialsCategoryId = Object.values(categoryMap).find(
       (c) => c.name.toLowerCase() === "special"
     )?._id;
+    // Without that category, types with no category would otherwise match.
+    const isSpecialType = (type: { categoryId?: string }) =>
+      specialsCategoryId !== undefined && type.categoryId === specialsCategoryId;
 
     // Fetch all user activities for this challenge to compute usage counts
     const allUserActivities = await ctx.db
@@ -173,7 +176,7 @@ export const getAvailabilityForUser = query({
 
     const specialTypeIds = new Set(
       types
-        .filter((t) => t.categoryId === specialsCategoryId)
+        .filter((t) => isSpecialType(t))
         .map((t) => t._id)
     );
 
@@ -218,7 +221,7 @@ export const getAvailabilityForUser = query({
           (type.availableInFinalDays === true && finalDays)
         : true;
 
-      const isSpecial = type.categoryId === specialsCategoryId;
+      const isSpecial = isSpecialType(type);
       const challengeUsed = challengeUsageByType.get(type._id) ?? 0;
       const weekUsed = weekUsageByType.get(type._id) ?? 0;
 

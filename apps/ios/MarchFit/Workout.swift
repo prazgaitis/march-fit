@@ -97,8 +97,8 @@ private enum WorkoutUploader {
         }
 
         guard let data = try await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data),
-              let jpeg = image.jpegData(compressionQuality: 0.8),
+              let image = UIImage(data: data)?.fitting(2048),
+              let jpeg = image.jpegData(compressionQuality: 0.85),
               jpeg.count <= WorkoutMediaLimit.maxImageBytes else {
             throw API.Failure.rejected
         }
@@ -304,6 +304,9 @@ struct WorkoutDetail: View {
         let owner: Bool
         let reposts: Int
         let repostedByUser: Bool
+        /// Older servers leave these out.
+        let likes, comments: Int?
+        let likedByUser: Bool?
     }
 
     private struct RepostResult: Decodable {
@@ -313,6 +316,7 @@ struct WorkoutDetail: View {
 
     let api: SocialAPI
     let id: String
+    var openThread = false
     var onChange: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
@@ -358,6 +362,7 @@ struct WorkoutDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 32)
         }
+        .scrollDismissesKeyboard(.immediately)
         .marchCanvas()
         .navigationTitle("Activity")
         .navigationBarTitleDisplayMode(.inline)
@@ -374,10 +379,9 @@ struct WorkoutDetail: View {
                 }
             }
         }
-        .confirmationDialog(
+        .alert(
             "Delete workout?",
-            isPresented: $confirmingDelete,
-            titleVisibility: .visible
+            isPresented: $confirmingDelete
         ) {
             Button("Delete workout", role: .destructive) {
                 Task { await deleteWorkout() }
@@ -439,19 +443,24 @@ struct WorkoutDetail: View {
                 }
             }
         }
-        Button {
-            Task { await toggleRepost() }
-        } label: {
-            Label(
-                repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
-                systemImage: "arrow.2.squarepath"
-            )
-            .font(.subheadline)
-            .foregroundStyle(reposted ? Color.marchLink : .marchMuted)
-            .frame(minHeight: 44)
-        }
-        .disabled(reposting)
-        .buttonStyle(.plain)
+        HStack(spacing: 18) {
+            if let likes = detail.likes, let comments = detail.comments {
+                Reactions(id: id, challenge: api.challenge, likes: likes, comments: comments, liked: detail.likedByUser == true, openThread: openThread)
+            }
+            Button {
+                Task { await toggleRepost() }
+            } label: {
+                Label(
+                    repostCount > 0 ? "\(reposted ? "Reposted" : "Repost") · \(repostCount)" : (reposted ? "Reposted" : "Repost"),
+                    systemImage: "arrow.2.squarepath"
+                )
+                .font(.subheadline)
+                .foregroundStyle(reposted ? Color.marchLink : .marchMuted)
+                .frame(minHeight: 44)
+            }
+            .disabled(reposting)
+            .buttonStyle(.plain)
+        }.font(.subheadline).foregroundStyle(Color.marchMuted)
     }
 
     @ViewBuilder private func score(_ detail: Detail) -> some View {

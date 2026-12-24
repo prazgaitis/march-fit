@@ -2,6 +2,7 @@ import type { Id, Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { computeFeedScore, computeFeedRank, type ContentScoreInput, type EngagementScoreInput } from "./feedScoring";
 import { countMedia } from "./activityMedia";
+import { countActivityComments } from "./comments";
 
 type Ctx = Pick<MutationCtx, "db">;
 
@@ -32,11 +33,7 @@ async function getEngagementCounts(
       .withIndex("activityId", (q) => q.eq("activityId", activityId))
       .collect()
       .then((rows) => rows.length),
-    ctx.db
-      .query("comments")
-      .withIndex("activityId", (q) => q.eq("activityId", activityId))
-      .collect()
-      .then((rows) => rows.filter(r => !r.parentType || r.parentType === "activity").length),
+    countActivityComments(ctx, activityId),
     ctx.db
       .query("reposts")
       .withIndex("activityId", (q) => q.eq("activityId", activityId))

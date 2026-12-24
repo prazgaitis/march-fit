@@ -64,6 +64,9 @@ const sampleDetailRow = (overrides: Record<string, unknown> = {}) => ({
   reposts: 2,
   likedByUser: false,
   repostedByUser: false,
+  likes: 3,
+  comments: 1,
+  likedByUser: true,
   mediaUrls: ["https://storage.example/photo.jpg"],
   taggedUsers: [{ id: "friend", username: "alex", name: "Alex" }],
   isOwner: true,
@@ -123,6 +126,9 @@ test("returns detail with mixed image/video media, repost state, tags, and edita
     owner: true,
     reposts: 2,
     repostedByUser: false,
+    likes: 3,
+    comments: 1,
+    likedByUser: true,
     taggedUsers: [{ id: "friend", username: "alex", name: "Alex" }],
   });
   expect(json.media).toHaveLength(3);

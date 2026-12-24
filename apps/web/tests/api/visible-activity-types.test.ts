@@ -68,6 +68,18 @@ describe('getVisibleByChallengeId', () => {
     });
   };
 
+  it('does not treat types without a category as specials', async () => {
+    const { challengeId } = await setupChallenge({ startUtcMs: Date.now() - 5 * DAY_MS });
+    await insertActivityType(challengeId, 'Running');
+
+    const today = new Date();
+    const result = await (await asSiteAdmin(t)).query(api.queries.activityTypes.getAvailabilityForUser, {
+      challengeId,
+      todayDateMs: Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    });
+    expect(result?.activityTypes[0]).toMatchObject({ name: 'Running', isSpecial: false });
+  });
+
   it('returns all activity types when none have validWeeks', async () => {
     const { challengeId, startUtcMs } = await setupChallenge({ startUtcMs: Date.now() - 5 * DAY_MS });
     await insertActivityType(challengeId, 'Running');

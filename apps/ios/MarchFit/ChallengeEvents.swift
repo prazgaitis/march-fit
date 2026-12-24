@@ -172,7 +172,7 @@ private struct EventGameRow: View {
 
     private var accent: Color {
         switch game.type {
-        case .partnerWeek: .marchRose
+        case .partnerWeek: .marchLink
         case .huntWeek: .red
         case .prWeek: .marchBonus
         }
@@ -261,7 +261,7 @@ private struct ChallengeEventDetail: View {
 
     private var accent: Color {
         switch game.type {
-        case .partnerWeek: .marchRose
+        case .partnerWeek: .marchLink
         case .huntWeek: .red
         case .prWeek: .marchBonus
         }
