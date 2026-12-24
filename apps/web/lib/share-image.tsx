@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { rebuildResponse } from "@/lib/rebuild-response";
 
 export const shareImageSize = { width: 1200, height: 630 };
 
@@ -20,7 +21,7 @@ export async function shareImage({
     readFile(join(process.cwd(), "assets/young-serif.ttf")),
     readFile(join(process.cwd(), "assets/app-icon.png"), "base64"),
   ]);
-  return new ImageResponse(
+  const image = new ImageResponse(
     (
       <div
         style={{
@@ -61,4 +62,6 @@ export async function shareImage({
     ),
     { ...shareImageSize, fonts: [{ name: "Young Serif", data: font }] },
   );
+  // Production builds reject ImageResponse itself.
+  return rebuildResponse(image);
 }
