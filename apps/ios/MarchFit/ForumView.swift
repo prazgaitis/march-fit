@@ -242,7 +242,7 @@ private struct ForumThreadRow: View {
                 Text("·")
                     .font(.caption)
                     .foregroundStyle(Color.marchMuted)
-                Text(forumRelativeTimestamp(thread.createdAt))
+                Text(shortTimestamp(thread.createdAt))
                     .font(.caption)
                     .foregroundStyle(Color.marchMuted)
                     .fixedSize()
@@ -404,7 +404,7 @@ struct ForumThreadView: View {
             WorkoutDetail(api: SocialAPI(challenge: challengeID), id: activityID)
         }
         .sheet(isPresented: $pickingMention) {
-            ForumMentionPickerSheet(api: api) { person in
+            PeopleSheet(api: SocialAPI(challenge: api.challenge)) { person in
                 insertReplyMention(person)
                 replyFocused = true
             }
@@ -422,13 +422,12 @@ struct ForumThreadView: View {
                 }
             }
         }
-        .confirmationDialog(
+        .alert(
             "Delete this post?",
             isPresented: Binding(
                 get: { deleteTarget != nil },
                 set: { if !$0 { deleteTarget = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             Button("Delete", role: .destructive) {
                 if let target = deleteTarget {
@@ -481,7 +480,7 @@ struct ForumThreadView: View {
                         .foregroundStyle(.primary)
                     Text("·")
                         .foregroundStyle(Color.marchMuted)
-                    Text(forumRelativeTimestamp(post.createdAt))
+                    Text(shortTimestamp(post.createdAt))
                         .font(.caption)
                         .foregroundStyle(Color.marchMuted)
                     if post.updatedAt != post.createdAt {
@@ -590,7 +589,7 @@ struct ForumThreadView: View {
                     Text("·")
                         .font(.caption)
                         .foregroundStyle(Color.marchMuted)
-                    Text(forumRelativeTimestamp(reply.createdAt))
+                    Text(shortTimestamp(reply.createdAt))
                         .font(.caption)
                         .foregroundStyle(Color.marchMuted)
                     if reply.updatedAt != reply.createdAt {
@@ -737,6 +736,7 @@ struct ForumThreadView: View {
                     replyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                     replyDraft.count > 10000
                 )
+                .accessibilityLabel("Send reply")
                 .padding(.bottom, 2)
             }
         }
@@ -1008,7 +1008,7 @@ struct ForumComposerSheet: View {
             .disabled(busy)
             .interactiveDismissDisabled(busy)
             .sheet(isPresented: $pickingMention) {
-                ForumMentionPickerSheet(api: api) { person in
+                PeopleSheet(api: SocialAPI(challenge: api.challenge)) { person in
                     if !mentions.contains(where: { $0.id == person.id }) {
                         mentions.append(person)
                     }
@@ -1057,77 +1057,6 @@ struct ForumComposerSheet: View {
             }
         } catch {
             self.error = "Couldn’t save your post. Please try again."
-        }
-    }
-}
-
-private struct ForumMentionPickerSheet: View {
-    let api: ForumAPI
-    let pick: (Person) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var people: [Person]?
-    @State private var search = ""
-    @State private var failed = false
-
-    private var filtered: [Person] {
-        (people ?? []).filter {
-            search.isEmpty ||
-            $0.title.localizedCaseInsensitiveContains(search) ||
-            $0.username.localizedCaseInsensitiveContains(search)
-        }
-    }
-
-    var body: some View {
-        NavigationStack {
-            MarchList {
-                if let people {
-                    if people.isEmpty {
-                        Text("No members found")
-                            .foregroundStyle(Color.marchMuted)
-                    }
-                    ForEach(filtered) { person in
-                        Button {
-                            pick(person)
-                            dismiss()
-                        } label: {
-                            HStack(spacing: 10) {
-                                MemberAvatar(name: person.title, url: person.avatarUrl, size: 36)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(person.title).fontWeight(.semibold)
-                                    Text("@\(person.username)")
-                                        .font(.caption)
-                                        .foregroundStyle(Color.marchMuted)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                } else if failed {
-                    Button("Couldn’t load members. Retry") {
-                        Task { await load() }
-                    }
-                } else {
-                    ProgressView()
-                }
-            }
-            .navigationTitle("Mention member")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $search, prompt: "Name or username")
-            .toolbar {
-                Button("Done") { dismiss() }
-            }
-        }
-        .task { await load() }
-    }
-
-    private func load() async {
-        failed = false
-        do {
-            let result: ForumAPI.MembersResult = try await api.call("members")
-            people = result.people
-        } catch {
-            failed = true
         }
     }
 }
@@ -1190,7 +1119,7 @@ private struct ForumModerationSheet: View {
                             Text("@\(item.author.username)")
                                 .font(.caption)
                                 .foregroundStyle(Color.marchMuted)
-                            Text("· \(forumRelativeTimestamp(item.createdAt))")
+                            Text("· \(shortTimestamp(item.createdAt))")
                                 .font(.caption)
                                 .foregroundStyle(Color.marchMuted)
                             Text("· \(item.upvotes) ↑ · \(item.replies) 💬")
@@ -1247,13 +1176,12 @@ private struct ForumModerationSheet: View {
             .toolbar {
                 Button("Done") { dismiss() }
             }
-            .confirmationDialog(
+            .alert(
                 "Delete this post?",
                 isPresented: Binding(
                     get: { deleteCandidate != nil },
                     set: { if !$0 { deleteCandidate = nil } }
-                ),
-                titleVisibility: .visible
+                )
             ) {
                 Button("Delete", role: .destructive) {
                     if let target = deleteCandidate {
@@ -1262,7 +1190,7 @@ private struct ForumModerationSheet: View {
                 }
                 Button("Cancel", role: .cancel) { deleteCandidate = nil }
             } message: {
-                Text("This soft-deletes the post and hides it from the forum.")
+                Text("This removes the post from the forum.")
             }
             .alert(
                 "Moderation",

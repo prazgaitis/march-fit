@@ -1,9 +1,11 @@
+import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, internalMutation, type MutationCtx } from "../_generated/server";
 import { v, type ObjectType } from "convex/values";
 import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import { computeCriteriaProgress } from "../lib/achievements";
 import { notDeleted } from "../lib/activityFilters";
 import { insertActivity } from "../lib/activityWrites";
+import { getOrCreateAchievementBonusType } from "../lib/activityLifecycle";
 
 // Shared criteria validator — mirrors the schema union
 export const criteriaValidator = v.union(
@@ -212,6 +214,18 @@ export const deleteAchievementInternal = internalMutation({
   handler: deleteRecord,
 });
 
+/** The day an achievement was completed, from the workouts that earned it. */
+function latestLoggedDate(
+  activities: Doc<"activities">[],
+  qualifyingIds: Id<"activities">[],
+): number {
+  const ids = new Set(qualifyingIds);
+  const earning = activities.filter((a) => ids.has(a._id));
+  // Streaks do not name their workouts, so fall back to the latest one.
+  const dates = (earning.length ? earning : activities).map((a) => a.loggedDate);
+  return dates.length ? Math.max(...dates) : Date.now();
+}
+
 /**
  * Backfill achievements for a single user (or all participants) in a challenge.
  * Pass userId to process one user (stays within Convex read limits).
@@ -285,34 +299,13 @@ export const backfillAchievements = internalMutation({
 
         if (currentCount < requiredCount) continue;
 
-        // Get or create the bonus activity type
-        if (!bonusActivityType) {
-          bonusActivityType = await ctx.db
-            .query("activityTypes")
-            .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
-            .filter((q) => q.eq(q.field("name"), "Achievement Bonus"))
-            .first();
-
-          if (!bonusActivityType) {
-            const id = await ctx.db.insert("activityTypes", {
-              challengeId,
-              name: "Achievement Bonus",
-              description: "Bonus points from earning achievements",
-              scoringConfig: { basePoints: 0 },
-              contributesToStreak: false,
-              isNegative: false,
-              createdAt: Date.now(),
-              updatedAt: Date.now(),
-            });
-            bonusActivityType = await ctx.db.get(id);
-          }
-        }
+        bonusActivityType ??= await getOrCreateAchievementBonusType(ctx, challengeId);
 
         const bonusActivityId = await insertActivity(ctx, {
           userId,
           challengeId,
           activityTypeId: bonusActivityType._id,
-          loggedDate: Date.now(),
+          loggedDate: latestLoggedDate(allActivities, qualifyingActivityIds),
           metrics: {
             achievementId: achievement._id,
             achievementName: achievement.name,

@@ -612,7 +612,7 @@ struct PointsLedgerView: View {
                                 Text("\(CompetitionFormat.points(day.dayTotal, signed: true)) pts")
                                     .font(.caption.bold().monospacedDigit())
                                 Spacer()
-                                Text("Running: \(CompetitionFormat.points(day.runningTotal)) pts")
+                                Text("Total: \(CompetitionFormat.points(day.runningTotal)) pts")
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(Color.marchMuted)
                             }

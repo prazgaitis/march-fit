@@ -56,6 +56,22 @@ describe("Comments", () => {
     return { ownerId, participantId, challengeId, activityTypeId, activityId };
   }
 
+  it("counts only comments people can see", async () => {
+    const { ownerId, participantId, activityId } = await setupChallengeWithActivity();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      const base = { activityId, userId: ownerId, createdAt: now, updatedAt: now };
+      await ctx.db.insert("comments", { ...base, parentType: "activity", content: "Nice" });
+      await ctx.db.insert("comments", { ...base, content: "From before comments had a type" });
+      await ctx.db.insert("comments", { ...base, parentType: "activity", content: "Gone", deletedAt: now });
+      await ctx.db.insert("comments", { ...base, parentType: "flagged_activity", content: "Review note" });
+    });
+
+    const viewer = t.withIdentity({ subject: participantId, email: "participant@example.com" });
+    const detail = await viewer.query(api.queries.activities.getById, { activityId });
+    expect(detail?.comments).toBe(2);
+  });
+
   // ── Activity Comments (backward-compat) ──────────────────────
 
   describe("activity comments", () => {

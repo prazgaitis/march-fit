@@ -179,12 +179,7 @@ struct ActivityRow: View {
 
     private var timestamp: String {
         guard let ms = post.createdAt else { return post.day }
-        let age = max(0, Int(Date().timeIntervalSince1970 - ms / 1000))
-        if age < 60 { return "now" }
-        if age < 3600 { return "\(age / 60)m" }
-        if age < 86400 { return "\(age / 3600)h" }
-        if age < 604800 { return "\(age / 86400)d" }
-        return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day())
+        return shortTimestamp(ms)
     }
 
     private var author: some View {
@@ -391,7 +386,7 @@ private struct StoryReader: View {
                                 }
                             }
                         Text("\(slide.activityType ?? "Workout") · \(slide.pointsEarned.formatted()) pts").bold()
-                        Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser)
+                        Reactions(id: slide.activityId, challenge: challenge, likes: slide.likes, comments: slide.comments, liked: slide.likedByUser, tint: .white)
                     }.tag(i)
                 }
             }.tabViewStyle(.page(indexDisplayMode: .never))

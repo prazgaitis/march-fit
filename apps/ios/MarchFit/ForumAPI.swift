@@ -99,7 +99,6 @@ struct ForumAPI {
     struct UpvoteResult: Decodable { let upvoted: Bool }
     struct PinResult: Decodable { let isPinned: Bool }
     struct CreateResult: Decodable { let postId: String }
-    struct MembersResult: Decodable { let people: [Person] }
 
     func call<T: Decodable>(_ action: String, _ args: [String: Any] = [:]) async throws -> T {
         var body = args
@@ -115,7 +114,7 @@ struct ForumAPI {
     }
 }
 
-func forumRelativeTimestamp(_ ms: Double) -> String {
+func shortTimestamp(_ ms: Double) -> String {
     let age = max(0, Int(Date().timeIntervalSince1970 - ms / 1000))
     if age < 60 { return "now" }
     if age < 3600 { return "\(age / 60)m" }
@@ -182,7 +181,7 @@ struct ForumActivityLinkCard: View {
                         .font(.caption.monospacedDigit().weight(.semibold))
                         .foregroundStyle(link.points < 0 ? Color.red : Color.marchBonus)
                 }
-                Text("by \(link.authorName) · \(forumRelativeTimestamp(link.createdAt))")
+                Text("by \(link.authorName) · \(shortTimestamp(link.createdAt))")
                     .font(.caption)
                     .foregroundStyle(Color.marchMuted)
                     .lineLimit(1)

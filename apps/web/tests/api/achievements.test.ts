@@ -105,6 +105,43 @@ describe("Criteria: count", () => {
     expect(earned[0].qualifyingActivityIds).toHaveLength(2);
   });
 
+  it("records the bonus on the workout's day, under a type members can't log", async () => {
+    await createTestAchievement(t, challengeId, {
+      criteriaType: "count",
+      activityTypeIds: [runTypeId],
+      metric: "distance_miles",
+      threshold: 5,
+      requiredCount: 1,
+    });
+    // Left over from before bonus types were marked.
+    await createTestActivityType(t, challengeId, { name: "Achievement Bonus" });
+
+    await logActivity(tWithAuth, challengeId, runTypeId, { miles: 6 });
+
+    const [earned] = await getEarnedAchievements(t, userId, challengeId);
+    const bonus = await t.run((ctx: any) => ctx.db.get(earned.bonusActivityId));
+    expect(new Date(bonus.loggedDate).toISOString().slice(0, 10)).toBe("2024-01-15");
+    const type = await t.run((ctx: any) => ctx.db.get(bonus.activityTypeId));
+    expect(type.kind).toBe("bonus");
+  });
+
+  it("backfills the bonus on the workout's day", async () => {
+    await logActivity(tWithAuth, challengeId, runTypeId, { miles: 6 });
+    await createTestAchievement(t, challengeId, {
+      criteriaType: "count",
+      activityTypeIds: [runTypeId],
+      metric: "distance_miles",
+      threshold: 5,
+      requiredCount: 1,
+    });
+
+    await t.mutation(internal.mutations.achievements.backfillAchievements, { challengeId });
+
+    const [earned] = await getEarnedAchievements(t, userId, challengeId);
+    const bonus = await t.run((ctx: any) => ctx.db.get(earned.bonusActivityId));
+    expect(new Date(bonus.loggedDate).toISOString().slice(0, 10)).toBe("2024-01-15");
+  });
+
   it("does NOT award if activities don't meet per-activity threshold", async () => {
     await createTestAchievement(t, challengeId, {
       criteriaType: "count",

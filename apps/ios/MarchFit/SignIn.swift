@@ -107,6 +107,26 @@ extension View {
     func marchCanvas() -> some View {
         scrollContentBackground(.hidden)
             .background(Color.marchGround.ignoresSafeArea())
+            .background(SteadyBar().accessibilityHidden(true))
+    }
+}
+
+/// Keeps the title bar in the app's own light or dark colours. The system otherwise
+/// switches it to dark whenever a dark photo scrolls underneath. SwiftUI's
+/// `toolbarColorScheme` would do this too, but it drops the title's font.
+private struct SteadyBar: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        var style = UIUserInterfaceStyle.unspecified
+        func apply() { navigationController?.navigationBar.overrideUserInterfaceStyle = style }
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            apply()
+        }
+    }
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.style = context.environment.colorScheme == .dark ? .dark : .light
+        controller.apply()
     }
 }
 

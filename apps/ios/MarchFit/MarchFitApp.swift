@@ -182,6 +182,7 @@ struct Home: View {
     @State private var feed: Feed?
     @State private var email = ""
     @State private var password = ""
+    @State private var unconfirmed = false
     @State private var busy = false
     @State private var signedOut = false
     @State private var error = ""
@@ -267,6 +268,10 @@ struct Home: View {
                        apple: { token, nonce in Task { await signInWithApple(token, nonce) } },
                        google: { Task { await signInWithGoogle() } },
                        submit: { Task { await signIn(path: "email", body: ["email": email, "password": password]) } })
+                    .alert("Confirm your email", isPresented: $unconfirmed) {
+                        Button("Resend email") { Task { await resendConfirmation() } }
+                        Button("OK", role: .cancel) {}
+                    } message: { Text("Open the link we sent to \(email), then sign in.") }
             } else if starting || busy {
                 RibbonSplash()
             } else {
@@ -353,10 +358,18 @@ struct Home: View {
                     .foregroundStyle(Color.marchMuted).frame(width: 24).accessibilityLabel("Completed")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(challenge.name).font(.headline)
-                    Text("\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(Color.marchMuted)
+                    Text(dateRange(start, end) ?? "\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(Color.marchMuted)
                 }
             }
         }.padding(.vertical, 8)
+    }
+
+    /// Challenge days have no time zone, so they are read and shown in UTC.
+    private func dateRange(_ start: Date?, _ end: Date?) -> String? {
+        guard let start, let end, start < end else { return nil }
+        var style = Date.IntervalFormatStyle().day().month(.abbreviated).year()
+        style.timeZone = .gmt
+        return (start..<end).formatted(style)
     }
 
     @ViewBuilder private func timeline(_ feed: Feed) -> some View {
@@ -544,11 +557,13 @@ struct Home: View {
             if !personal, feed.challenge != nil, feed.archive == nil {
                 community(feed)
             }
-            Section(personal ? "My results and activities" : "Past challenges") {
+            Section(personal ? "My results and activities" : feed.challenge == nil && feed.history?.isEmpty == true ? "" : "Past challenges") {
                 if feed.history == nil {
                     Text("History is unavailable. Pull down to refresh.").foregroundStyle(Color.marchMuted)
                 } else if feed.history?.isEmpty == true {
-                    Text("No completed challenges yet.").foregroundStyle(Color.marchMuted)
+                    Text(!personal && feed.challenge == nil
+                        ? "You’re not in a challenge yet. Open your invite link to join, then pull down to refresh."
+                        : "No completed challenges yet.").foregroundStyle(Color.marchMuted)
                 }
                 ForEach(feed.history ?? [], id: \.id) { challenge in
                     NavigationLink {
@@ -662,12 +677,23 @@ struct Home: View {
             signedOut = false
             busy = false
             await refresh(afterLogin: true)
+        } catch API.Failure.unconfirmed {
+            unconfirmed = true
         } catch API.Failure.server(let status, _) {
             error = "Sign-in is unavailable (HTTP \(status)). Try again."
         } catch is URLError {
             error = "Couldn’t connect to March Fit. Check your connection."
         } catch {
             self.error = path == "email" ? "Check your email and password." : "Sign-in failed. Try the method linked to your March Fit account."
+        }
+    }
+
+    @MainActor private func resendConfirmation() async {
+        do {
+            try await API.request("api/auth/send-verification-email", body: ["email": email, "callbackURL": "/"])
+            error = "Email sent."
+        } catch {
+            self.error = "The email couldn’t be sent. Please try again."
         }
     }
 

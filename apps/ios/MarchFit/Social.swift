@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct Person: Decodable, Identifiable {
+struct Person: Decodable, Identifiable, Hashable {
     let id, username: String
     let name: String?
     let avatarUrl: URL?
@@ -95,6 +95,10 @@ struct Reactions: View {
     let id, challenge: String
     let likes, comments: Int
     let liked: Bool
+    var tint = Color.marchMuted
+    /// Opens the comments once, for people arriving from a comment notification.
+    var openThread = false
+    @State private var openedThread = false
     @State private var likers = false
     @State private var thread = false
     var body: some View {
@@ -105,7 +109,7 @@ struct Reactions: View {
                 social.like(id, challenge: challenge, current: reaction)
             } label: {
                 Image(systemName: reaction.liked ? "heart.fill" : "heart")
-                    .foregroundStyle(reaction.liked ? Color.red : .marchMuted)
+                    .foregroundStyle(reaction.liked ? Color.red : tint)
                     .symbolEffect(.bounce, value: reaction.liked)
                     .font(.system(size: 22))
                     .frame(height: 44).contentShape(Rectangle().inset(by: -7))
@@ -124,6 +128,11 @@ struct Reactions: View {
                 }.frame(minHeight: 44).contentShape(Rectangle().inset(by: -7))
             }.padding(.leading, 16).accessibilityLabel("View \(count) comments")
         }.buttonStyle(.plain)
+        .onAppear {
+            guard openThread, !openedThread else { return }
+            openedThread = true
+            thread = true
+        }
         .sheet(isPresented: $likers) { PeopleSheet(api: SocialAPI(challenge: challenge), activity: id).foregroundStyle(Color.marchInk) } // sheets inherit the row's colour
         .sheet(isPresented: $thread) { Comments(api: SocialAPI(challenge: challenge), activity: id, count: count).foregroundStyle(Color.marchInk) }
     }
@@ -151,7 +160,8 @@ struct PeopleSheet: View {
                                     Text(person.title).bold()
                                     Text("@\(person.username)").foregroundStyle(Color.marchMuted)
                                 }
-                            }
+                                Spacer(minLength: 0)
+                            }.contentShape(Rectangle())
                         if let pick {
                             Button { pick(person); dismiss() } label: { row }.buttonStyle(.plain)
                         } else { row }
@@ -268,13 +278,12 @@ struct Comments: View {
 
 struct Inbox: View {
     struct Notice: Decodable, Identifiable, Hashable {
-        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
-        func hash(into hasher: inout Hasher) { hasher.combine(id) }
         let id, type: String
         let actor: Person
         let createdAt: Double
         let unread: Bool
         let activityId, challengeId, threadId: String?
+        var aboutComment: Bool { ["comment", "comment_like", "comment_mention"].contains(type) }
         var message: String {
             switch type {
             case "like": "liked your workout"
@@ -306,7 +315,7 @@ struct Inbox: View {
         if let thread = item.threadId {
             ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
         } else if let activity = item.activityId {
-            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity)
+            WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity, openThread: item.aboutComment)
         } else {
             MemberProfile(feed: context(challenge), userID: item.actor.id)
         }
@@ -324,7 +333,7 @@ struct Inbox: View {
                                 MemberAvatar(name: item.actor.title, url: item.actor.avatarUrl)
                                 VStack(alignment: .leading) {
                                     Text(item.actor.title).bold() + Text(" " + item.message)
-                                    Text(Date(timeIntervalSince1970: item.createdAt / 1000), style: .relative).font(.caption).foregroundStyle(Color.marchMuted)
+                                    Text(shortTimestamp(item.createdAt)).font(.caption).foregroundStyle(Color.marchMuted)
                                 }
                                 if item.unread { Circle().fill(Color.marchLink).frame(width: 7, height: 7) }
                             }.padding(.vertical, 5)

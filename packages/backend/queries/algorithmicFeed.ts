@@ -11,6 +11,7 @@ import {
   orderForYou,
 } from "../lib/feedScoring";
 import { canViewChallenge } from "../lib/challengeAccess";
+import { countActivityComments } from "../lib/comments";
 
 async function rankCandidates(
   ctx: QueryCtx,
@@ -352,13 +353,7 @@ export const getAlgorithmicFeed = query({
                   q.eq("activityId", activity._id),
                 )
                 .collect(),
-              ctx.db
-                .query("comments")
-                .withIndex("activityId", (q) =>
-                  q.eq("activityId", activity._id),
-                )
-                .collect()
-                .then((rows) => rows.length),
+              countActivityComments(ctx, activity._id),
             ])
           : [
               [] as Array<{

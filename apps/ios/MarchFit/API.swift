@@ -66,7 +66,7 @@ enum API {
     #else
     static let site = URL(string: "https://www.march.fit")!
     #endif
-    enum Failure: Error { case expired, rejected, server(Int, String) }
+    enum Failure: Error { case expired, rejected, unconfirmed, server(Int, String) }
     private static let log = Logger(subsystem: "fit.march.ios", category: "API")
 
     static func day(_ date: Date = Date(), zone: TimeZone = .current) -> String {
@@ -100,6 +100,10 @@ enum API {
             if status >= 500 { throw Failure.server(status, reference) }
         }
         if status == 401 { throw Failure.expired }
+        struct Refusal: Decodable { let code: String? }
+        if status == 403, (try? JSONDecoder().decode(Refusal.self, from: data))?.code == "EMAIL_NOT_VERIFIED" {
+            throw Failure.unconfirmed
+        }
         guard let status, (200..<300).contains(status) else { throw Failure.rejected }
         return data
     }

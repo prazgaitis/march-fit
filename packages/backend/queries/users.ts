@@ -8,6 +8,7 @@ import { getCurrentUser } from "../lib/ids";
 import { maxHeartRateFor } from "../lib/importedWorkout";
 import { aggregateDailyStreakPoints, computeStreak } from "../lib/streak";
 import { canViewChallenge } from "../lib/challengeAccess";
+import { countActivityComments } from "../lib/comments";
 
 /**
  * Get current authenticated user
@@ -439,11 +440,7 @@ export const getActivities = query({
             .withIndex("activityId", (q) => q.eq("activityId", activity._id))
             .collect()
             .then((likes) => likes.length),
-          ctx.db
-            .query("comments")
-            .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-            .collect()
-            .then((comments) => comments.length),
+          countActivityComments(ctx, activity._id),
         ]);
 
         return {

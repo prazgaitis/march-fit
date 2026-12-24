@@ -11,6 +11,7 @@ import { dateOnlyToUtcMs, normalizeDateOnlyInput } from "../lib/dateOnly";
 import { canViewActivity, canViewChallenge, emptyPage } from "../lib/challengeAccess";
 import type { ObjectType } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
+import { countActivityComments } from "../lib/comments";
 
 /**
  * Get a single activity by ID with all related data
@@ -36,11 +37,7 @@ async function readById(
       .query("likes")
       .withIndex("activityId", (q) => q.eq("activityId", activity._id))
       .collect(),
-    ctx.db
-      .query("comments")
-      .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-      .collect()
-      .then((comments) => comments.length),
+    countActivityComments(ctx, activity._id),
     getCurrentUser(ctx),
     ctx.db
       .query("activityExternalData")
@@ -357,11 +354,7 @@ async function readChallengeFeed(
               .query("likes")
               .withIndex("activityId", (q) => q.eq("activityId", activity._id))
               .collect(),
-            ctx.db
-              .query("comments")
-              .withIndex("activityId", (q) => q.eq("activityId", activity._id))
-              .collect()
-              .then((comments) => comments.length),
+            countActivityComments(ctx, activity._id),
           ])
         : [[] as Array<{ userId: typeof activity.userId; createdAt: number }>, 0];
 
@@ -601,13 +594,7 @@ export const getUserStories = query({
               )
               .collect()
               .then((rows) => rows.length),
-            ctx.db
-              .query("comments")
-              .withIndex("activityId", (q) =>
-                q.eq("activityId", activity._id),
-              )
-              .collect()
-              .then((rows) => rows.length),
+            countActivityComments(ctx, activity._id),
             currentUser
               ? ctx.db
                   .query("likes")
