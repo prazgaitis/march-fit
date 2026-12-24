@@ -1,7 +1,7 @@
 import { internalMutation, mutation } from "../_generated/server";
 import { ConvexError, v } from "convex/values";
 import { AGE_DECADES, MAX_HEART_RATE_LIMITS } from "../lib/heartRate";
-import { requireCurrentUser } from "../lib/ids";
+import { isDeletedSignIn, requireCurrentUser } from "../lib/ids";
 
 // Internal mutation for seeding
 export const create = internalMutation({
@@ -185,6 +185,7 @@ export const ensureCurrent = mutation({
     if (existing) {
       return existing;
     }
+    if (await isDeletedSignIn(ctx, identity.subject)) return null;
 
     // Create user from auth identity
     const now = Date.now();

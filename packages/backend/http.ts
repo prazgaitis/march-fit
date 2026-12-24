@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { decryptKey, verifyWebhookSignature } from "./lib/stripe";
 import { authComponent, createAuth } from "./auth";
 import { apiV1Router } from "./httpApi";
+import { forwardSupportEmail, isSignedWebhook, supportEmailId } from "./lib/supportInbox";
 
 const http = httpRouter();
 const STRAVA_OBJECT_TYPES = new Set(["activity", "athlete"]);
@@ -239,6 +240,32 @@ http.route({
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
+  }),
+});
+
+/** Mail written to the support address, passed on to whoever answers it. */
+http.route({
+  path: "/support/inbox",
+  method: "POST",
+  handler: httpAction(async (_ctx, request) => {
+    const secret = process.env.SUPPORT_WEBHOOK_SECRET;
+    const forwardTo = process.env.SUPPORT_FORWARD_TO;
+    const apiKey = process.env.RESEND_API_KEY;
+    // A failed answer makes the provider try again, so mail isn't lost.
+    if (!secret || !forwardTo || !apiKey) return new Response("Not set up", { status: 503 });
+
+    const body = await request.text();
+    if (!(await isSignedWebhook(request.headers, body, secret))) {
+      return new Response("Invalid signature", { status: 401 });
+    }
+    try {
+      const emailId = supportEmailId(JSON.parse(body));
+      if (emailId) await forwardSupportEmail(emailId, forwardTo, apiKey);
+      return new Response("OK", { status: 200 });
+    } catch (error) {
+      console.error("Support email wasn't passed on:", error);
+      return new Response("Try again", { status: 500 });
+    }
   }),
 });
 

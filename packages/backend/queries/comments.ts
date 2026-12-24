@@ -5,6 +5,7 @@ import type { QueryCtx } from "../_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
 import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import { hiddenUserIds } from "../lib/blocks";
 import { canViewActivity, emptyPage } from "../lib/challengeAccess";
 
 async function enrichComments(
@@ -79,7 +80,11 @@ export const getByActivityId = query({
       .order("desc")
       .paginate(args.paginationOpts);
 
-    const nonDeleted = comments.page.filter((c) => !c.deletedAt);
+    const challengeId = (await ctx.db.get(args.activityId))?.challengeId;
+    const hidden = await hiddenUserIds(ctx, user, challengeId);
+    const nonDeleted = comments.page.filter(
+      (c) => !c.deletedAt && !hidden.has(c.userId),
+    );
     const enriched = await enrichComments(ctx, nonDeleted, user?._id);
     const page = enriched.filter((item) => item.author !== null).map((item) => ({
       ...item,
@@ -123,7 +128,7 @@ export const getByFeedbackId = query({
     if (!user) throw new Error("Not authenticated");
 
     const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) throw new Error("Feedback not found");
+    if (!feedback || feedback.reportedUserId === user._id) throw new Error("Feedback not found");
     if (
       feedback.userId !== user._id &&
       !(await isCurrentUserChallengeAdmin(ctx, feedback.challengeId))

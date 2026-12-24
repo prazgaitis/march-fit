@@ -193,3 +193,39 @@ test("members can't open other people's feedback", async () => {
   query.mockRejectedValueOnce(new Error("Not authorized"));
   expect((await send("adminFeedback", { feedbackId: "f" })).status).toBe(422);
 });
+
+test("reports a comment to the challenge admins", async () => {
+  mutation.mockResolvedValueOnce({ reported: true });
+  const response = await send("report", {
+    target: "comment",
+    targetId: "c1",
+    text: " Rude ",
+    userId: "other",
+  });
+  expect(await response.json()).toEqual({ reported: true });
+  expect(mutation.mock.calls[0][1]).toEqual({
+    challengeId: "live",
+    target: "comment",
+    targetId: "c1",
+    reason: "Rude",
+  });
+});
+test.each([false, true])("offers deleting others' comments to admins only (%s)", async (isAdmin) => {
+  const row = (id: string, isAuthor: boolean) => ({
+    comment: { id, content: "Hi" },
+    author: { id: "p", username: "p" },
+    likeCount: 0,
+    likedByMe: false,
+    isAuthor,
+  });
+  query
+    .mockResolvedValueOnce({ challenge: { id: "live" } })
+    .mockResolvedValueOnce({
+      isDone: true,
+      continueCursor: "",
+      page: [row("mine", true), row("theirs", false)],
+    })
+    .mockResolvedValueOnce({ isAdmin, reason: null });
+  const { items } = await (await send("comments", { activityId: "workout" })).json();
+  expect(items.map((i: { canDelete: boolean }) => i.canDelete)).toEqual([true, isAdmin]);
+});

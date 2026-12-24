@@ -9,6 +9,7 @@
 
 import { makeFunctionReference } from "convex/server";
 import type { Id } from "../_generated/dataModel";
+import { isBlockedBetween } from "./blocks";
 import { isPushEligibleNotification, parseApnsConfig } from "./push";
 
 const deliverNotificationRef = makeFunctionReference<
@@ -29,6 +30,11 @@ const ROLLUP_TYPES = new Set([
   "poke",
   "activity_tag",
 ]);
+
+/** Sent by the people running a challenge, so blocking doesn't apply. */
+export function isAdminNotice(type: string) {
+  return type.startsWith("feedback_") || type.startsWith("admin_");
+}
 
 type Ctx = {
   db: any;
@@ -56,6 +62,14 @@ export async function insertNotification(
   ctx: Ctx,
   notification: NotificationInsert,
 ): Promise<Id<"notifications"> | null> {
+  // Admin replies still arrive, so blocking an admin can't hide a decision.
+  if (
+    !isAdminNotice(notification.type) &&
+    (await isBlockedBetween(ctx, notification.userId, notification.actorId))
+  ) {
+    return null;
+  }
+
   if (ROLLUP_TYPES.has(notification.type)) {
     const cutoff = notification.createdAt - ROLLUP_WINDOW_MS;
     const activityId = notification.data?.activityId;

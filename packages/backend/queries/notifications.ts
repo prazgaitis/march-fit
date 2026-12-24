@@ -1,7 +1,9 @@
 import { query, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
+import { hiddenUserIds } from "../lib/blocks";
 import { getCurrentUser } from "../lib/ids";
+import { isAdminNotice } from "../lib/notifications";
 
 /**
  * Many notifications store only a workout, a comment or nothing at all. Fill in
@@ -66,14 +68,19 @@ export const getByUser = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    if ((await getCurrentUser(ctx))?._id !== args.userId) return [];
+    const viewer = await getCurrentUser(ctx);
+    if (viewer?._id !== args.userId) return [];
+    const hidden = await hiddenUserIds(ctx, viewer);
     const limit = args.limit ?? 50;
 
     const notifications = await ctx.db
       .query("notifications")
       .withIndex("userId", (q) => q.eq("userId", args.userId))
       .order("desc")
-      .take(limit);
+      .take(limit)
+      .then((rows) =>
+        rows.filter((n) => isAdminNotice(n.type) || !hidden.has(n.actorId)),
+      );
 
     // Get actor data for each notification
     const result = await Promise.all(
@@ -109,7 +116,9 @@ export const getUnreadCount = query({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    if ((await getCurrentUser(ctx))?._id !== args.userId) return 0;
+    const viewer = await getCurrentUser(ctx);
+    if (viewer?._id !== args.userId) return 0;
+    const hidden = await hiddenUserIds(ctx, viewer);
     const unread = await ctx.db
       .query("notifications")
       .withIndex("userReadAt", (q) =>
@@ -117,6 +126,6 @@ export const getUnreadCount = query({
       )
       .collect();
 
-    return unread.length;
+    return unread.filter((n) => isAdminNotice(n.type) || !hidden.has(n.actorId)).length;
   },
 });

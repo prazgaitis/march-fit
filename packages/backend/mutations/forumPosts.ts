@@ -1,6 +1,7 @@
 import { insertNotification } from "../lib/notifications";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { isBlockedBetween } from "../lib/blocks";
 import { requireCurrentUser } from "../lib/ids";
 import { extractMentionedUserIds } from "../lib/mentions";
 import { internal } from "../_generated/api";
@@ -44,7 +45,11 @@ export const create = mutation({
     // If replying, verify parent exists and belongs to same challenge
     if (args.parentPostId) {
       const parentPost = await ctx.db.get(args.parentPostId);
-      if (!parentPost || parentPost.deletedAt) {
+      if (
+        !parentPost ||
+        parentPost.deletedAt ||
+        (await isBlockedBetween(ctx, user._id, parentPost.userId))
+      ) {
         throw new Error("Parent post not found");
       }
       if (parentPost.challengeId !== args.challengeId) {

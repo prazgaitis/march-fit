@@ -85,3 +85,17 @@ export async function uploadBlobToCloudflareStream(
   const result = await parseCloudflareResponse<{ uid: string }>(response, `Stream upload (${label})`);
   return `cfs:${result.uid}`;
 }
+
+/** Delete an uploaded photo or video by its tagged ID. One that's already gone counts as deleted. */
+export async function deleteCloudflareMedia(taggedId: string): Promise<void> {
+  const { accountId, apiToken } = cloudflareCredentials();
+  const id = encodeURIComponent(taggedId.slice(4));
+  const path = taggedId.startsWith("cfs:") ? `stream/${id}` : `images/v1/${id}`;
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/${path}`,
+    { method: "DELETE", headers: { Authorization: `Bearer ${apiToken}` } },
+  );
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Cloudflare delete failed: ${response.status}`);
+  }
+}

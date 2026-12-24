@@ -10,6 +10,7 @@ import {
   computeDecayedScore,
   orderForYou,
 } from "../lib/feedScoring";
+import { hiddenUserIds } from "../lib/blocks";
 import { canViewChallenge } from "../lib/challengeAccess";
 import { countActivityComments } from "../lib/comments";
 
@@ -234,8 +235,12 @@ async function rankCandidates(
     }
   }
 
+  const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
+  const visible = scored.filter(({ activity }) => !hidden.has(activity.userId));
+
   return {
-    scored: orderForYou(scored, now),
+    scored: orderForYou(visible, now),
+    hidden,
     currentUser,
     followingIds,
     affinityByAuthor,
@@ -285,7 +290,7 @@ export const getAlgorithmicFeed = query({
 
     const includeEngagementCounts = args.includeEngagementCounts ?? true;
     const includeMediaUrls = args.includeMediaUrls ?? true;
-    const { scored, currentUser, followingIds, affinityByAuthor } =
+    const { scored, hidden, currentUser, followingIds, affinityByAuthor } =
       await rankCandidates(ctx, args);
     const { storyMaxAgeMs } = args;
     const oldestStory =
@@ -369,7 +374,8 @@ export const getAlgorithmicFeed = query({
         const recentLikers =
           includeEngagementCounts && likeCount > 0
             ? await Promise.all(
-                [...allLikes]
+                allLikes
+                  .filter((like) => !hidden.has(like.userId))
                   .sort((a, b) => b.createdAt - a.createdAt)
                   .slice(0, 2)
                   .map(async (like) => {

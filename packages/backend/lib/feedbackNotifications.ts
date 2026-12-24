@@ -19,6 +19,19 @@ export async function notifyFeedbackAdmins(
     members.filter((m) => m.role === "admin").map((m) => m.userId),
   );
   if (challenge) admins.add(challenge.creatorId);
+  // A reported admin never hears about it. If that leaves nobody, site admins do.
+  if (feedback.reportedUserId) {
+    admins.delete(feedback.reportedUserId);
+    if (![...admins].some((id) => id !== feedback.userId)) {
+      const site = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("role"), "admin"))
+        .collect();
+      for (const user of site) {
+        if (user._id !== feedback.reportedUserId) admins.add(user._id);
+      }
+    }
+  }
   admins.delete(feedback.userId);
 
   for (const userId of admins) {

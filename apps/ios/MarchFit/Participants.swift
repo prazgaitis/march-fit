@@ -231,7 +231,9 @@ struct MemberProfile: View {
                         stat("Day streak", String(person.streak))
                     }.padding(.vertical, 22)
                     if let challenge = feed.challenge {
-                        if person.id != feed.account {
+                        if person.blocked == true {
+                            Text("You blocked this person").font(.subheadline).foregroundStyle(Color.marchMuted)
+                        } else if person.id != feed.account {
                             HStack {
                                 FollowButton(target: person.id, challenge: challenge.id)
                                 let sent = social.poked.contains(person.id)
@@ -241,25 +243,27 @@ struct MemberProfile: View {
                                 }.disabled(sent || social.pending.contains(person.id))
                             }.buttonStyle(.bordered)
                         }
-                        HStack {
-                            NavigationLink {
-                                PointsLedgerView(feed: feed, userID: person.id, memberName: person.name)
-                            } label: {
-                                Label("Points Ledger", systemImage: "list.bullet.clipboard")
-                            }
-                            if person.id == feed.account {
+                        if person.blocked != true {
+                            HStack {
                                 NavigationLink {
-                                    ScoringCatalogView(feed: feed)
+                                    PointsLedgerView(feed: feed, userID: person.id, memberName: person.name)
                                 } label: {
-                                    Label("Earning Points", systemImage: "book.pages")
+                                    Label("Points Ledger", systemImage: "list.bullet.clipboard")
+                                }
+                                if person.id == feed.account {
+                                    NavigationLink {
+                                        ScoringCatalogView(feed: feed)
+                                    } label: {
+                                        Label("Earning Points", systemImage: "book.pages")
+                                    }
                                 }
                             }
+                            .buttonStyle(.bordered)
+                            .padding(.top, person.id != feed.account ? 8 : 0)
                         }
-                        .buttonStyle(.bordered)
-                        .padding(.top, person.id != feed.account ? 8 : 0)
                     }
                 }
-                if let profile, let challenge = feed.challenge {
+                if let profile, profile.participant?.blocked != true, let challenge = feed.challenge {
                     heading("Achievements")
                     let awards = profile.achievements ?? []
                     if awards.isEmpty {
@@ -291,6 +295,15 @@ struct MemberProfile: View {
             MemberProfile(feed: feed, userID: id)
         }.marchCanvas().navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
             .task { await load() }.refreshable { await load() }
+            .toolbar {
+                if let person = profile?.participant, person.id != feed.account, let challenge = feed.challenge {
+                    SafetyMenu(
+                        api: SocialAPI(challenge: challenge.id),
+                        person: Person(id: person.id, username: person.username, name: person.name, avatarUrl: person.avatar),
+                        target: "person", targetID: person.id, blocked: person.blocked == true
+                    ) { Task { await load(); await social.load(challenge.id) } }
+                }
+            }
     }
 
     private func stat(_ label: String, _ value: String) -> some View {

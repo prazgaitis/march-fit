@@ -46,7 +46,7 @@ type ThreadPage = {
 };
 type Feedback = {
   id: string;
-  type: "bug" | "question" | "idea" | "other";
+  type: "bug" | "question" | "idea" | "other" | "report";
   title?: string;
   description: string;
   status: "open" | "fixed";
@@ -97,6 +97,12 @@ const command = z.discriminatedUnion("action", [
     mention: id.optional(),
   }),
   z.object({ action: z.literal("flag"), activityId: id, text }),
+  z.object({
+    action: z.literal("report"),
+    target: z.enum(["comment", "forum_post", "person"]),
+    targetId: id,
+    text,
+  }),
   z.object({
     action: z.literal("sendFeedback"),
     type: z.enum(["bug", "question", "idea", "other"]),
@@ -219,6 +225,15 @@ export async function POST(request: Request) {
         });
         return mobileJson({ ok: true });
       }
+      case "report":
+        return mobileJson(
+          await mutate(m.reports.create, {
+            challengeId,
+            target: a.target,
+            targetId: a.targetId,
+            reason: a.text,
+          }),
+        );
       case "feedbackReplies": {
         const replies = await fetchAuthQuery<FeedbackReply[]>(
           q.comments.getByFeedbackId,
@@ -348,13 +363,15 @@ export async function POST(request: Request) {
           }),
         );
       case "comments": {
-        const result = await fetchAuthQuery<ThreadPage>(
-          q.comments.getByActivityId,
-          {
+        const [result, admin] = await Promise.all([
+          fetchAuthQuery<ThreadPage>(q.comments.getByActivityId, {
             activityId,
             paginationOpts: { numItems: 30, cursor: a.cursor ?? null },
-          },
-        );
+          }),
+          fetchAuthQuery<{ isAdmin: boolean }>(q.participations.isUserChallengeAdmin, {
+            challengeId,
+          }),
+        ]);
         return mobileJson({
           cursor: result.isDone ? null : result.continueCursor,
           items: result.page.map((c) => ({
@@ -364,6 +381,7 @@ export async function POST(request: Request) {
             likes: c.likeCount,
             liked: c.likedByMe,
             mine: c.isAuthor,
+            canDelete: c.isAuthor || admin.isAdmin,
           })),
         });
       }

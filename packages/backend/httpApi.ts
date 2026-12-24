@@ -588,7 +588,7 @@ async function handleListFeedbackForAdmin(
 
   const feedback = await ctx.runQuery(
     internal.queries.feedback.listByChallengeInternal,
-    { challengeId }
+    { challengeId, viewerId: auth.user._id }
   );
 
   return jsonResponse(feedback);
@@ -606,7 +606,7 @@ async function handleUpdateFeedbackForAdmin(
   const feedback = await ctx.runQuery(internal.queries.feedback.getByIdInternal, {
     feedbackId,
   });
-  if (!feedback) {
+  if (!feedback || feedback.reportedUserId === auth.user._id) {
     return errorResponse("Feedback not found", 404);
   }
 
@@ -864,7 +864,9 @@ async function handleListFeedbackComments(
   const feedback = await ctx.runQuery(internal.queries.feedback.getByIdInternal, {
     feedbackId,
   });
-  if (!feedback) return errorResponse("Feedback not found", 404);
+  if (!feedback || feedback.reportedUserId === auth.user._id) {
+    return errorResponse("Feedback not found", 404);
+  }
   if (
     feedback.userId !== auth.user._id &&
     !(await checkChallengeAdmin(ctx, auth.user._id, feedback.challengeId, auth.user))

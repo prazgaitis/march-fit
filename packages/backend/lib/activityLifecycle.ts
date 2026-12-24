@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { notDeleted } from "./activityFilters";
+import { isBlockedBetween } from "./blocks";
 import {
   coerceDateOnlyToString,
   dateOnlyToUtcMs,
@@ -410,6 +411,7 @@ async function createActivityTags(
       )
       .first();
     if (!participation) continue;
+    if (await isBlockedBetween(ctx, args.taggerUserId, taggedUserId)) continue;
 
     const existing = await ctx.db
       .query("activityTags")

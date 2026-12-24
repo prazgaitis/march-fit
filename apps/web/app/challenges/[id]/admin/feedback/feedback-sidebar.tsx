@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { useFeedbackList } from "./feedback-list-context";
 
-type FeedbackType = "bug" | "question" | "idea" | "other";
+type FeedbackType = "bug" | "question" | "idea" | "other" | "report";
 type FeedbackStatus = "open" | "fixed";
 
 type FeedbackRow = {
@@ -34,6 +34,7 @@ const typeLabel: Record<FeedbackType, string> = {
   question: "Question",
   idea: "Idea",
   other: "Other",
+  report: "Report",
 };
 
 interface FeedbackSidebarProps {

@@ -50,6 +50,7 @@ async function assertChallengeAdmin(
 async function buildFeedbackRows(
   ctx: QueryCtx,
   challengeId: Id<"challenges">,
+  viewerId: Id<"users">,
   reporterUserId?: Id<"users">
 ) {
   const feedback = await ctx.db
@@ -59,6 +60,7 @@ async function buildFeedbackRows(
 
   return Promise.all(
     feedback
+      .filter((entry) => entry.reportedUserId !== viewerId)
       .filter((entry) => (reporterUserId ? entry.userId === reporterUserId : true))
       .sort((a, b) => b.createdAt - a.createdAt)
       .map(async (entry) => {
@@ -119,7 +121,7 @@ export const listByChallenge = query({
       throw new Error("Must be a challenge participant");
     }
 
-    const rows = await buildFeedbackRows(ctx, args.challengeId, user._id);
+    const rows = await buildFeedbackRows(ctx, args.challengeId, user._id, user._id);
 
     return {
       items: rows,
@@ -139,16 +141,17 @@ export const listForAdmin = query({
     }
 
     await assertChallengeAdmin(ctx, user._id, args.challengeId, user.role);
-    return { items: await buildFeedbackRows(ctx, args.challengeId) };
+    return { items: await buildFeedbackRows(ctx, args.challengeId, user._id) };
   },
 });
 
 export const listByChallengeInternal = internalQuery({
   args: {
     challengeId: v.id("challenges"),
+    viewerId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    return { items: await buildFeedbackRows(ctx, args.challengeId) };
+    return { items: await buildFeedbackRows(ctx, args.challengeId, args.viewerId) };
   },
 });
 

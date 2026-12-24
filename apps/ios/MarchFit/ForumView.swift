@@ -567,6 +567,13 @@ struct ForumThreadView: View {
                     .buttonStyle(.plain)
                 }
 
+                if post.author.id != feed.account {
+                    SafetyMenu(api: SocialAPI(challenge: challengeID), person: post.author, target: "forum_post", targetID: post.id) {
+                        onMutated()
+                        dismiss()
+                    }
+                }
+
                 Spacer(minLength: 0)
             }
             .padding(.top, 4)
@@ -672,6 +679,13 @@ struct ForumThreadView: View {
                             .foregroundStyle(Color.red.opacity(0.85))
                     }
                     .buttonStyle(.plain)
+                }
+
+                if reply.author.id != feed.account {
+                    SafetyMenu(api: SocialAPI(challenge: challengeID), person: reply.author, target: "forum_post", targetID: reply.id) {
+                        onMutated()
+                        Task { await load() }
+                    }
                 }
 
                 Spacer(minLength: 0)

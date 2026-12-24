@@ -619,7 +619,7 @@ export const updateFeedbackForUser = internalMutation({
   },
   handler: async (ctx, args) => {
     const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) throw new Error("Feedback not found");
+    if (!feedback || feedback.reportedUserId === args.userId) throw new Error("Feedback not found");
 
     if (args.status === undefined && args.adminResponse === undefined) {
       throw new Error("At least one field is required: status or adminResponse");
@@ -717,7 +717,7 @@ export const createFeedbackCommentForUser = internalMutation({
     if (!content) throw new Error("Comment cannot be empty");
 
     const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) throw new Error("Feedback not found");
+    if (!feedback || feedback.reportedUserId === args.userId) throw new Error("Feedback not found");
 
     // Allow the reporter or any challenge admin
     const isReporter = feedback.userId === args.userId;

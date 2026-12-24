@@ -188,6 +188,8 @@ struct Comments: View {
         let author: Person
         let likes: Int
         let mine, liked: Bool
+        /// Challenge admins can delete anyone's.
+        let canDelete: Bool?
     }
     struct Page: Decodable { let items: [Item]; let cursor: String? }
     @EnvironmentObject var social: Social
@@ -218,7 +220,12 @@ struct Comments: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(item.author.title).font(.subheadline.bold())
                                 Text(item.notes)
-                                Button("Reply") { mention = item.author; typing = true }.font(.caption.bold()).foregroundStyle(Color.marchMuted)
+                                HStack(spacing: 8) {
+                                    Button("Reply") { mention = item.author; typing = true }.font(.caption.bold()).foregroundStyle(Color.marchMuted)
+                                    if !item.mine {
+                                        SafetyMenu(api: api, person: item.author, target: "comment", targetID: item.id) { run() }
+                                    }
+                                }
                             }
                             Spacer()
                             Button { run("likeComment", comment: item.id) } label: {
@@ -226,7 +233,7 @@ struct Comments: View {
                                     .foregroundStyle(item.liked ? Color.red : .marchMuted).font(.caption)
                             }.accessibilityLabel(item.liked ? "Unlike comment" : "Like comment")
                         }.padding(.vertical, 5).buttonStyle(.borderless)
-                            .swipeActions { if item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
+                            .swipeActions { if item.canDelete ?? item.mine { Button("Delete", role: .destructive) { run("deleteComment", comment: item.id) } } }
                     }
                     if busy { ProgressView() }
                     else if cursor != nil { Button("Older comments") { run(more: true) } }

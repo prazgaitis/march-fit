@@ -1,5 +1,6 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { isBlockedBetween } from "../lib/blocks";
 import { canUserViewChallenge, canViewChallenge } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { insertNotification } from "../lib/notifications";
@@ -20,7 +21,7 @@ export const poke = mutation({
     }
 
     const targetUser = await ctx.db.get(args.userId);
-    if (!targetUser) {
+    if (!targetUser || (await isBlockedBetween(ctx, currentUser._id, args.userId))) {
       throw new Error("User not found");
     }
     if (!(await canUserViewChallenge(ctx, targetUser, args.challengeId))) {
