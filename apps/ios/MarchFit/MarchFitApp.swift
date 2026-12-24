@@ -542,6 +542,9 @@ struct Home: View {
                     }
                 }
                 Section("About") {
+                    if let challenge = feed.challenge {
+                        NavigationLink("Send feedback") { FeedbackView(api: SocialAPI(challenge: challenge.id)) }
+                    }
                     PrivacyButton()
                     LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 }

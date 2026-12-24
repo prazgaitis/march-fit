@@ -12,6 +12,7 @@
 		1709FE8A3A0ED49CD3F7E0A4 /* YoungSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F4E78146F34F61EFCE9634DD /* YoungSerif-Regular.ttf */; };
 		1B430EBA503F5DE124060939 /* ChallengeEventsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2922060FE6660F7F80EC04B4 /* ChallengeEventsModel.swift */; };
 		1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C31800E206EEC50768B8F844 /* Assets.xcassets */; };
+		28DE20C542AAFEDE4BA2F234 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0014281C332FD70274AA1D8A /* Feedback.swift */; };
 		35BCF743A0213736E7708449 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4343B93E12A67986342C876 /* SignIn.swift */; };
 		5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */; };
 		77FC3CFD99F9D95DCE3C1C3B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */; };
@@ -33,6 +34,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0014281C332FD70274AA1D8A /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		18163ECFD5AF77D7B679F8A2 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		1944AE6837ED6BF114869F7D /* ActivityRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRow.swift; sourceTree = "<group>"; };
 		1F8AEBB1AE2298DAB748A2EE /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
@@ -82,6 +84,7 @@
 				D0106B27892646EC4B2AC6AB /* ChallengeEvents.swift */,
 				2922060FE6660F7F80EC04B4 /* ChallengeEventsModel.swift */,
 				3330540C4A70AF269CE5798C /* Competition.swift */,
+				0014281C332FD70274AA1D8A /* Feedback.swift */,
 				8CBDDEC04596C5DA9EDACDF4 /* ForumAPI.swift */,
 				2E9FA3876DFECCC73A2B428C /* ForumView.swift */,
 				30000F74EFB5B77FF8A9B762 /* Health.swift */,
@@ -212,6 +215,7 @@
 				F3F4499893E7B058548C6E62 /* ChallengeEvents.swift in Sources */,
 				1B430EBA503F5DE124060939 /* ChallengeEventsModel.swift in Sources */,
 				ECEDBA6A54BFCDE298F1D106 /* Competition.swift in Sources */,
+				28DE20C542AAFEDE4BA2F234 /* Feedback.swift in Sources */,
 				88D3A2BB548A51A16064870C /* ForumAPI.swift in Sources */,
 				B41A250F31E2B5EAEC712082 /* ForumView.swift in Sources */,
 				0985D348A37256774EC016A5 /* Health.swift in Sources */,
@@ -293,7 +297,7 @@
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = "59361586155-kar1eer506pcqr9jpilmvrses1pg4qvl";
@@ -324,7 +328,7 @@
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = "59361586155-kar1eer506pcqr9jpilmvrses1pg4qvl";

@@ -296,6 +296,8 @@ struct Inbox: View {
             case "poke": "poked you"
             case "new_follower": "followed you"
             case "achievement": "earned an achievement"
+            case "feedback_comment": "replied to your feedback"
+            case "feedback_response": "marked your feedback as fixed"
             default: type.replacingOccurrences(of: "_", with: " ")
             }
         }
@@ -312,7 +314,9 @@ struct Inbox: View {
 
     @ViewBuilder private func destination(_ item: Notice) -> some View {
         let challenge = item.challengeId ?? api.challenge
-        if let thread = item.threadId {
+        if item.type.hasPrefix("feedback_") {
+            FeedbackView(api: SocialAPI(challenge: challenge))
+        } else if let thread = item.threadId {
             ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
         } else if let activity = item.activityId {
             WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity, openThread: item.aboutComment)

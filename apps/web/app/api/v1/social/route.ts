@@ -43,6 +43,18 @@ type ThreadPage = {
     isAuthor: boolean;
   }>;
 };
+type Feedback = {
+  id: string;
+  type: "bug" | "question" | "idea" | "other";
+  title?: string;
+  description: string;
+  status: "open" | "fixed";
+  createdAt: number;
+};
+type FeedbackReply = {
+  comment: { id: string; content: string; createdAt: string };
+  author: Person;
+};
 type Sport = {
   _id: string;
   name: string;
@@ -55,7 +67,14 @@ const text = z.string().trim().min(1).max(2000);
 const day = z.iso.date();
 const command = z.discriminatedUnion("action", [
   z.object({
-    action: z.enum(["notifications", "read", "following", "members", "upload"]),
+    action: z.enum([
+      "notifications",
+      "read",
+      "following",
+      "members",
+      "upload",
+      "feedback",
+    ]),
   }),
   z.object({ action: z.enum(["poke", "follow"]), userId: id }),
   z.object({ action: z.enum(["like", "likers", "detail"]), activityId: id }),
@@ -76,6 +95,13 @@ const command = z.discriminatedUnion("action", [
     mention: id.optional(),
   }),
   z.object({ action: z.literal("flag"), activityId: id, text }),
+  z.object({
+    action: z.literal("sendFeedback"),
+    type: z.enum(["bug", "question", "idea", "other"]),
+    text,
+  }),
+  z.object({ action: z.literal("feedbackReplies"), feedbackId: id }),
+  z.object({ action: z.literal("replyFeedback"), feedbackId: id, text }),
   z.object({ action: z.literal("types"), day }),
   z.object({
     action: z.literal("log"),
@@ -151,6 +177,51 @@ export async function POST(request: Request) {
         return mobileJson({
           ids: await fetchAuthQuery(q.follows.getFollowingIds, {}),
         });
+      case "feedback": {
+        const { items } = await fetchAuthQuery<{ items: Feedback[] }>(
+          q.feedback.listByChallenge,
+          { challengeId },
+        );
+        return mobileJson({
+          items: items.map((f) => ({
+            id: f.id,
+            type: f.type,
+            title: f.title,
+            text: f.description,
+            fixed: f.status === "fixed",
+            createdAt: f.createdAt,
+          })),
+        });
+      }
+      case "sendFeedback": {
+        const build = Number(request.headers.get("x-march-build"));
+        await mutate(m.feedback.create, {
+          challengeId,
+          type: a.type,
+          description: build ? `${a.text}\n\niPhone app, build ${build}` : a.text,
+        });
+        return mobileJson({ ok: true });
+      }
+      case "feedbackReplies": {
+        const replies = await fetchAuthQuery<FeedbackReply[]>(
+          q.comments.getByFeedbackId,
+          { feedbackId: a.feedbackId },
+        );
+        return mobileJson({
+          items: replies.map(({ comment, author }) => ({
+            id: comment.id,
+            text: comment.content,
+            author,
+            createdAt: Date.parse(comment.createdAt),
+          })),
+        });
+      }
+      case "replyFeedback":
+        await mutate(m.comments.createOnFeedback, {
+          feedbackId: a.feedbackId,
+          content: a.text,
+        });
+        return mobileJson({ ok: true });
       case "follow":
       case "poke":
         if (a.userId === userId || !(await member(a.userId)))
