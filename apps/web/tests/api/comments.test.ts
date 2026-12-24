@@ -1090,15 +1090,16 @@ describe("Comments", () => {
       expect(deleted!.deletedAt).toBeGreaterThan(0);
     });
 
-    it("rejects deletion by non-authors", async () => {
+    it("rejects deletion by other members", async () => {
       const { activityId } = await setupChallengeWithActivity();
       const tParticipant = t.withIdentity({
         subject: "participant-sub",
         email: "participant@example.com",
       });
-      const tOwner = t.withIdentity({
-        subject: "owner-sub",
-        email: "owner@example.com",
+      await createTestUser(t, { email: "other@example.com", username: "other" });
+      const tOther = t.withIdentity({
+        subject: "other-sub",
+        email: "other@example.com",
       });
 
       const commentId = await tParticipant.mutation(
@@ -1110,7 +1111,7 @@ describe("Comments", () => {
       );
 
       await expect(
-        tOwner.mutation(api.mutations.comments.remove, {
+        tOther.mutation(api.mutations.comments.remove, {
           commentId: commentId as Id<"comments">,
         }),
       ).rejects.toThrow("Not authorized to delete this comment");

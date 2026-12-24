@@ -6,6 +6,7 @@ import { api } from "@repo/backend";
 import type { Doc, Id } from "@repo/backend/_generated/dataModel";
 
 import { RibbonMark } from "@/components/brand/ribbon-mark";
+import { SiteFooter } from "@/components/site/info-page";
 import { primaryPill } from "@/components/site/pill";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
@@ -99,6 +100,7 @@ export default async function Home() {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

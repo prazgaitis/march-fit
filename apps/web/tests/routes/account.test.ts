@@ -461,4 +461,29 @@ describe("api/v1/account", () => {
     expect(await res2.json()).toEqual({ connected: false });
     expect(mockedMutation).toHaveBeenCalledTimes(1);
   });
+
+  test("deletes the account only with the confirmation", async () => {
+    expect((await postAccount({ action: "deleteAccount" })).status).toBe(400);
+    expect(mockedMutation).not.toHaveBeenCalled();
+    mockedMutation.mockResolvedValueOnce({ deleted: true });
+    const response = await postAccount({
+      action: "deleteAccount",
+      confirm: "delete",
+      userId: "someone_else",
+    });
+    expect(await response.json()).toEqual({ deleted: true });
+    expect(mockedMutation.mock.calls[0][1]).toEqual({ confirm: "delete" });
+  });
+
+  test("blocks, unblocks and lists people", async () => {
+    mockedMutation.mockResolvedValueOnce({ blocked: true });
+    expect(await (await postAccount({ action: "block", userId: "sam" })).json()).toEqual({
+      blocked: true,
+    });
+    expect(mockedMutation.mock.calls[0][1]).toEqual({ userId: "sam" });
+    mockedQuery.mockResolvedValueOnce([{ id: "sam", username: "sam" }]);
+    expect(await (await postAccount({ action: "blocked" })).json()).toEqual({
+      people: [{ id: "sam", username: "sam" }],
+    });
+  });
 });

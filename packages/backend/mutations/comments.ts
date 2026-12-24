@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
+import { runsChallenge } from "../lib/blocks";
 import { canViewActivity } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { extractMentionedUserIds } from "../lib/mentions";
@@ -146,7 +147,7 @@ export const createOnFeedback = mutation({
     }
 
     const feedback = await ctx.db.get(args.feedbackId);
-    if (!feedback) throw new Error("Feedback not found");
+    if (!feedback || feedback.reportedUserId === user._id) throw new Error("Feedback not found");
 
     // Allow the reporter or any challenge admin
     const isReporter = feedback.userId === user._id;
@@ -291,7 +292,8 @@ export const update = mutation({
 });
 
 /**
- * Soft-delete a comment. Only the author can delete their own comments.
+ * Soft-delete a comment. Authors can delete their own, and challenge admins can
+ * delete anyone's comment on a workout.
  */
 export const remove = mutation({
   args: {
@@ -312,7 +314,13 @@ export const remove = mutation({
     }
 
     if (comment.userId !== user._id) {
-      throw new Error("Not authorized to delete this comment");
+      const activity =
+        (comment.parentType ?? "activity") === "activity" && comment.activityId
+          ? await ctx.db.get(comment.activityId)
+          : null;
+      if (!activity || !(await runsChallenge(ctx, user, activity.challengeId))) {
+        throw new Error("Not authorized to delete this comment");
+      }
     }
 
     await ctx.db.patch(args.commentId, {

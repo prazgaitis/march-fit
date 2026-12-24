@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as actions_accountDeletion from "../actions/accountDeletion.js";
 import type * as actions_addMarch2026Categories from "../actions/addMarch2026Categories.js";
 import type * as actions_backfillActivityExternalData from "../actions/backfillActivityExternalData.js";
 import type * as actions_backfillCategoryPoints from "../actions/backfillCategoryPoints.js";
@@ -36,6 +37,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as httpApi from "../httpApi.js";
 import type * as index from "../index.js";
+import type * as lib_accountDeletion from "../lib/accountDeletion.js";
 import type * as lib_achievementCriteria from "../lib/achievementCriteria.js";
 import type * as lib_achievements from "../lib/achievements.js";
 import type * as lib_activityFilters from "../lib/activityFilters.js";
@@ -44,6 +46,7 @@ import type * as lib_activityMedia from "../lib/activityMedia.js";
 import type * as lib_activityPointsAggregate from "../lib/activityPointsAggregate.js";
 import type * as lib_activityWrites from "../lib/activityWrites.js";
 import type * as lib_apiKey from "../lib/apiKey.js";
+import type * as lib_blocks from "../lib/blocks.js";
 import type * as lib_categoryLeaderPoints from "../lib/categoryLeaderPoints.js";
 import type * as lib_categoryPoints from "../lib/categoryPoints.js";
 import type * as lib_challengeAccess from "../lib/challengeAccess.js";
@@ -69,10 +72,12 @@ import type * as lib_scoring from "../lib/scoring.js";
 import type * as lib_strava from "../lib/strava.js";
 import type * as lib_streak from "../lib/streak.js";
 import type * as lib_stripe from "../lib/stripe.js";
+import type * as lib_supportInbox from "../lib/supportInbox.js";
 import type * as lib_weeklyCategoryPoints from "../lib/weeklyCategoryPoints.js";
 import type * as lib_weeklyPoints from "../lib/weeklyPoints.js";
 import type * as lib_weeks from "../lib/weeks.js";
 import type * as migrations from "../migrations.js";
+import type * as mutations_accountDeletion from "../mutations/accountDeletion.js";
 import type * as mutations_achievements from "../mutations/achievements.js";
 import type * as mutations_activities from "../mutations/activities.js";
 import type * as mutations_activityTags from "../mutations/activityTags.js";
@@ -87,6 +92,7 @@ import type * as mutations_backfillFeedScore from "../mutations/backfillFeedScor
 import type * as mutations_backfillInviteCount from "../mutations/backfillInviteCount.js";
 import type * as mutations_backfillWeeklyCategoryPoints from "../mutations/backfillWeeklyCategoryPoints.js";
 import type * as mutations_badges from "../mutations/badges.js";
+import type * as mutations_blocks from "../mutations/blocks.js";
 import type * as mutations_categories from "../mutations/categories.js";
 import type * as mutations_categoryLeaderAwards from "../mutations/categoryLeaderAwards.js";
 import type * as mutations_challengeInvites from "../mutations/challengeInvites.js";
@@ -112,6 +118,7 @@ import type * as mutations_participations from "../mutations/participations.js";
 import type * as mutations_paymentConfig from "../mutations/paymentConfig.js";
 import type * as mutations_payments from "../mutations/payments.js";
 import type * as mutations_pokes from "../mutations/pokes.js";
+import type * as mutations_reports from "../mutations/reports.js";
 import type * as mutations_reposts from "../mutations/reposts.js";
 import type * as mutations_rescoreStrava from "../mutations/rescoreStrava.js";
 import type * as mutations_stravaWebhook from "../mutations/stravaWebhook.js";
@@ -131,6 +138,7 @@ import type * as queries_backfillCloudflareMedia from "../queries/backfillCloudf
 import type * as queries_backfillCloudinary from "../queries/backfillCloudinary.js";
 import type * as queries_backfillWeeklyCategoryPoints from "../queries/backfillWeeklyCategoryPoints.js";
 import type * as queries_badges from "../queries/badges.js";
+import type * as queries_blocks from "../queries/blocks.js";
 import type * as queries_categories from "../queries/categories.js";
 import type * as queries_categoryLeaderAwards from "../queries/categoryLeaderAwards.js";
 import type * as queries_challengeInvites from "../queries/challengeInvites.js";
@@ -162,6 +170,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "actions/accountDeletion": typeof actions_accountDeletion;
   "actions/addMarch2026Categories": typeof actions_addMarch2026Categories;
   "actions/backfillActivityExternalData": typeof actions_backfillActivityExternalData;
   "actions/backfillCategoryPoints": typeof actions_backfillCategoryPoints;
@@ -190,6 +199,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   httpApi: typeof httpApi;
   index: typeof index;
+  "lib/accountDeletion": typeof lib_accountDeletion;
   "lib/achievementCriteria": typeof lib_achievementCriteria;
   "lib/achievements": typeof lib_achievements;
   "lib/activityFilters": typeof lib_activityFilters;
@@ -198,6 +208,7 @@ declare const fullApi: ApiFromModules<{
   "lib/activityPointsAggregate": typeof lib_activityPointsAggregate;
   "lib/activityWrites": typeof lib_activityWrites;
   "lib/apiKey": typeof lib_apiKey;
+  "lib/blocks": typeof lib_blocks;
   "lib/categoryLeaderPoints": typeof lib_categoryLeaderPoints;
   "lib/categoryPoints": typeof lib_categoryPoints;
   "lib/challengeAccess": typeof lib_challengeAccess;
@@ -223,10 +234,12 @@ declare const fullApi: ApiFromModules<{
   "lib/strava": typeof lib_strava;
   "lib/streak": typeof lib_streak;
   "lib/stripe": typeof lib_stripe;
+  "lib/supportInbox": typeof lib_supportInbox;
   "lib/weeklyCategoryPoints": typeof lib_weeklyCategoryPoints;
   "lib/weeklyPoints": typeof lib_weeklyPoints;
   "lib/weeks": typeof lib_weeks;
   migrations: typeof migrations;
+  "mutations/accountDeletion": typeof mutations_accountDeletion;
   "mutations/achievements": typeof mutations_achievements;
   "mutations/activities": typeof mutations_activities;
   "mutations/activityTags": typeof mutations_activityTags;
@@ -241,6 +254,7 @@ declare const fullApi: ApiFromModules<{
   "mutations/backfillInviteCount": typeof mutations_backfillInviteCount;
   "mutations/backfillWeeklyCategoryPoints": typeof mutations_backfillWeeklyCategoryPoints;
   "mutations/badges": typeof mutations_badges;
+  "mutations/blocks": typeof mutations_blocks;
   "mutations/categories": typeof mutations_categories;
   "mutations/categoryLeaderAwards": typeof mutations_categoryLeaderAwards;
   "mutations/challengeInvites": typeof mutations_challengeInvites;
@@ -266,6 +280,7 @@ declare const fullApi: ApiFromModules<{
   "mutations/paymentConfig": typeof mutations_paymentConfig;
   "mutations/payments": typeof mutations_payments;
   "mutations/pokes": typeof mutations_pokes;
+  "mutations/reports": typeof mutations_reports;
   "mutations/reposts": typeof mutations_reposts;
   "mutations/rescoreStrava": typeof mutations_rescoreStrava;
   "mutations/stravaWebhook": typeof mutations_stravaWebhook;
@@ -285,6 +300,7 @@ declare const fullApi: ApiFromModules<{
   "queries/backfillCloudinary": typeof queries_backfillCloudinary;
   "queries/backfillWeeklyCategoryPoints": typeof queries_backfillWeeklyCategoryPoints;
   "queries/badges": typeof queries_badges;
+  "queries/blocks": typeof queries_blocks;
   "queries/categories": typeof queries_categories;
   "queries/categoryLeaderAwards": typeof queries_categoryLeaderAwards;
   "queries/challengeInvites": typeof queries_challengeInvites;

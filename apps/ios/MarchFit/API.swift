@@ -19,6 +19,8 @@ struct Feed: Decodable {
         let avatar: URL?
         let rank, streak: Int
         let points: Double
+        /// You blocked them. Only sent with a single member's profile.
+        let blocked: Bool?
     }
     struct Award: Decodable { let name: String; let bonus: Double? }
     let standings: [Member]?

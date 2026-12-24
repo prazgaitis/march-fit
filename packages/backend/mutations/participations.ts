@@ -2,7 +2,7 @@ import { internalMutation, mutation } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { getCurrentUser, requireCurrentUser } from "../lib/ids";
+import { getCurrentUser, isDeletedSignIn, requireCurrentUser } from "../lib/ids";
 import { isPaymentRequired } from "../lib/payments";
 
 // Helper to check if user is challenge admin (mirrors challenges.ts)
@@ -84,6 +84,9 @@ export const join = mutation({
     let user = await getCurrentUser(ctx);
 
     if (!user) {
+      if (await isDeletedSignIn(ctx, identity.subject)) {
+        throw new ConvexError("This account was deleted. Sign up again to join.");
+      }
       console.log("User not found in database, attempting to create...");
 
       // Fallback: Create the user if they don't exist

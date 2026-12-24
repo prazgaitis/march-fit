@@ -24,7 +24,7 @@ interface FeedbackContentProps {
 
 type FeedbackListItem = {
   id: string;
-  type: "bug" | "question" | "idea" | "other";
+  type: "bug" | "question" | "idea" | "other" | "report";
   title?: string;
   description: string;
   adminResponse?: string;
@@ -60,6 +60,7 @@ const feedbackTypeLabels: Record<FeedbackListItem["type"], string> = {
   question: "Question",
   idea: "Idea",
   other: "Other",
+  report: "Report",
 };
 
 export function FeedbackContent({ challengeId }: FeedbackContentProps) {

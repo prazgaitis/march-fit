@@ -86,6 +86,8 @@ export function BetterAuthSignUp() {
         <>
           Already have an account?{" "}
           <AuthLink href={authHref("/sign-in", redirectTo)}>Sign in</AuthLink>
+          <br />
+          How we use your information: <AuthLink href="/privacy">Privacy</AuthLink>
         </>
       }
     >

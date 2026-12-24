@@ -5,6 +5,7 @@ import { getCurrentUser } from "../lib/ids";
 import { getChallengeWeekNumber, getTotalWeeks } from "../lib/weeks";
 import type { Id } from "../_generated/dataModel";
 import { dateOnlyToUtcMs } from "../lib/dateOnly";
+import { findBlock, hiddenUserIds } from "../lib/blocks";
 import { canViewChallenge } from "../lib/challengeAccess";
 import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import type { ObjectType } from "convex/values";
@@ -236,6 +237,7 @@ export const getMemberSummary = query({
       id: userId, username: user.username, name: user.name || user.username,
       avatar: user.avatarUrl, rank: index + 1,
       points: row.totalPoints, streak: row.currentStreak,
+      blocked: !!(await findBlock(ctx, viewer._id, userId)),
     };
   },
 });
@@ -331,10 +333,13 @@ export const getMentionable = query({
   handler: async (ctx, args) => {
     if (!(await canViewChallenge(ctx, args.challengeId))) return [];
 
-    const participations = await ctx.db
-      .query("userChallenges")
-      .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
-      .collect();
+    const hidden = await hiddenUserIds(ctx, await getCurrentUser(ctx), args.challengeId);
+    const participations = (
+      await ctx.db
+        .query("userChallenges")
+        .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+        .collect()
+    ).filter((p) => !hidden.has(p.userId));
 
     const users = await Promise.all(
       participations.map(async (p) => {

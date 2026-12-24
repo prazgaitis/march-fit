@@ -94,3 +94,11 @@ export async function getActivityById(
   return getById(ctx, "activities", id);
 }
 
+
+/** A session can outlive its account by up to an hour. It must not bring the account back. */
+export async function isDeletedSignIn(ctx: QueryCtx | MutationCtx, authId: string) {
+  return !!(await ctx.db
+    .query("users")
+    .withIndex("deletedAuthId", (q) => q.eq("deletedAuthId", authId))
+    .first());
+}

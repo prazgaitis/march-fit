@@ -8,6 +8,7 @@ import { notDeleted, withoutAdminNotes } from "../lib/activityFilters";
 import { hasAnyMedia } from "../lib/activityMedia";
 import { calculateFinalActivityScore } from "../lib/scoring";
 import { dateOnlyToUtcMs, normalizeDateOnlyInput } from "../lib/dateOnly";
+import { hiddenUserIds } from "../lib/blocks";
 import { canViewActivity, canViewChallenge, emptyPage } from "../lib/challengeAccess";
 import type { ObjectType } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
@@ -50,11 +51,13 @@ async function readById(
   ]);
 
   const likeCount = allLikes.length;
+  const hidden = await hiddenUserIds(ctx, currentUser, activity.challengeId);
 
   // Fetch display info for the 2 most recent likers (for Instagram-style summary)
   const recentLikers = likeCount > 0
     ? await Promise.all(
-        [...allLikes]
+        allLikes
+          .filter((like) => !hidden.has(like.userId))
           .sort((a, b) => b.createdAt - a.createdAt)
           .slice(0, 2)
           .map(async (like) => {
@@ -314,9 +317,11 @@ async function readChallengeFeed(
   }
 
   const activities = await activitiesQuery.paginate(args.paginationOpts);
+  const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
 
   const page = await Promise.all(
     activities.page.map(async (activity) => {
+      if (hidden.has(activity.userId)) return null;
       // Skip expensive per-item lookups early when filtering by following.
       if (
         followingIds !== null &&
@@ -363,7 +368,8 @@ async function readChallengeFeed(
       // Fetch display info for the 2 most recent likers (for Instagram-style summary)
       const recentLikers = includeEngagementCounts && likeCount > 0
         ? await Promise.all(
-            [...allLikes]
+            allLikes
+              .filter((like) => !hidden.has(like.userId))
               .sort((a, b) => b.createdAt - a.createdAt)
               .slice(0, 2)
               .map(async (like) => {
@@ -557,6 +563,8 @@ export const getUserStories = query({
 
     const maxItems = args.limit ?? 20;
     const currentUser = await getCurrentUser(ctx);
+    const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
+    if (hidden.has(args.userId)) return [];
 
     // Read newest first and stop once there are enough activities with media.
     const withMedia: Doc<"activities">[] = [];

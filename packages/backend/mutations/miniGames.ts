@@ -942,6 +942,9 @@ async function awardBonusActivity(
   description: string,
   now: number,
 ) {
+  // Someone who deleted their account mid-game has nothing left to award.
+  if ((await ctx.db.get(participant.userId))?.deletedAt) return;
+
   // Find or create a mini-game bonus activity type
   let bonusActivityType = await ctx.db
     .query("activityTypes")

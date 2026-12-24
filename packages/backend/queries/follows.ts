@@ -1,6 +1,7 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { hiddenUserIds } from "../lib/blocks";
 import { getCurrentUser } from "../lib/ids";
 
 /**
@@ -240,6 +241,7 @@ export const getSuggestions = query({
         .take(limit * 5),
     ]);
 
+    const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
     const alreadyFollowing = new Set(follows.map((follow) => follow.followingId));
 
     const suggestions: Array<{
@@ -255,7 +257,7 @@ export const getSuggestions = query({
       if (suggestions.length >= limit) break;
       const authorId = affinity.authorUserId;
       if (authorId === currentUser._id) continue;
-      if (alreadyFollowing.has(authorId)) continue;
+      if (alreadyFollowing.has(authorId) || hidden.has(authorId)) continue;
       if (affinity.score <= 0) continue;
       if (!(await isParticipant(authorId))) continue;
 

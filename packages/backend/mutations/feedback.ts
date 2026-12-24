@@ -110,7 +110,7 @@ export const markFixed = mutation({
     const user = await requireCurrentUser(ctx);
 
     const entry = await ctx.db.get(args.feedbackId);
-    if (!entry) {
+    if (!entry || entry.reportedUserId === user._id) {
       throw new Error("Feedback not found");
     }
 
@@ -141,7 +141,7 @@ export const updateByAdmin = mutation({
     const user = await requireCurrentUser(ctx);
 
     const entry = await ctx.db.get(args.feedbackId);
-    if (!entry) {
+    if (!entry || entry.reportedUserId === user._id) {
       throw new Error("Feedback not found");
     }
 

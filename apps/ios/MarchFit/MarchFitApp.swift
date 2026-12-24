@@ -541,11 +541,16 @@ struct Home: View {
                     if let challenge = feed.challenge {
                         NavigationLink("Send feedback") { FeedbackView(api: SocialAPI(challenge: challenge.id)) }
                     }
+                    NavigationLink("Blocked people") { BlockedPeople() }
                     PrivacyButton()
+                    Link("Support", destination: API.site.appending(path: "support"))
                     LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 }
                 Section {
                     Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
+                    NavigationLink { DeleteAccount(username: feed.identity?.username, onDeleted: logout) } label: {
+                        Text("Delete account").foregroundStyle(.red)
+                    }
                 }
             }.listRowBackground(Color.marchSurface)
         }.marchCanvas().navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)

@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { hiddenUserIds, runsChallenge } from "./blocks";
 import { getCurrentUser } from "./ids";
 
 /** Members, the creator and site admins. The same people who can open the dashboard. */
@@ -32,7 +33,12 @@ export async function canViewActivity(
   activityId: Id<"activities">,
 ): Promise<boolean> {
   const activity = await ctx.db.get(activityId);
-  return !!activity && canViewChallenge(ctx, activity.challengeId);
+  if (!activity) return false;
+  const viewer = await getCurrentUser(ctx);
+  if (!(await canUserViewChallenge(ctx, viewer, activity.challengeId))) return false;
+  const hidden = await hiddenUserIds(ctx, viewer, activity.challengeId);
+  // Admins can open a workout to review it, even from someone they blocked.
+  return !hidden.has(activity.userId) || runsChallenge(ctx, viewer!, activity.challengeId);
 }
 
 /** What a page of results looks like to someone who can't see any. */

@@ -16,8 +16,9 @@ Sentry.init({
       enableLongAnimationFrame: true,
     }),
     Sentry.replayIntegration({
-      maskAllText: false,
-      blockAllMedia: false,
+      // Recordings must not hold people's workouts, messages or photos.
+      maskAllText: true,
+      blockAllMedia: true,
     }),
   ],
 

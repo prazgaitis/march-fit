@@ -44,6 +44,13 @@ type InvitedUser = {
   joinedAt: number;
 };
 
+type BlockedPerson = {
+  id: string;
+  username: string;
+  name?: string;
+  avatarUrl?: string;
+};
+
 const id = z.string().min(1).max(128);
 const day = z.iso.date();
 const cfiId = z.string().regex(/^cfi:[a-zA-Z0-9-]+$/);
@@ -102,6 +109,9 @@ const command = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("stravaDisconnect"),
   }),
+  z.object({ action: z.literal("blocked") }),
+  z.object({ action: z.enum(["block", "unblock"]), userId: id }),
+  z.object({ action: z.literal("deleteAccount"), confirm: z.literal("delete") }),
 ]);
 
 const stravaTokenSchema = z.object({
@@ -475,6 +485,27 @@ export async function POST(request: Request) {
         }
         return mobileJson({ connected: false });
       }
+
+      case "blocked":
+        return mobileJson({
+          people: await fetchAuthQuery<BlockedPerson[]>(q.blocks.list, {}),
+        });
+
+      case "block":
+      case "unblock":
+        return mobileJson(
+          await mutate<{ blocked: boolean }>(m.blocks[a.action], {
+            userId: a.userId,
+          }),
+        );
+
+      case "deleteAccount":
+        return mobileJson(
+          await mutate<{ deleted: boolean }>(
+            m.accountDeletion.deleteMyAccount,
+            { confirm: a.confirm },
+          ),
+        );
     }
   } catch (error) {
     console.error("[ios/account] request failed", {

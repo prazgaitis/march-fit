@@ -2,6 +2,7 @@ import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
+import { hiddenUserIds, runsChallenge } from "../lib/blocks";
 import { canViewChallenge, emptyPage } from "../lib/challengeAccess";
 
 /**
@@ -17,6 +18,7 @@ export const listByChallenge = query({
     if (!(await canViewChallenge(ctx, args.challengeId))) return emptyPage();
 
     const currentUser = await getCurrentUser(ctx);
+    const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
 
     // Fetch all top-level posts for this challenge
     const result = await ctx.db
@@ -27,7 +29,7 @@ export const listByChallenge = query({
 
     const page = await Promise.all(
       result.page
-        .filter((post) => !post.parentPostId && !post.deletedAt)
+        .filter((post) => !post.parentPostId && !post.deletedAt && !hidden.has(post.userId))
         .map(async (post) => {
           const [user, upvotes, replies] = await Promise.all([
             ctx.db.get(post.userId),
@@ -41,7 +43,7 @@ export const listByChallenge = query({
                 q.eq("parentPostId", post._id)
               )
               .collect()
-              .then((r) => r.filter((p) => !p.deletedAt)),
+              .then((r) => r.filter((p) => !p.deletedAt && !hidden.has(p.userId))),
           ]);
 
           const upvotedByUser = currentUser
@@ -95,6 +97,14 @@ export const getById = query({
       return null;
     }
 
+    const hidden = await hiddenUserIds(ctx, currentUser, post.challengeId);
+    if (
+      hidden.has(post.userId) &&
+      !(currentUser && (await runsChallenge(ctx, currentUser, post.challengeId)))
+    ) {
+      return null;
+    }
+
     const [user, upvotes, challenge] = await Promise.all([
       ctx.db.get(post.userId),
       ctx.db
@@ -116,7 +126,7 @@ export const getById = query({
 
     const repliesWithData = await Promise.all(
       replies
-        .filter((r) => !r.deletedAt)
+        .filter((r) => !r.deletedAt && !hidden.has(r.userId))
         .map(async (reply) => {
           const [replyUser, replyUpvotes] = await Promise.all([
             ctx.db.get(reply.userId),
@@ -289,6 +299,7 @@ export const listByChallengeInternal = internalQuery({
   },
   handler: async (ctx, args) => {
     const currentUser = await ctx.db.get(args.userId);
+    const hidden = await hiddenUserIds(ctx, currentUser, args.challengeId);
 
     const result = await ctx.db
       .query("forumPosts")
@@ -298,7 +309,7 @@ export const listByChallengeInternal = internalQuery({
 
     const page = await Promise.all(
       result.page
-        .filter((post) => !post.parentPostId && !post.deletedAt)
+        .filter((post) => !post.parentPostId && !post.deletedAt && !hidden.has(post.userId))
         .map(async (post) => {
           const [user, upvotes, replies] = await Promise.all([
             ctx.db.get(post.userId),
@@ -312,7 +323,7 @@ export const listByChallengeInternal = internalQuery({
                 q.eq("parentPostId", post._id)
               )
               .collect()
-              .then((r) => r.filter((p) => !p.deletedAt)),
+              .then((r) => r.filter((p) => !p.deletedAt && !hidden.has(p.userId))),
           ]);
 
           const upvotedByUser = currentUser
@@ -367,6 +378,14 @@ export const getByIdInternal = internalQuery({
       return null;
     }
 
+    const hidden = await hiddenUserIds(ctx, currentUser, post.challengeId);
+    if (
+      hidden.has(post.userId) &&
+      !(currentUser && (await runsChallenge(ctx, currentUser, post.challengeId)))
+    ) {
+      return null;
+    }
+
     const [user, upvotes, challenge] = await Promise.all([
       ctx.db.get(post.userId),
       ctx.db
@@ -387,7 +406,7 @@ export const getByIdInternal = internalQuery({
 
     const repliesWithData = await Promise.all(
       replies
-        .filter((r) => !r.deletedAt)
+        .filter((r) => !r.deletedAt && !hidden.has(r.userId))
         .map(async (reply) => {
           const [replyUser, replyUpvotes] = await Promise.all([
             ctx.db.get(reply.userId),

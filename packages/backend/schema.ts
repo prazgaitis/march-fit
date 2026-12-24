@@ -12,11 +12,16 @@ export default defineSchema({
     age: v.optional(v.number()), // Decade, e.g. 30 for 30s. Older rows may hold an exact age.
     location: v.optional(v.string()), // Self-entered location (e.g., "Chicago, IL")
     role: v.union(v.literal("user"), v.literal("admin")),
+    // Set once the account is deleted. The row stays, without personal details,
+    // because finished partner weeks and payments still refer to it.
+    deletedAt: v.optional(v.number()),
+    deletedAuthId: v.optional(v.string()), // Stops an old session recreating the account
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("username", ["username"])
-    .index("email", ["email"]),
+    .index("email", ["email"])
+    .index("deletedAuthId", ["deletedAuthId"]),
 
   // Kept apart from users, whose records other members' screens can load
   heartRateSettings: defineTable({
@@ -318,10 +323,12 @@ export default defineSchema({
       v.literal("bug"),
       v.literal("question"),
       v.literal("idea"),
-      v.literal("other")
+      v.literal("other"),
+      v.literal("report")
     ),
     title: v.optional(v.string()),
     description: v.string(),
+    reportedUserId: v.optional(v.id("users")), // Never shown to this person, even an admin
     status: v.union(v.literal("open"), v.literal("fixed")),
     adminResponse: v.optional(v.string()),
     respondedAt: v.optional(v.number()),
@@ -333,7 +340,8 @@ export default defineSchema({
   })
     .index("challengeId", ["challengeId"])
     .index("challengeStatus", ["challengeId", "status"])
-    .index("userId", ["userId"]),
+    .index("userId", ["userId"])
+    .index("reportedUserId", ["reportedUserId"]),
 
   // Challenge-scoped user affinity graph for feed personalization.
   userAffinities: defineTable({
@@ -452,6 +460,15 @@ export default defineSchema({
     .index("followerId", ["followerId"])
     .index("followingId", ["followingId"])
     .index("followerFollowing", ["followerId", "followingId"]),
+
+  // Blocks (neither person sees the other's posts)
+  blocks: defineTable({
+    blockerId: v.id("users"),
+    blockedId: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("blockerBlocked", ["blockerId", "blockedId"])
+    .index("blockedId", ["blockedId"]),
 
   // Pokes (lightweight user interactions, precursor to chat)
   pokes: defineTable({

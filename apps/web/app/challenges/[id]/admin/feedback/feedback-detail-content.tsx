@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { useFeedbackList } from "./feedback-list-context";
 
-type FeedbackType = "bug" | "question" | "idea" | "other";
+type FeedbackType = "bug" | "question" | "idea" | "other" | "report";
 type FeedbackStatus = "open" | "fixed";
 
 type FeedbackRow = {
@@ -72,6 +72,7 @@ const typeLabel: Record<FeedbackType, string> = {
   question: "Question",
   idea: "Idea",
   other: "Other",
+  report: "Report",
 };
 
 const typeColor: Record<FeedbackType, string> = {
@@ -79,6 +80,7 @@ const typeColor: Record<FeedbackType, string> = {
   question: "border-blue-500/30 bg-blue-500/5",
   idea: "border-amber-500/30 bg-amber-500/5",
   other: "border-zinc-500/30 bg-zinc-500/5",
+  report: "border-destructive/30 bg-destructive/5",
 };
 
 const typeIconColor: Record<FeedbackType, string> = {
@@ -86,6 +88,7 @@ const typeIconColor: Record<FeedbackType, string> = {
   question: "text-blue-400",
   idea: "text-amber-400",
   other: "text-zinc-400",
+  report: "text-destructive",
 };
 
 interface FeedbackDetailContentProps {

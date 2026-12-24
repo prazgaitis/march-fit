@@ -2,6 +2,7 @@ import { insertNotification } from "../lib/notifications";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { isBlockedBetween } from "../lib/blocks";
 import { requireCurrentUser } from "../lib/ids";
 
 const LIKE_AFFINITY_WEIGHT = 2;
@@ -30,7 +31,7 @@ export const follow = mutation({
 
     // Check if target user exists
     const targetUser = await ctx.db.get(args.userId);
-    if (!targetUser) {
+    if (!targetUser || (await isBlockedBetween(ctx, currentUser._id, args.userId))) {
       throw new Error("User not found");
     }
 
@@ -125,7 +126,7 @@ export const toggle = mutation({
     } else {
       // Follow
       const targetUser = await ctx.db.get(args.userId);
-      if (!targetUser) {
+      if (!targetUser || (await isBlockedBetween(ctx, currentUser._id, args.userId))) {
         throw new Error("User not found");
       }
 

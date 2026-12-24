@@ -5,6 +5,7 @@
 type JSONContent = {
   type?: string;
   attrs?: Record<string, unknown>;
+  text?: string;
   content?: JSONContent[];
 };
 
@@ -25,6 +26,25 @@ export function extractMentionedUserIds(content: string): string[] {
   const ids = new Set<string>();
   collectMentions(doc, ids);
   return Array.from(ids);
+}
+
+/** The words of a comment or post, whether it's stored as plain text or Tiptap JSON. */
+export function plainText(content: string): string {
+  if (!content.trim().startsWith("{")) return content.trim();
+  let doc: JSONContent;
+  try {
+    doc = JSON.parse(content);
+  } catch {
+    return content.trim();
+  }
+  const read = (node: JSONContent): string => {
+    if (node.type === "text") return node.text ?? "";
+    if (node.type === "mention") return String(node.attrs?.label ?? "");
+    if (node.type === "hardBreak") return "\n";
+    const inner = (node.content ?? []).map(read).join("");
+    return node.type === "paragraph" ? `${inner}\n` : inner;
+  };
+  return read(doc).trim();
 }
 
 function collectMentions(node: JSONContent, ids: Set<string>) {

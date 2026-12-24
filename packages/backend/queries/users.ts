@@ -7,6 +7,7 @@ import { ageDecade } from "../lib/heartRate";
 import { getCurrentUser } from "../lib/ids";
 import { maxHeartRateFor } from "../lib/importedWorkout";
 import { aggregateDailyStreakPoints, computeStreak } from "../lib/streak";
+import { hiddenUserIds } from "../lib/blocks";
 import { canViewChallenge } from "../lib/challengeAccess";
 import { countActivityComments } from "../lib/comments";
 
@@ -110,6 +111,10 @@ export const getProfile = query({
       : null;
     const participationPoints = participation?.totalPoints ?? 0;
 
+    const hidden = (
+      await hiddenUserIds(ctx, await getCurrentUser(ctx), args.challengeId)
+    ).has(args.userId);
+
     // Get activity count for this user in this challenge
     const activities = await ctx.db
       .query("activities")
@@ -151,7 +156,7 @@ export const getProfile = query({
     // Get recent activities (last 5)
     const recentActivities = challengeActivities
       .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, 5);
+      .slice(0, hidden ? 0 : 5);
 
     // Enrich recent activities with activity type names and resolved media URLs
     const enrichedActivities = await Promise.all(
@@ -204,7 +209,7 @@ export const getProfile = query({
       }
     }
 
-    const prDayActivities = prDayKey
+    const prDayActivities = prDayKey && !hidden
       ? challengeActivities
           .filter(
             (activity) =>
@@ -404,7 +409,10 @@ export const getActivities = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
-    if (!(await canViewChallenge(ctx, args.challengeId))) return { page: [], isDone: true, continueCursor: null };
+    const nothing = { page: [], isDone: true, continueCursor: null };
+    if (!(await canViewChallenge(ctx, args.challengeId))) return nothing;
+    const hidden = await hiddenUserIds(ctx, await getCurrentUser(ctx), args.challengeId);
+    if (hidden.has(args.userId)) return nothing;
 
     // We need to filter by both userId and challengeId
     // First get all activities for this user, then filter
@@ -475,6 +483,8 @@ export const getLedger = query({
   },
   handler: async (ctx, args) => {
     if (!(await canViewChallenge(ctx, args.challengeId))) return null;
+    const hidden = await hiddenUserIds(ctx, await getCurrentUser(ctx), args.challengeId);
+    if (hidden.has(args.userId)) return null;
 
     const [user, challenge] = await Promise.all([
       ctx.db.get(args.userId),
