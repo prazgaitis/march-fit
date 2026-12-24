@@ -285,7 +285,7 @@ struct Home: View {
                         Text("Try again").fontWeight(.semibold)
                             .padding(.horizontal, 24)
                             .frame(minHeight: 46)
-                            .foregroundStyle(Color.marchCtaForeground).background(Color.marchIndigo, in: RoundedRectangle(cornerRadius: 11))
+                            .foregroundStyle(Color.marchCtaForeground).background(Color.marchLink, in: RoundedRectangle(cornerRadius: 11))
                     }
                     .padding(.top, 12)
                 }
@@ -412,7 +412,7 @@ struct Home: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
                             .overlay(alignment: .bottom) {
-                                if tabs.selected == tab { Capsule().fill(Color.marchBonus).frame(width: 60, height: 3) }
+                                if tabs.selected == tab { Capsule().fill(Color.marchLink).frame(width: 60, height: 3) }
                             }
                     }.buttonStyle(.plain).accessibilityAddTraits(tabs.selected == tab ? .isSelected : [])
                 }

@@ -16,6 +16,7 @@ Tap through every flow in the simulator before TestFlight and fix what does not 
 - [x] Let the keyboard close by scrolling when flagging a workout
 - [x] Tell people who are not in a challenge how to join one
 - [x] Recheck the remaining flows in the simulator
+- [x] Use rose for buttons, links and highlights in both light and dark, and gold only for points and bonuses
 - [ ] Check photo upload, push, Strava, Google and Apple sign-in, and invite emails on a phone
 
 ## Notes

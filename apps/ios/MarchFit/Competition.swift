@@ -795,7 +795,7 @@ struct ScoringCatalogView: View {
                         Spacer()
                         Text("\(catalog.specialsUsedThisWeek) / \(catalog.specialsPerWeekLimit)")
                             .font(.subheadline.bold().monospacedDigit())
-                            .foregroundStyle(catalog.specialsUsedThisWeek >= catalog.specialsPerWeekLimit ? Color.marchRose : Color.marchLink)
+                            .foregroundStyle(catalog.specialsUsedThisWeek >= catalog.specialsPerWeekLimit ? Color.marchBonus : Color.marchLink)
                     }
                 }
                 ForEach(specialsAndLimited) { type in
@@ -918,10 +918,10 @@ struct ScoringCatalogView: View {
                     if let maxPer = type.maxPerChallenge {
                         Label(maxPer == 1 ? "One-time only" : "Max \(maxPer)x", systemImage: "lock.fill")
                             .font(.caption2.weight(.medium))
-                            .foregroundStyle(Color.marchRose)
+                            .foregroundStyle(Color.marchLink)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Color.marchRose.opacity(0.14), in: Capsule())
+                            .background(Color.marchLink.opacity(0.14), in: Capsule())
                     }
                     if !type.validWeeks.isEmpty {
                         Label("Week \(type.validWeeks.map(String.init).joined(separator: ", "))", systemImage: "calendar")
@@ -973,7 +973,7 @@ struct ScoringCatalogView: View {
                         Spacer()
                         Text("\(CompetitionFormat.points(tier.points)) pts")
                             .font(.caption.bold().monospacedDigit())
-                            .foregroundStyle(Color.marchLink)
+                            .foregroundStyle(Color.marchBonus)
                     }
                 }
             }
@@ -985,7 +985,7 @@ struct ScoringCatalogView: View {
             HStack(spacing: 4) {
                 Text("\(type.isNegative ? "−" : "")\(CompetitionFormat.points(ppu))")
                     .font(.subheadline.bold().monospacedDigit())
-                    .foregroundStyle(type.isNegative ? .red : Color.marchLink)
+                    .foregroundStyle(type.isNegative ? .red : Color.marchBonus)
                 Text("points per \(CompetitionFormat.unitSingular(unit))\(scoring.maxUnits.map { " (max \(CompetitionFormat.points($0)))" } ?? "")")
                     .font(.caption)
                     .foregroundStyle(Color.marchMuted)
@@ -995,7 +995,7 @@ struct ScoringCatalogView: View {
                 HStack(spacing: 4) {
                     Text("\(type.isNegative ? "−" : "+")\(CompetitionFormat.points(fixed))")
                         .font(.subheadline.bold().monospacedDigit())
-                        .foregroundStyle(type.isNegative ? .red : Color.marchLink)
+                        .foregroundStyle(type.isNegative ? .red : Color.marchBonus)
                     Text("points per completion")
                         .font(.caption)
                         .foregroundStyle(Color.marchMuted)

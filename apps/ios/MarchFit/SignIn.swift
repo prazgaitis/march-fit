@@ -22,30 +22,23 @@ extension Color {
             ? UIColor(red: 0.608, green: 0.655, blue: 0.745, alpha: 1) // #9BA7BE
             : UIColor(red: 0.361, green: 0.420, blue: 0.510, alpha: 1) // #5C6B82
     })
-    static let marchRose = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.847, green: 0.537, blue: 0.635, alpha: 1) // #D889A2
-            : UIColor(red: 0.851, green: 0.482, blue: 0.525, alpha: 1) // #D97B86
-    })
+    /// Gold: points, bonuses, ranks and awards, in both light and dark.
     static let marchBonus = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // #ECD078
-            : UIColor(red: 0.769, green: 0.592, blue: 0.173, alpha: 1) // #C4972C
+            : UIColor(red: 0.541, green: 0.400, blue: 0.078, alpha: 1) // #8A6614
     })
-    static let marchIndigo = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // Buttercream CTA in dark
-            : UIColor(red: 0.122, green: 0.188, blue: 0.302, alpha: 1) // Ink Navy CTA in light
-    })
+    /// Text and icons on a rose background.
     static let marchCtaForeground = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.098, green: 0.125, blue: 0.188, alpha: 1) // Midnight Navy ink on Buttercream
-            : UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // Cream ink on Ink Navy
+            ? UIColor(red: 0.098, green: 0.125, blue: 0.188, alpha: 1) // #192030
+            : UIColor(red: 1.000, green: 1.000, blue: 1.000, alpha: 1) // #FFFFFF
     })
+    /// Rose: buttons, links and highlights, in both light and dark.
     static let marchLink = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.925, green: 0.816, blue: 0.471, alpha: 1) // Buttercream links in dark
-            : UIColor(red: 0.851, green: 0.482, blue: 0.525, alpha: 1) // Dusty Rose links in light
+            ? UIColor(red: 0.890, green: 0.604, blue: 0.678, alpha: 1) // #E39AAD
+            : UIColor(red: 0.690, green: 0.306, blue: 0.376, alpha: 1) // #B04E60
     })
 }
 
@@ -260,7 +253,7 @@ struct SignIn: View {
                         Button(action: submit) {
                             Text(busy ? "Signing in…" : "Sign In").fontWeight(.semibold)
                                 .frame(maxWidth: .infinity, minHeight: 46)
-                                .foregroundStyle(Color.marchCtaForeground).background(Color.marchIndigo, in: RoundedRectangle(cornerRadius: 11))
+                                .foregroundStyle(Color.marchCtaForeground).background(Color.marchLink, in: RoundedRectangle(cornerRadius: 11))
                         }.disabled(busy || email.isEmpty || password.isEmpty)
                             .opacity(email.isEmpty || password.isEmpty ? 0.8 : 1)
                     }.padding(24)
@@ -274,7 +267,7 @@ struct SignIn: View {
         }.background {
             ZStack {
                 Color.marchGround
-                RadialGradient(colors: [Color.marchRose.opacity(scheme == .dark ? 0.16 : 0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [Color.marchLink.opacity(scheme == .dark ? 0.16 : 0.10), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
                 RadialGradient(colors: [Color.marchBonus.opacity(scheme == .dark ? 0.12 : 0.08), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 400)
             }.ignoresSafeArea()
         }
