@@ -188,10 +188,8 @@ struct AccountSettings: View {
 
     private var activeChallenge: AccountState.ActiveChallenge? {
         if let active = account?.activeChallenge { return active }
-        if feed.archive == nil, let current = feed.challenge {
-            return AccountState.ActiveChallenge(id: current.id, name: current.name)
-        }
-        return nil
+        let current = feed.archive == nil ? feed.challenge ?? feed.next : feed.next
+        return current.map { AccountState.ActiveChallenge(id: $0.id, name: $0.name) }
     }
 
     var body: some View {
@@ -670,7 +668,7 @@ private struct AccountProfileEditor: View {
     }
 }
 
-private struct AccountInvitationsView: View {
+struct AccountInvitationsView: View {
     let challengeID: String
     let challengeName: String
 

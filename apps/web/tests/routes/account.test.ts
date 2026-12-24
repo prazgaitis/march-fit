@@ -97,6 +97,7 @@ describe("api/v1/account", () => {
       .mockResolvedValueOnce({
         account: VIEWER._id,
         challenge: { id: "ch_live", name: "March Fit 2027", start: "2027-03-01", end: "2027-03-31" },
+        upcoming: [],
         history: [],
       })
       .mockResolvedValueOnce([
@@ -186,6 +187,7 @@ describe("api/v1/account", () => {
       .mockResolvedValueOnce({
         account: VIEWER._id,
         challenge: { id: "ch_live", name: "March Fit" },
+        upcoming: [],
         history: [],
       })
       .mockResolvedValueOnce({
@@ -222,6 +224,7 @@ describe("api/v1/account", () => {
     mockedQuery.mockResolvedValueOnce({
       account: VIEWER._id,
       challenge: { id: "ch_live", name: "Live" },
+      upcoming: [],
       history: [{ id: "ch_past", name: "Past" }],
     });
 
@@ -233,11 +236,38 @@ describe("api/v1/account", () => {
     expect(res.status).toBe(403);
   });
 
+  test("shows who joined, and allows invites, before a challenge starts", async () => {
+    const context = {
+      account: VIEWER._id,
+      challenge: null,
+      upcoming: [{ id: "ch_next", name: "March Fitness 2027" }],
+      history: [],
+    };
+    mockedQuery
+      .mockResolvedValueOnce(context)
+      .mockResolvedValueOnce({ participantCount: 20, announcement: "private" })
+      .mockResolvedValueOnce([{ id: "u2", username: "sam", email: "private@example.com" }]);
+    const roster = { action: "roster", today: "2027-02-12", challengeId: "ch_next" };
+    expect(await (await postAccount(roster)).json()).toEqual({
+      count: 20,
+      people: [{ id: "u2", name: "sam", avatarUrl: null }],
+    });
+
+    mockedQuery.mockResolvedValueOnce(context).mockResolvedValueOnce(null).mockResolvedValueOnce([]);
+    expect(await (await postAccount({ ...roster, action: "invites" })).json()).toMatchObject({
+      challengeName: "March Fitness 2027",
+    });
+
+    mockedQuery.mockResolvedValueOnce(context);
+    expect((await postAccount({ ...roster, challengeId: "other" })).status).toBe(403);
+  });
+
   test("loads invites and sends deduplicated invite emails using server origin", async () => {
     mockedQuery
       .mockResolvedValueOnce({
         account: VIEWER._id,
         challenge: { id: "ch_live", name: "March Fit 2027" },
+        upcoming: [],
         history: [],
       })
       .mockResolvedValueOnce("AbCd1234")
@@ -277,6 +307,7 @@ describe("api/v1/account", () => {
       .mockResolvedValueOnce({
         account: VIEWER._id,
         challenge: { id: "ch_live", name: "March Fit 2027" },
+        upcoming: [],
         history: [],
       })
       .mockResolvedValueOnce("AbCd1234");

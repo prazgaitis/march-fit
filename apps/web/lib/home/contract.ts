@@ -42,6 +42,8 @@ export type HomeContext = {
   account: string;
   identity: { name: string; username: string; avatar?: string };
   challenge: ChallengeSummary | null;
+  /** Joined challenges that haven't started, soonest first. */
+  upcoming: ChallengeSummary[];
   recentChallenge: ChallengeSummary | null;
   history: ChallengeSummary[];
   strava: boolean;

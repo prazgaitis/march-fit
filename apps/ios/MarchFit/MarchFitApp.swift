@@ -254,6 +254,10 @@ struct Home: View {
                             Leaderboard(feed: feed)
                                 .navigationDestination(for: String.self) { id in profile(id, in: feed) }
                         }.tabItem { Label("Leaderboard", systemImage: "trophy") }.tag(1)
+                    } else if let next = feed.next {
+                        NavigationStack {
+                            UpcomingChallenge(challenge: next).refreshable { await refresh() }
+                        }.tabItem { Label("Home", systemImage: "house") }.tag(0)
                     }
                     NavigationStack {
                         history(feed, personal: false)
@@ -377,18 +381,10 @@ struct Home: View {
                     .foregroundStyle(Color.marchMuted).frame(width: 24).accessibilityLabel("Completed")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(challenge.name).font(.headline)
-                    Text(dateRange(start, end) ?? "\(challenge.start) – \(challenge.end)").font(.caption).foregroundStyle(Color.marchMuted)
+                    Text(challenge.dates).font(.caption).foregroundStyle(Color.marchMuted)
                 }
             }
         }.padding(.vertical, 8)
-    }
-
-    /// Challenge days have no time zone, so they are read and shown in UTC.
-    private func dateRange(_ start: Date?, _ end: Date?) -> String? {
-        guard let start, let end, start < end else { return nil }
-        var style = Date.IntervalFormatStyle().day().month(.abbreviated).year()
-        style.timeZone = .gmt
-        return (start..<end).formatted(style)
     }
 
     @ViewBuilder private func timeline(_ feed: Feed) -> some View {
@@ -562,7 +558,7 @@ struct Home: View {
                     MemberAvatar(name: person.name, url: person.avatar, size: 80)
                     Text(person.name).font(.title2.bold())
                     Text("@\(person.username)").foregroundStyle(Color.marchMuted)
-                    Text("\(feed.history?.count ?? 0) completed challenges").font(.subheadline)
+                    Text("\(feed.history?.count ?? 0) completed challenge\(feed.history?.count == 1 ? "" : "s")").font(.subheadline)
                 }.frame(maxWidth: .infinity).padding(.vertical).listRowBackground(Color.clear)
             }
             if !personal, let current = feed.challenge, feed.archive == nil {
@@ -579,11 +575,27 @@ struct Home: View {
             if !personal, feed.challenge != nil, feed.archive == nil {
                 community(feed)
             }
-            Section(personal ? "My results and activities" : feed.challenge == nil && feed.history?.isEmpty == true ? "" : "Past challenges") {
+            if !personal, let upcoming = feed.upcoming, !upcoming.isEmpty {
+                Section("Upcoming") {
+                    ForEach(upcoming, id: \.id) { challenge in
+                        NavigationLink { UpcomingChallenge(challenge: challenge) } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "calendar").font(.title2)
+                                    .foregroundStyle(Color.marchMuted).frame(width: 24).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(challenge.name).font(.headline)
+                                    Text(challenge.countdown).font(.caption).foregroundStyle(Color.marchMuted)
+                                }
+                            }.padding(.vertical, 8)
+                        }
+                    }
+                }.listRowBackground(Color.marchSurface)
+            }
+            Section(personal ? "My results and activities" : feed.challenge == nil && feed.next == nil && feed.history?.isEmpty == true ? "" : "Past challenges") {
                 if feed.history == nil {
                     Text("History is unavailable. Pull down to refresh.").foregroundStyle(Color.marchMuted)
                 } else if feed.history?.isEmpty == true {
-                    Text(!personal && feed.challenge == nil
+                    Text(!personal && feed.challenge == nil && feed.next == nil
                         ? "You’re not in a challenge yet. Open your invite link to join, then pull down to refresh."
                         : "No completed challenges yet.").foregroundStyle(Color.marchMuted)
                 }
@@ -642,7 +654,9 @@ struct Home: View {
             outdated = false
             tabs.seed(page, for: requested)
             signedOut = false
-            if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
+            if page.next != nil {
+                if feed?.next == nil || tab == 1 { tab = 0 }
+            } else if page.challenge == nil && (tab == 0 || tab == 1) { tab = 3 }
             if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
             if let challenge = page.challenge {

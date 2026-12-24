@@ -54,6 +54,10 @@ struct Feed: Decodable {
     let history: [Challenge]?
     var challenge: Challenge?
     let recentChallenge: Challenge?
+    /// Joined challenges that haven't started, soonest first.
+    let upcoming: [Challenge]?
+    /// What Home shows when nothing is running yet.
+    var next: Challenge? { challenge == nil ? upcoming?.first : nil }
     var archive: String? { history?.first { $0.id == challenge?.id }?.id }
     let strava: Bool
     var posts: [Post]?
@@ -119,7 +123,7 @@ enum API {
         query.append(.init(name: "filter", value: filter.rawValue))
         if let cursor { query.append(.init(name: "cursor", value: cursor)) }
         if leaderboard { query.append(.init(name: "leaderboard", value: "1")) }
-        if home { query.append(.init(name: "home", value: "1")) }
+        if home { query += [.init(name: "home", value: "1"), .init(name: "upcoming", value: "1")] }
         if stories { query.append(.init(name: "stories", value: "1")) }
         if let archive { query.append(.init(name: "archive", value: archive)) }
         if let profile { query.append(.init(name: "profile", value: profile)) }

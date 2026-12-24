@@ -3,6 +3,7 @@
 GET /api/v1/home uses the existing session cookie. Pass today as the local calendar day (YYYY-MM-DD). IDs and cursors are opaque. Responses are private and uncached. Keep additive fields optional for installed clients. Breaking changes require another version.
 
 - home=1 selects the newest completed membership when there is no active challenge. context=1 returns the actual sync context. Never import into the selected archive.
+- upcoming=1 with home=1 leaves the challenge empty when a joined challenge is still to come, so the app can open on `upcoming` instead of an old season.
 - archive selects a completed membership by ID. Unknown selections return 404.
 - filter accepts for_you, all or following. All and Following support cursor pagination.
 - stories=1 returns grouped media. leaderboard=1 returns standings. profile selects a member by ID. Request one view at a time.

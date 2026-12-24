@@ -9,6 +9,7 @@ import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 
 import { RibbonMark } from "@/components/brand/ribbon-mark";
+import { IphoneAppLink, useIphoneAppUrl } from "@/components/site/iphone-app-link";
 import { primaryPill, secondaryPill } from "@/components/site/pill";
 import { useAction, useMutation } from "@/lib/convex-auth-react";
 import { isUnauthenticatedConvexError } from "@/lib/convex-auth-error";
@@ -49,16 +50,17 @@ export function JoinPanel({
   const [error, setError] = useState<string | null>(null);
 
   const [joined, setJoined] = useState(false);
+  const iphoneAppUrl = useIphoneAppUrl();
 
   const id = challengeId as Id<"challenges">;
   const dashboardPath = `/challenges/${challengeId}/dashboard`;
 
-  // Let the high five land before moving on.
+  // Let the high five land before moving on. With an app to offer, wait for a choice.
   useEffect(() => {
-    if (!joined) return;
+    if (!joined || iphoneAppUrl) return;
     const timer = setTimeout(() => router.push(dashboardPath), 2000);
     return () => clearTimeout(timer);
-  }, [joined, dashboardPath, router]);
+  }, [joined, iphoneAppUrl, dashboardPath, router]);
 
   async function handleJoin() {
     setError(null);
@@ -102,11 +104,24 @@ export function JoinPanel({
     // Full screen, because on phones the button is in a bar far from this spot on the page.
     return createPortal(
       <div
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#141A27] text-center"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#141A27] px-5 text-center"
         role="status"
       >
         <RibbonMark mode="highfive" className="mt-20 h-32 w-36" />
         <p className="mt-6 font-display text-3xl text-[#F7F4F0]">You’re in!</p>
+        {iphoneAppUrl && (
+          <>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#9BA7BE]">
+              Log workouts and sync Apple Health in the iPhone app. Sign in with this same account.
+            </p>
+            <div className="mt-8 flex w-full max-w-sm flex-col gap-2.5">
+              <IphoneAppLink className={`${primaryPill} w-full`} />
+              <Link href={dashboardPath} className={`${secondaryPill} w-full`}>
+                Go to your dashboard
+              </Link>
+            </div>
+          </>
+        )}
       </div>,
       document.body,
     );

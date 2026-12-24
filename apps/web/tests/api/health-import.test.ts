@@ -161,9 +161,17 @@ it("keeps completed memberships separate from the import target in the off-seaso
       startDate: "2027-03-01", endDate: "2027-03-31",
     });
     await createTestParticipation(t, account, past);
+    const [later, soon, left] = await Promise.all(
+      ["2028-03-01", "2027-06-13", "2027-06-14"].map((startDate) =>
+        createTestChallenge(t, account, { startDate, endDate: "2028-03-31" }),
+      ),
+    );
+    await createTestParticipation(t, account, later);
+    await createTestParticipation(t, account, soon);
+    await createTestParticipation(t, account, left, { leftAt: Date.now() });
     const client = t.withIdentity({ subject: "archive", email });
     expect(await client.query(api.queries.activities.currentMobileChallenge, { today: "2027-06-12" }))
-      .toMatchObject({ identity: { username: "archive" }, challenge: null, recentChallenge: null, history: [{ id: past }] });
+      .toMatchObject({ identity: { username: "archive" }, challenge: null, recentChallenge: null, upcoming: [{ id: soon }, { id: later }], history: [{ id: past }] });
   } finally {
     vi.useRealTimers();
   }
