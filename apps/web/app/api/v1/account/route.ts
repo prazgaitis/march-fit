@@ -71,6 +71,11 @@ const command = z.discriminatedUnion("action", [
     maxHeartRate: z.number().int().nullable(),
   }),
   z.object({
+    action: z.literal("roster"),
+    today: day,
+    challengeId: id,
+  }),
+  z.object({
     action: z.literal("invites"),
     today: day,
     challengeId: id,
@@ -107,6 +112,8 @@ const stravaTokenSchema = z.object({
     id: z.number().int().positive(),
   }),
 });
+
+const ROSTER_SHOWN = 12;
 
 const q = api.queries;
 const m = api.mutations;
@@ -270,13 +277,40 @@ export async function POST(request: Request) {
         return mobileJson({ heartRate });
       }
 
+      // Who has joined a challenge that hasn't started, newest first.
+      case "roster": {
+        const ctx = await homeData.context(a.today);
+        if (!ctx.upcoming.some((c) => c.id === a.challengeId)) {
+          return reject(403);
+        }
+        const [challenge, people] = await Promise.all([
+          fetchAuthQuery<{ participantCount: number } | null>(
+            q.challenges.getByIdWithCount,
+            { challengeId: a.challengeId },
+          ),
+          fetchAuthQuery<InvitedUser[]>(q.participations.getRecent, {
+            challengeId: a.challengeId,
+            limit: ROSTER_SHOWN,
+          }),
+        ]);
+        return mobileJson({
+          count: challenge?.participantCount ?? people.length,
+          people: people.map((person) => ({
+            id: person.id,
+            name: person.name || person.username,
+            avatarUrl: person.avatarUrl || null,
+          })),
+        });
+      }
+
       case "invites":
       case "createInvite":
       case "sendInvites": {
         const ctx = await homeData.context(a.today);
-        if (!ctx.challenge || ctx.challenge.id !== a.challengeId) {
-          return reject(403);
-        }
+        const challenge = [ctx.challenge, ...ctx.upcoming].find(
+          (c) => c?.id === a.challengeId,
+        );
+        if (!challenge) return reject(403);
 
         const buildInviteUrl = (code: string | null) =>
           code
@@ -294,8 +328,8 @@ export async function POST(request: Request) {
             }),
           ]);
           return mobileJson({
-            challengeId: ctx.challenge.id,
-            challengeName: ctx.challenge.name,
+            challengeId: challenge.id,
+            challengeName: challenge.name,
             code,
             inviteUrl: buildInviteUrl(code),
             invited: invited.map((person) => ({

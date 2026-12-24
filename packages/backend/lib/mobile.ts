@@ -41,6 +41,15 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
         : [];
     })
     .sort((a, b) => b.start.localeCompare(a.start));
+  const upcoming = challenges
+    .flatMap((c) => {
+      if (!c || c.finishedAt) return [];
+      const start = normalizeDateOnlyInput(c.startDate);
+      return start > today
+        ? [{ id: c._id, name: c.name, start, end: normalizeDateOnlyInput(c.endDate) }]
+        : [];
+    })
+    .sort((a, b) => a.start.localeCompare(b.start));
   const integrations = await ctx.db
     .query("userIntegrations")
     .withIndex("userId", (q) => q.eq("userId", user._id))
@@ -50,6 +59,7 @@ export async function mobileContext(ctx: QueryCtx, today: string) {
     identity: { name: user.name || user.username, username: user.username, avatar: user.avatarUrl },
     history,
     challenge: active.find((c) => today <= c.end) ?? null,
+    upcoming,
     // Only backfill the most recently ended challenge during a two-day grace period.
     recentChallenge:
       active

@@ -258,11 +258,20 @@ test("archive standings use only a past membership", async () => {
 test("v1 home opens the last season without changing the sync context", async () => {
   const { GET: home } = await import("@/app/api/v1/home/route");
   const past = { id: "last" };
-  const account = { challenge: null, history: [past] };
+  const account = { challenge: null, upcoming: [], history: [past] };
   query.mockReset().mockResolvedValueOnce(account).mockResolvedValueOnce({ page: [] }).mockResolvedValueOnce(account);
   const url = "https://march.fit/api/v1/home?home=1&filter=for_you";
   expect(await (await home(new Request(url))).json()).toMatchObject({ challenge: past, posts: [] });
   expect(await (await home(new Request(url + "&context=1"))).json()).toEqual(account);
+});
+
+test("newer apps open on the next challenge, older ones on the last season", async () => {
+  const account = { challenge: null, upcoming: [{ id: "next" }], history: [{ id: "last" }] };
+  query.mockReset().mockResolvedValueOnce(account);
+  const url = "https://march.fit/api/v1/home?home=1&filter=for_you";
+  expect(await (await GET(new Request(url + "&upcoming=1"))).json()).toEqual(account);
+  query.mockResolvedValueOnce(account).mockResolvedValueOnce({ page: [] });
+  expect(await (await GET(new Request(url))).json()).toMatchObject({ challenge: { id: "last" } });
 });
 
 test("v1 stories group recent workout photos and exclude expired media", async () => {
@@ -283,7 +292,7 @@ test.each([
   ["an app that sends no build", {}, "home=1", 200],
   ["background Health sync on an old build", { "X-March-Build": "6" }, "context=1", 200],
 ])("%s is handled", async (_name, headers, params, status) => {
-  query.mockReset().mockResolvedValueOnce({ challenge: null, history: [] });
+  query.mockReset().mockResolvedValueOnce({ challenge: null, upcoming: [], history: [] });
   const response = await GET(
     new Request(`https://march.fit/api/v1/home?today=2027-03-08&${params}`, {
       headers: headers as Record<string, string>,

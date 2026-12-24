@@ -14,6 +14,7 @@
 		1C6767D6A6D46302214FC963 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C31800E206EEC50768B8F844 /* Assets.xcassets */; };
 		28DE20C542AAFEDE4BA2F234 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0014281C332FD70274AA1D8A /* Feedback.swift */; };
 		35BCF743A0213736E7708449 /* SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4343B93E12A67986342C876 /* SignIn.swift */; };
+		5451F7760FAC6ED40FCD1872 /* UpcomingChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55F6CE640E9030EE0466A6AC /* UpcomingChallenge.swift */; };
 		5892F7BDB14DBA0C87F89A02 /* PrivacyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98281D99B64B683E6C8CEDE /* PrivacyButton.swift */; };
 		77FC3CFD99F9D95DCE3C1C3B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D2A465C205D38BEFB80C3076 /* PrivacyInfo.xcprivacy */; };
 		7FF232FA57201DB2113284AF /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EEC7090E5155FD6EBBA1866 /* Workout.swift */; };
@@ -45,6 +46,7 @@
 		3330540C4A70AF269CE5798C /* Competition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Competition.swift; sourceTree = "<group>"; };
 		3EEC7090E5155FD6EBBA1866 /* Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workout.swift; sourceTree = "<group>"; };
 		43A5AFBEA0A46CA3C16C814E /* MarchFit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MarchFit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		55F6CE640E9030EE0466A6AC /* UpcomingChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingChallenge.swift; sourceTree = "<group>"; };
 		5D9CDE3721838E47F0FD019A /* RibbonMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RibbonMark.swift; sourceTree = "<group>"; };
 		6DD24233F4F645BD3CB7BAFA /* MarchFitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarchFitApp.swift; sourceTree = "<group>"; };
 		7B716756DE15EBF90EACF993 /* MarchFit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MarchFit.entitlements; sourceTree = "<group>"; };
@@ -99,6 +101,7 @@
 				A78DAB9DF796D556410B7164 /* RibbonMotion.swift */,
 				C4343B93E12A67986342C876 /* SignIn.swift */,
 				DC766F606E748528EC11E8AD /* Social.swift */,
+				55F6CE640E9030EE0466A6AC /* UpcomingChallenge.swift */,
 				3EEC7090E5155FD6EBBA1866 /* Workout.swift */,
 				B6311D2E34C0B3B304545B7E /* Fonts */,
 			);
@@ -227,6 +230,7 @@
 				AEB105A3CE6F62C2288ADB3C /* RibbonMotion.swift in Sources */,
 				35BCF743A0213736E7708449 /* SignIn.swift in Sources */,
 				8EE312AE714F09B2D08DCC2F /* Social.swift in Sources */,
+				5451F7760FAC6ED40FCD1872 /* UpcomingChallenge.swift in Sources */,
 				7FF232FA57201DB2113284AF /* Workout.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -297,7 +301,7 @@
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = "59361586155-kar1eer506pcqr9jpilmvrses1pg4qvl";
@@ -328,7 +332,7 @@
 				CODE_SIGN_ENTITLEMENTS = MarchFit/MarchFit.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEVELOPMENT_TEAM = J8MZA8BZNS;
 				GENERATE_INFOPLIST_FILE = YES;
 				GOOGLE_IOS_CLIENT_PREFIX = "59361586155-kar1eer506pcqr9jpilmvrses1pg4qvl";

@@ -69,9 +69,14 @@ async function loadAccount(
 ) {
   const params = new URL(request.url).searchParams;
   const current = await homeData.context(params.get("today"));
+  // Newer apps open on the next challenge instead of the last one.
+  const opensUpcoming = params.has("upcoming") && current.upcoming.length > 0;
   const archive =
     params.get("archive") ??
-    (params.has("home") && !current.challenge && !params.has("context")
+    (params.has("home") &&
+    !current.challenge &&
+    !opensUpcoming &&
+    !params.has("context")
       ? (current.history?.[0]?.id ?? null)
       : null);
   const past = current.history?.find(

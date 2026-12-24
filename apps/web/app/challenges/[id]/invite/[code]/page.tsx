@@ -1,21 +1,33 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { api } from "@repo/backend";
 
 import { JoinPage } from "@/components/join/join-page";
 import { primaryPill } from "@/components/site/pill";
 import { SiteHeader } from "@/components/site/site-header";
 import { getCurrentUser } from "@/lib/auth";
-import { getConvexClient } from "@/lib/convex-server";
+import { getInvite } from "@/lib/invite";
+import { formatDateRange } from "@/lib/date-only";
 
 interface InvitePageProps {
   params: Promise<{ id: string; code: string }>;
 }
 
+export async function generateMetadata({ params }: InvitePageProps): Promise<Metadata> {
+  const invite = await getInvite((await params).code);
+  if (!invite) return {};
+  const title = `${invite.inviterName} invited you to ${invite.challengeName}`;
+  const description = formatDateRange(invite.startDate, invite.endDate);
+  return {
+    title,
+    description,
+    openGraph: { title, description, siteName: "March Fitness" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
+
 export default async function InvitePage({ params }: InvitePageProps) {
   const { id, code } = await params;
-  const invite = await getConvexClient().query(api.queries.challengeInvites.resolveInviteCode, {
-    code,
-  });
+  const invite = await getInvite(code);
 
   if (!invite) {
     return (
@@ -41,7 +53,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
     <JoinPage
       challengeId={invite.challengeId}
       returnPath={`/challenges/${id}/invite/${code}`}
-      invite={{ code, inviterName: invite.inviter.name ?? invite.inviter.username }}
+      invite={{ code, inviterName: invite.inviterName }}
     />
   );
 }
