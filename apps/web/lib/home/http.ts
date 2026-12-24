@@ -1,4 +1,5 @@
 import { activityNoteFields } from "@/lib/rich-text-utils";
+import { updateRequired } from "./app-version";
 import { homeData } from "./convex";
 import { homeStories } from "@/lib/story-utils";
 import { getCurrentUser } from "@/lib/auth";
@@ -24,10 +25,16 @@ export function mobileJson(value: unknown) {
 }
 
 export async function GET(request: Request) {
+  // Apple Health reads `context` in the background. Keep it working so no workouts are missed.
+  if (!new URL(request.url).searchParams.has("context")) {
+    const refusal = updateRequired(request);
+    if (refusal) return refusal;
+  }
   const reference = request.headers.get("x-march-request");
   const trace = {
     reference: reference && /^[A-F0-9]{8}$/.test(reference) ? reference : null,
     requestId: request.headers.get("x-vercel-id"),
+    build: Number(request.headers.get("x-march-build")) || null,
   };
   let stage = "session";
   try {

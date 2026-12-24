@@ -6,6 +6,7 @@ GET /api/v1/home uses the existing session cookie. Pass today as the local calen
 - archive selects a completed membership by ID. Unknown selections return 404.
 - filter accepts for_you, all or following. All and Following support cursor pagination.
 - stories=1 returns grouped media. leaderboard=1 returns standings. profile selects a member by ID. Request one view at a time.
+- X-March-Build carries the iPhone build number. Builds below `minimumApp.build` in app-version.ts get 426 with a link, and the app shows an update screen. Raise it only when older apps can't work.
 - 401 indicates a missing session. 503 indicates a temporary failure. X-March-Request accepts eight uppercase hexadecimal characters for diagnostics.
 
 The legacy /api/ios GET shares the handler. Health imports still POST there. The HTTP data adapter lives in convex.ts. The web story subscription lives in use-home-stories.ts. Both share story-utils and contract.ts. Auth, writes and other web subscriptions still depend on Convex. Preserve the route tests when replacing adapters.

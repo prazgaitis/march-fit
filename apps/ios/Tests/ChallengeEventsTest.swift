@@ -108,6 +108,12 @@ import Foundation
         precondition(ChallengeEventsFormat.signedPoints(0) == "0")
         precondition(ChallengeEventsFormat.summary(for: pr) == "New PR! 72.5 pts (beat 50)")
 
+        // A game type added later must not break the list for people on this version.
+        let newer = json.replacingOccurrences(of: "\"pr_week\"", with: "\"relay_week\"")
+        let later = try JSONDecoder().decode(EventsResponse.self, from: Data(newer.utf8))
+        precondition(later.games.count == 3 && later.games[2].type == .other)
+        precondition(ChallengeEventsFormat.summary(for: later.games[2]) == "Beat your best day to earn +100.")
+
         print("ChallengeEvents model checks passed")
     }
 }

@@ -232,10 +232,10 @@ test("account diagnostics correlate the failing stage without logging credential
   try {
     query.mockReset().mockRejectedValueOnce(new Error("sensitive payload"));
     await GET(new Request("https://march.fit/api/ios", {
-      headers: { "x-march-request": "ABCDEF12", cookie: "session=private" },
+      headers: { "x-march-request": "ABCDEF12", "x-march-build": "7", cookie: "session=private" },
     }));
     expect(log).toHaveBeenCalledWith("[ios] account request failed", {
-      reference: "ABCDEF12", stage: "challenge", requestId: null, errorType: "Error",
+      reference: "ABCDEF12", stage: "challenge", requestId: null, build: 7, errorType: "Error",
     });
   } finally {
     log.mockRestore();
@@ -275,4 +275,21 @@ test("v1 stories group recent workout photos and exclude expired media", async (
   query.mockResolvedValueOnce({ page: [item(Date.now()), item(Date.now() - 49 * 3600000)] });
   const result = await home(new Request("https://march.fit/api/v1/home?stories=1"));
   expect(await result.json()).toMatchObject({ stories: [{ user: { id: "runner" }, slides: [{ activityId: "run" }] }] });
+});
+
+test.each([
+  ["an old build", { "X-March-Build": "6" }, "home=1", 426],
+  ["a supported build", { "X-March-Build": "7" }, "home=1", 200],
+  ["an app that sends no build", {}, "home=1", 200],
+  ["background Health sync on an old build", { "X-March-Build": "6" }, "context=1", 200],
+])("%s is handled", async (_name, headers, params, status) => {
+  query.mockReset().mockResolvedValueOnce({ challenge: null, history: [] });
+  const response = await GET(
+    new Request(`https://march.fit/api/v1/home?today=2027-03-08&${params}`, {
+      headers: headers as Record<string, string>,
+    }),
+  );
+  expect(response.status).toBe(status);
+  if (status === 426)
+    expect(await response.json()).toMatchObject({ code: "UPDATE_REQUIRED" });
 });

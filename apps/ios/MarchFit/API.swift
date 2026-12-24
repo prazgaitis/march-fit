@@ -66,7 +66,8 @@ enum API {
     #else
     static let site = URL(string: "https://www.march.fit")!
     #endif
-    enum Failure: Error { case expired, rejected, unconfirmed, server(Int, String) }
+    enum Failure: Error { case expired, rejected, unconfirmed, outdated(URL?), server(Int, String) }
+    private static let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
     private static let log = Logger(subsystem: "fit.march.ios", category: "API")
 
     static func day(_ date: Date = Date(), zone: TimeZone = .current) -> String {
@@ -87,6 +88,7 @@ enum API {
         if path == "api/ios" || path == "api/v1/home" {
             request.setValue(reference, forHTTPHeaderField: "X-March-Request")
         }
+        request.setValue(build, forHTTPHeaderField: "X-March-Build")
         if let body {
             request.httpMethod = "POST"
             request.setValue(site.absoluteString, forHTTPHeaderField: "Origin")
@@ -100,7 +102,11 @@ enum API {
             if status >= 500 { throw Failure.server(status, reference) }
         }
         if status == 401 { throw Failure.expired }
-        struct Refusal: Decodable { let code: String? }
+        struct Refusal: Decodable { let code, url: String? }
+        if status == 426 {
+            let refusal = try? JSONDecoder().decode(Refusal.self, from: data)
+            throw Failure.outdated(refusal?.url.flatMap(URL.init(string:)))
+        }
         if status == 403, (try? JSONDecoder().decode(Refusal.self, from: data))?.code == "EMAIL_NOT_VERIFIED" {
             throw Failure.unconfirmed
         }
