@@ -125,3 +125,71 @@ test("forum reply notifications open the parent thread", async () => {
     items: [{ threadId: "thread", challengeId: "live" }],
   });
 });
+test("sends feedback with the app build for the signed-in member", async () => {
+  await send("sendFeedback", { type: "idea", text: " More themes ", userId: "other" });
+  expect(mutation.mock.calls[0][1]).toEqual({
+    challengeId: "live",
+    type: "idea",
+    description: "More themes",
+  });
+  query.mockResolvedValueOnce({
+    account: "viewer",
+    challenge: { id: "live", start: "2027-03-01", end: "2027-03-31" },
+    history: [],
+  });
+  await POST(
+    new Request("https://www.march.fit/api/v1/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-March-Build": "8" },
+      body: JSON.stringify({
+        action: "sendFeedback",
+        today: "2027-03-12",
+        challengeId: "live",
+        type: "bug",
+        text: "It froze",
+      }),
+    }),
+  );
+  expect(mutation.mock.calls[1][1]).toMatchObject({
+    description: "It froze\n\niPhone app, build 8",
+  });
+});
+test("rejects empty feedback", async () => {
+  expect((await send("sendFeedback", { type: "bug", text: "  " })).status).toBe(400);
+  expect(mutation).not.toHaveBeenCalled();
+});
+test("lists feedback and its replies without private fields", async () => {
+  query.mockResolvedValueOnce({
+    items: [{ id: "f", type: "bug", description: "It froze", status: "fixed", createdAt: 5, reporter: { id: "viewer" } }],
+    canMarkFixed: false,
+  });
+  expect(await (await send("feedback")).json()).toEqual({
+    items: [{ id: "f", type: "bug", text: "It froze", fixed: true, createdAt: 5 }],
+  });
+  query.mockResolvedValueOnce({
+    account: "viewer",
+    challenge: { id: "live", start: "2027-03-01", end: "2027-03-31" },
+    history: [],
+  }).mockResolvedValueOnce([
+    { comment: { id: "c", content: "Fixed", createdAt: "2027-03-02T00:00:00.000Z" }, author: { id: "admin", username: "sam" } },
+  ]);
+  expect(await (await send("feedbackReplies", { feedbackId: "f" })).json()).toEqual({
+    items: [{ id: "c", text: "Fixed", author: { id: "admin", username: "sam" }, createdAt: Date.UTC(2027, 2, 2) }],
+  });
+});
+test("an admin opens one feedback item from a notification", async () => {
+  query.mockResolvedValueOnce({
+    items: [
+      { id: "f", type: "bug", description: "It froze", status: "open", createdAt: 5, reporter: { id: "r", username: "alex" } },
+    ],
+  });
+  expect(await (await send("adminFeedback", { feedbackId: "f" })).json()).toMatchObject({
+    id: "f",
+    text: "It froze",
+    from: { username: "alex" },
+  });
+});
+test("members can't open other people's feedback", async () => {
+  query.mockRejectedValueOnce(new Error("Not authorized"));
+  expect((await send("adminFeedback", { feedbackId: "f" })).status).toBe(422);
+});

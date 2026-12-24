@@ -28,6 +28,7 @@ import { applyParticipationScoreDeltaAndRecomputeStreak } from "../lib/participa
 import { insertActivity, patchActivity } from "../lib/activityWrites";
 import { applyCategoryPointsDelta } from "../lib/categoryPoints";
 import { applyWeeklyCategoryPointsDeltaFromDate } from "../lib/weeklyCategoryPoints";
+import { notifyFeedbackAdmins } from "../lib/feedbackNotifications";
 import { insertNotification } from "../lib/notifications";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -601,6 +602,7 @@ export const createFeedbackForUser = internalMutation({
       updatedAt: now,
     });
 
+    await notifyFeedbackAdmins(ctx, feedbackId, "feedback_new");
     return { id: feedbackId };
   },
 });
@@ -751,10 +753,11 @@ export const createFeedbackCommentForUser = internalMutation({
     });
 
     // Notify the other party
-    const notifyUserId = isReporter ? undefined : feedback.userId;
-    if (notifyUserId && notifyUserId !== args.userId) {
+    if (isReporter) {
+      await notifyFeedbackAdmins(ctx, args.feedbackId, "feedback_reply");
+    } else {
       await insertNotification(ctx, {
-        userId: notifyUserId,
+        userId: feedback.userId,
         actorId: args.userId,
         type: "feedback_comment",
         data: {

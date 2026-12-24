@@ -55,6 +55,9 @@ function getNotificationIcon(type: string) {
     case "admin_comment":
     case "admin_edit":
       return <Shield className="h-4 w-4 text-amber-500" />;
+    case "feedback_new":
+    case "feedback_reply":
+    case "feedback_comment":
     case "feedback_response":
       return <MessageSquare className="h-4 w-4 text-emerald-500" />;
     case "mini_game_partner_activity":
@@ -109,6 +112,11 @@ export function getNotificationMessage(notification: Notification) {
       return "An admin left a comment on your activity";
     case "admin_edit":
       return "An admin updated your activity";
+    case "feedback_new":
+      return `${actorName} sent feedback`;
+    case "feedback_reply":
+      return `${actorName} replied about their feedback`;
+    case "feedback_comment":
     case "feedback_response": {
       const title = notification.data?.title as string | undefined;
       const event = notification.data?.event as string | undefined;
@@ -168,7 +176,11 @@ export function getNotificationMessage(notification: Notification) {
 }
 
 export function getNotificationLink(notification: Notification, challengeId: string) {
-  if (notification.type === "feedback_response") {
+  if (notification.type === "feedback_new" || notification.type === "feedback_reply") {
+    const cId = notification.data?.challengeId ?? challengeId;
+    return `/challenges/${cId}/admin/feedback`;
+  }
+  if (notification.type.startsWith("feedback_")) {
     const cId = notification.data?.challengeId ?? challengeId;
     return `/challenges/${cId}/feedback`;
   }

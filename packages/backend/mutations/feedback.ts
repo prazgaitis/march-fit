@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { requireCurrentUser } from "../lib/ids";
+import { notifyFeedbackAdmins } from "../lib/feedbackNotifications";
 import { insertNotification } from "../lib/notifications";
 
 async function assertParticipant(
@@ -86,7 +87,7 @@ export const create = mutation({
     await assertParticipant(ctx, user._id, args.challengeId, user.role);
 
     const now = Date.now();
-    return await ctx.db.insert("feedback", {
+    const feedbackId = await ctx.db.insert("feedback", {
       challengeId: args.challengeId,
       userId: user._id,
       type: args.type,
@@ -96,6 +97,8 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await notifyFeedbackAdmins(ctx, feedbackId, "feedback_new");
+    return feedbackId;
   },
 });
 

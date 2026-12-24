@@ -6,6 +6,7 @@ import { internal } from "../_generated/api";
 import { canViewActivity } from "../lib/challengeAccess";
 import { requireCurrentUser } from "../lib/ids";
 import { extractMentionedUserIds } from "../lib/mentions";
+import { notifyFeedbackAdmins } from "../lib/feedbackNotifications";
 import { insertNotification } from "../lib/notifications";
 import { recomputeFeedScore } from "../lib/feedScore";
 
@@ -164,13 +165,11 @@ export const createOnFeedback = mutation({
     });
 
     // Notify the other party (reporter ↔ admin)
-    const notifyUserId = isReporter
-      ? undefined // reporter posted — we'd need to notify admins, handled below
-      : feedback.userId; // admin posted — notify reporter
-
-    if (notifyUserId && notifyUserId !== user._id) {
+    if (isReporter) {
+      await notifyFeedbackAdmins(ctx, args.feedbackId, "feedback_reply");
+    } else {
       await insertNotification(ctx, {
-        userId: notifyUserId,
+        userId: feedback.userId,
         actorId: user._id,
         type: "feedback_comment",
         data: {

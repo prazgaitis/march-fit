@@ -28,6 +28,7 @@ type Notice = {
   data?: {
     activityId?: string;
     challengeId?: string;
+    feedbackId?: string;
     postId?: string;
     parentPostId?: string;
   };
@@ -43,6 +44,19 @@ type ThreadPage = {
     isAuthor: boolean;
   }>;
 };
+type Feedback = {
+  id: string;
+  type: "bug" | "question" | "idea" | "other";
+  title?: string;
+  description: string;
+  status: "open" | "fixed";
+  createdAt: number;
+  reporter: Person | null;
+};
+type FeedbackReply = {
+  comment: { id: string; content: string; createdAt: string };
+  author: Person;
+};
 type Sport = {
   _id: string;
   name: string;
@@ -55,7 +69,14 @@ const text = z.string().trim().min(1).max(2000);
 const day = z.iso.date();
 const command = z.discriminatedUnion("action", [
   z.object({
-    action: z.enum(["notifications", "read", "following", "members", "upload"]),
+    action: z.enum([
+      "notifications",
+      "read",
+      "following",
+      "members",
+      "upload",
+      "feedback",
+    ]),
   }),
   z.object({ action: z.enum(["poke", "follow"]), userId: id }),
   z.object({ action: z.enum(["like", "likers", "detail"]), activityId: id }),
@@ -76,6 +97,16 @@ const command = z.discriminatedUnion("action", [
     mention: id.optional(),
   }),
   z.object({ action: z.literal("flag"), activityId: id, text }),
+  z.object({
+    action: z.literal("sendFeedback"),
+    type: z.enum(["bug", "question", "idea", "other"]),
+    text,
+  }),
+  z.object({
+    action: z.enum(["feedbackReplies", "adminFeedback"]),
+    feedbackId: id,
+  }),
+  z.object({ action: z.literal("replyFeedback"), feedbackId: id, text }),
   z.object({ action: z.literal("types"), day }),
   z.object({
     action: z.literal("log"),
@@ -96,6 +127,14 @@ const input = z.intersection(
 );
 const q = api.queries;
 const m = api.mutations;
+const feedbackItem = (f: Feedback) => ({
+  id: f.id,
+  type: f.type,
+  title: f.title,
+  text: f.description,
+  fixed: f.status === "fixed",
+  createdAt: f.createdAt,
+});
 const reject = (status = 400) => new Response(null, { status });
 
 export async function POST(request: Request) {
@@ -132,6 +171,7 @@ export async function POST(request: Request) {
             threadId: n.type.startsWith("forum_")
               ? (n.data?.parentPostId ?? n.data?.postId)
               : undefined,
+            feedbackId: n.data?.feedbackId,
             activityId: n.data?.activityId,
             challengeId: n.data?.challengeId,
           })),
@@ -151,6 +191,54 @@ export async function POST(request: Request) {
         return mobileJson({
           ids: await fetchAuthQuery(q.follows.getFollowingIds, {}),
         });
+      case "feedback": {
+        const { items } = await fetchAuthQuery<{ items: Feedback[] }>(
+          q.feedback.listByChallenge,
+          { challengeId },
+        );
+        return mobileJson({
+          items: items.map(feedbackItem),
+        });
+      }
+      case "adminFeedback": {
+        // The query refuses anyone who isn't a challenge admin.
+        const { items } = await fetchAuthQuery<{ items: Feedback[] }>(
+          q.feedback.listForAdmin,
+          { challengeId },
+        );
+        const found = items.find((f) => f.id === a.feedbackId);
+        if (!found) return reject(404);
+        return mobileJson({ ...feedbackItem(found), from: found.reporter });
+      }
+      case "sendFeedback": {
+        const build = Number(request.headers.get("x-march-build"));
+        await mutate(m.feedback.create, {
+          challengeId,
+          type: a.type,
+          description: build ? `${a.text}\n\niPhone app, build ${build}` : a.text,
+        });
+        return mobileJson({ ok: true });
+      }
+      case "feedbackReplies": {
+        const replies = await fetchAuthQuery<FeedbackReply[]>(
+          q.comments.getByFeedbackId,
+          { feedbackId: a.feedbackId },
+        );
+        return mobileJson({
+          items: replies.map(({ comment, author }) => ({
+            id: comment.id,
+            text: comment.content,
+            author,
+            createdAt: Date.parse(comment.createdAt),
+          })),
+        });
+      }
+      case "replyFeedback":
+        await mutate(m.comments.createOnFeedback, {
+          feedbackId: a.feedbackId,
+          content: a.text,
+        });
+        return mobileJson({ ok: true });
       case "follow":
       case "poke":
         if (a.userId === userId || !(await member(a.userId)))

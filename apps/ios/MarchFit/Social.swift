@@ -282,7 +282,7 @@ struct Inbox: View {
         let actor: Person
         let createdAt: Double
         let unread: Bool
-        let activityId, challengeId, threadId: String?
+        let activityId, challengeId, threadId, feedbackId: String?
         var aboutComment: Bool { ["comment", "comment_like", "comment_mention"].contains(type) }
         var message: String {
             switch type {
@@ -296,6 +296,10 @@ struct Inbox: View {
             case "poke": "poked you"
             case "new_follower": "followed you"
             case "achievement": "earned an achievement"
+            case "feedback_new": "sent feedback"
+            case "feedback_reply": "replied about their feedback"
+            case "feedback_comment": "replied to your feedback"
+            case "feedback_response": "marked your feedback as fixed"
             default: type.replacingOccurrences(of: "_", with: " ")
             }
         }
@@ -312,7 +316,11 @@ struct Inbox: View {
 
     @ViewBuilder private func destination(_ item: Notice) -> some View {
         let challenge = item.challengeId ?? api.challenge
-        if let thread = item.threadId {
+        if ["feedback_new", "feedback_reply"].contains(item.type), let id = item.feedbackId {
+            AdminFeedback(api: SocialAPI(challenge: challenge), id: id)
+        } else if item.type.hasPrefix("feedback_") {
+            FeedbackView(api: SocialAPI(challenge: challenge))
+        } else if let thread = item.threadId {
             ForumThreadView(feed: context(challenge), challengeID: challenge, postID: thread, onMutated: {})
         } else if let activity = item.activityId {
             WorkoutDetail(api: SocialAPI(challenge: challenge), id: activity, openThread: item.aboutComment)

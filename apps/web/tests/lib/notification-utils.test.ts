@@ -133,6 +133,15 @@ describe("getNotificationLink", () => {
     );
   });
 
+  it.each([
+    ["feedback_new", "/challenges/c2/admin/feedback"],
+    ["feedback_reply", "/challenges/c2/admin/feedback"],
+    ["feedback_comment", "/challenges/c2/feedback"],
+  ])("routes %s to the right feedback page", (type, link) => {
+    const n = makeNotification({ type, data: { challengeId: "c2" } });
+    expect(getNotificationLink(n, challengeId)).toBe(link);
+  });
+
   it("routes forum_mention to forum post", () => {
     const n = makeNotification({
       type: "forum_mention",
