@@ -1,12 +1,22 @@
 name: E2E Tests
 
 on:
+  # These run against the live site, so they say nothing about other pull requests.
   pull_request:
-    branches: [main, develop]
+    paths:
+      - "e2e/**"
+      - ".github/workflows/e2e.yml"
   schedule:
     # Run every night at 3:00 AM UTC
     - cron: "0 3 * * *"
   workflow_dispatch: # Allow manual triggers
+
+permissions:
+  contents: read
+
+# The signed-in tests share one account, so runs take turns.
+concurrency:
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
 
 env:
   PNPM_VERSION: 10.14.0
@@ -30,10 +40,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: 'pnpm'
-
-      - name: Install monorepo dependencies
-        run: pnpm install --frozen-lockfile
+          cache: "pnpm"
+          cache-dependency-path: e2e/pnpm-lock.yaml
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
@@ -46,7 +54,7 @@ jobs:
         # @playwright/test from being hoisted as a Next.js peer dependency,
         # which corrupts the App Router's async response handling in production.
         working-directory: e2e
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
         working-directory: e2e
@@ -54,34 +62,25 @@ jobs:
         # and picks up apps/web's `playwright` package instead of e2e's @playwright/test.
         run: ./node_modules/.bin/playwright install --with-deps chromium
 
-      - name: Run E2E tests
+      - name: Check the public pages
+        working-directory: e2e
+        run: ./node_modules/.bin/playwright test --project=signed-out
+
+      - name: Check the signed-in pages
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         working-directory: e2e
         env:
-          E2E_BASE_URL: "https://march.fit"
-          E2E_CHALLENGE_ID: ${{ secrets.E2E_CHALLENGE_ID }}
-          E2E_CHALLENGE_INVITE_CODE: ${{ secrets.E2E_CHALLENGE_INVITE_CODE }}
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            # Lightweight PR smoke suite (no challenge secrets required).
-            ./node_modules/.bin/playwright test tests/google-sign-in.spec.ts --grep "renders"
-          else
-            # Full scheduled/manual E2E suite.
-            ./node_modules/.bin/playwright test
-          fi
+          E2E_CHALLENGE_ID: ${{ secrets.E2E_CHALLENGE_ID }}
+        run: ./node_modules/.bin/playwright test --project=signed-in
 
-      - name: Upload test results
-        uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: e2e/playwright-report/
-          retention-days: 14
-
-      - name: Upload test traces
+      # Public pages only. Files from the signed-in tests could show the account's details.
+      - name: Upload failure traces
         uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-traces
-          path: e2e/test-results/
+          path: e2e/test-results/signed-out/
+          if-no-files-found: ignore
           retention-days: 7

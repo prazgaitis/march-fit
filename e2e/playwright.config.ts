@@ -1,43 +1,39 @@
 import { defineConfig, devices } from "@playwright/test";
-import { readFileSync, existsSync } from "fs";
+import { existsSync } from "fs";
 import { resolve } from "path";
 
-// Load .env then .env.local (local overrides checked-in defaults)
-for (const file of [".env", ".env.local"]) {
-  const path = resolve(__dirname, file);
-  if (existsSync(path)) {
-    for (const line of readFileSync(path, "utf-8").split("\n")) {
-      const match = line.match(/^\s*([^#=]+?)\s*=\s*(.*?)\s*$/);
-      if (match && !process.env[match[1]]) {
-        process.env[match[1]] = match[2];
-      }
-    }
-  }
-}
-
-const BASE_URL = process.env.E2E_BASE_URL ?? "https://march.fit";
+const localSettings = resolve(__dirname, ".env.local");
+if (existsSync(localSettings)) process.loadEnvFile(localSettings);
 
 export default defineConfig({
   testDir: "./tests",
-  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 1, // sequential — tests share state via persistent users
-  reporter: process.env.CI ? [["html"], ["github"]] : [["html"]],
+  // One at a time, because the signed-in tests share an account.
+  workers: 1,
+  reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   timeout: 60_000,
   expect: { timeout: 15_000 },
 
   use: {
-    baseURL: BASE_URL,
-    trace: "on-first-retry",
-    screenshot: "only-on-failure",
-    video: "on-first-retry",
+    ...devices["Desktop Chrome"],
+    baseURL: process.env.E2E_BASE_URL || "https://march.fit",
   },
 
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: "signed-out",
+      testMatch: "signed-out.spec.ts",
+      outputDir: "test-results/signed-out",
+      use: { trace: "retain-on-failure", screenshot: "only-on-failure" },
+    },
+    {
+      // The repository is public, and so are its uploaded test files. A trace
+      // would hold the account's password, so this project records nothing.
+      name: "signed-in",
+      testMatch: "signed-in.spec.ts",
+      outputDir: "test-results/signed-in",
+      use: { trace: "off", screenshot: "off", video: "off" },
     },
   ],
 });

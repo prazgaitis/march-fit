@@ -71,7 +71,7 @@ npx convex data <table> --prod
 # Run unit tests
 pnpm test -- --run
 
-# Run E2E tests (requires env vars: E2E_CHALLENGE_ID, E2E_CHALLENGE_INVITE_CODE, E2E_USER_PASSWORD)
+# Run E2E tests against the live site (settings for the signed-in ones: e2e/README.md)
 pnpm e2e                  # Run Playwright E2E tests (headless)
 pnpm e2e:headed           # Run with browser visible
 ```

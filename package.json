@@ -45,8 +45,8 @@
     "challenge:delete": "bash scripts/delete-challenge.sh",
     "challenge:delete:prod": "bash scripts/delete-challenge.sh --prod",
     "admin:sync-prod-to-local": "bash scripts/admin-sync-prod-to-local.sh",
-    "e2e": "pnpm -F e2e test",
-    "e2e:headed": "pnpm -F e2e test:headed",
+    "e2e": "pnpm --dir e2e test",
+    "e2e:headed": "pnpm --dir e2e test:headed",
     "ios:device": "bash scripts/ios-device.sh",
     "ios:testflight": "bash scripts/ios-testflight.sh",
     "prepare": "husky"

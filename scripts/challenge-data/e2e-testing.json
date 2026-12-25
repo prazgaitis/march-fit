@@ -3,7 +3,7 @@
     "name": "E2E Test Challenge",
     "description": "Private challenge used by automated E2E tests. Do not join manually.",
     "startDate": "2026-01-01",
-    "endDate": "2026-12-31",
+    "endDate": "2030-12-31",
     "streakMinPoints": 10,
     "weekCalcMethod": "sunday",
     "visibility": "private"
