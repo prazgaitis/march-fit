@@ -27,7 +27,6 @@ const appleOptions = {
   clientId: "fit.march.ios",
   appBundleIdentifier: "fit.march.ios",
   clientSecret: process.env.APPLE_CLIENT_SECRET,
-  disableSignUp: true,
 };
 const nativeApple = apple(appleOptions);
 

@@ -84,6 +84,19 @@ describe("api/v1/account", () => {
     expect(mockedQuery).not.toHaveBeenCalled();
   });
 
+  test("names a new account as it is made", async () => {
+    mockedMutation.mockResolvedValueOnce({ _id: "user_new" });
+    const res = await postAccount({ action: "start", name: " Mia Lopez " });
+    expect(res.status).toBe(200);
+    expect(mockedMutation).toHaveBeenCalledWith(expect.anything(), { name: "Mia Lopez" });
+    // Looking the account up first would create it without the name.
+    expect(mockedGetCurrentUser).not.toHaveBeenCalled();
+
+    mockedMutation.mockResolvedValueOnce(null);
+    expect((await postAccount({ action: "start", name: "Mia" })).status).toBe(401);
+    expect((await postAccount({ action: "start", name: " " })).status).toBe(400);
+  });
+
   test("rejects cross-origin requests with 403", async () => {
     const res = await postAccount(
       { action: "profile", today: "2027-03-12" },

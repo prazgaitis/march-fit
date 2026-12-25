@@ -304,9 +304,10 @@ struct Home: View {
                     } message: { Text(social.error ?? "") }
             } else if signedOut {
                 SignIn(email: $email, password: $password, busy: busy,
-                       apple: { token, nonce in Task { await signInWithApple(token, nonce) } },
+                       apple: { token, nonce, name in Task { await signInWithApple(token, nonce, name) } },
                        google: { Task { await signInWithGoogle() } },
-                       submit: { Task { await signIn(path: "email", body: ["email": email, "password": password]) } })
+                       submit: { Task { await signIn(path: "email", body: ["email": email, "password": password]) } },
+                       created: { unconfirmed = true })
                     .alert("Confirm your email", isPresented: $unconfirmed) {
                         Button("Resend email") { Task { await resendConfirmation() } }
                         Button("OK", role: .cancel) {}
@@ -601,7 +602,7 @@ struct Home: View {
                     Text("History is unavailable. Pull down to refresh.").foregroundStyle(Color.marchMuted)
                 } else if feed.history?.isEmpty == true {
                     Text(!personal && feed.challenge == nil && feed.next == nil
-                        ? "You’re not in a challenge yet. Open your invite link to join, then pull down to refresh."
+                        ? "You’re not in a challenge yet. To join, open your invite link and sign in there with the email address shown in Settings. If you signed up with Apple, choose Forgot password there first."
                         : "No completed challenges yet.").foregroundStyle(Color.marchMuted)
                 }
                 ForEach(feed.history ?? [], id: \.id) { challenge in
@@ -701,7 +702,7 @@ struct Home: View {
         }
     }
 
-    @MainActor private func signInWithApple(_ token: String?, _ nonce: String?) async {
+    @MainActor private func signInWithApple(_ token: String?, _ nonce: String?, _ name: String?) async {
         guard !busy else { return }
         guard let token, let nonce else {
             error = "Apple sign-in failed. Try again."
@@ -709,10 +710,10 @@ struct Home: View {
         }
         await signIn(path: "social", body: [
             "provider": "apple", "idToken": ["token": token, "nonce": nonce]
-        ])
+        ], name: name)
     }
 
-    @MainActor private func signIn(path: String, body: [String: Any]) async {
+    @MainActor private func signIn(path: String, body: [String: Any], name: String? = nil) async {
         guard !busy else { return }
         busy = true
         error = ""
@@ -720,6 +721,10 @@ struct Home: View {
         do {
             try await API.request("api/auth/sign-in/" + path, body: body)
             password = ""
+            if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                // Only names a new account. If it fails, the name can be set in Settings.
+                _ = try? await API.request("api/v1/account", body: ["action": "start", "name": String(name.prefix(100))])
+            }
             signedOut = false
             busy = false
             await refresh(afterLogin: true)

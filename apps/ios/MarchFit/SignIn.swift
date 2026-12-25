@@ -141,11 +141,16 @@ struct SignIn: View {
     @Binding var email: String
     @Binding var password: String
     let busy: Bool
-    let apple: (String?, String?) -> Void
+    /// Identity token, nonce, and the name Apple shares the first time only.
+    let apple: (String?, String?, String?) -> Void
     @State private var nonce: String?
     @Environment(\.accessibilityReduceMotion) private var reduced
     let google: () -> Void
     let submit: () -> Void
+    /// Called once an account is made and its confirmation email is on the way.
+    let created: () -> Void
+    @State private var joining = false
+    @State private var joined = false
     @State private var visible = false
     @State private var requestingReset = false
     @State private var resetMessage = ""
@@ -162,22 +167,24 @@ struct SignIn: View {
                         .accessibilityAddTraits(.isHeader)
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("Welcome back").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
-                            Text("Sign in to your account to continue.").foregroundStyle(Color.marchMuted)
+                            Text("Welcome").font(.marchDisplay(24)).foregroundStyle(Color.marchInk)
+                            Text("Continue with Apple or Google to sign in or create an account.").foregroundStyle(Color.marchMuted)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        SignInWithAppleButton(.signIn) { request in
+                        SignInWithAppleButton(.continue) { request in
                             let challenge = UUID().uuidString
                             nonce = challenge
                             request.nonce = challenge
-                            request.requestedScopes = [.email]
+                            request.requestedScopes = [.email, .fullName]
                         } onCompletion: { result in
                             defer { nonce = nil }
                             switch result {
                             case .success(let response):
                                 let credential = response.credential as? ASAuthorizationAppleIDCredential
-                                apple(credential?.identityToken.flatMap { String(data: $0, encoding: .utf8) }, nonce)
+                                apple(credential?.identityToken.flatMap { String(data: $0, encoding: .utf8) }, nonce,
+                                      credential?.fullName.map { $0.formatted() })
                             case .failure(let error):
-                                if (error as? ASAuthorizationError)?.code != .canceled { apple(nil, nil) }
+                                if (error as? ASAuthorizationError)?.code != .canceled { apple(nil, nil, nil) }
                             }
                         }
                         .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
@@ -256,6 +263,9 @@ struct SignIn: View {
                                 .foregroundStyle(Color.marchCtaForeground).background(Color.marchLink, in: RoundedRectangle(cornerRadius: 11))
                         }.disabled(busy || email.isEmpty || password.isEmpty)
                             .opacity(email.isEmpty || password.isEmpty ? 0.8 : 1)
+                        Button { joining = true } label: {
+                            Text("New here? ").foregroundStyle(Color.marchMuted) + Text("Create an account").fontWeight(.semibold)
+                        }.frame(maxWidth: .infinity, minHeight: 32).disabled(busy)
                     }.padding(24)
                         .background(Color.marchSurface, in: RoundedRectangle(cornerRadius: 20))
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.marchInk.opacity(0.10)))
@@ -264,6 +274,11 @@ struct SignIn: View {
                 }.font(.subheadline).frame(maxWidth: 400).padding(20)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }.scrollDismissesKeyboard(.interactively)
+        }.sheet(isPresented: $joining, onDismiss: {
+            // An alert can't appear until the sheet has gone.
+            if joined { joined = false; created() }
+        }) {
+            SignUp(email: $email) { password = ""; joined = true; joining = false }
         }.background {
             ZStack {
                 Color.marchGround
@@ -274,6 +289,61 @@ struct SignIn: View {
     }
 
     private var line: some View { Rectangle().fill(.primary.opacity(0.1)).frame(height: 1) }
+}
+
+/// Makes an account with an email address and password.
+private struct SignUp: View {
+    @Binding var email: String
+    let created: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var password = ""
+    @State private var busy = false
+    @State private var error = ""
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var valid: Bool { !trimmedName.isEmpty && address.contains("@") && password.count >= 8 }
+
+    var body: some View {
+        NavigationStack {
+            MarchList {
+                Section {
+                    TextField("Name", text: $name).textContentType(.name)
+                    TextField("Email", text: $email).textContentType(.username).keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    SecureField("Password", text: $password).textContentType(.newPassword)
+                } footer: {
+                    Text(error.isEmpty ? "Use at least 8 characters for your password. We’ll email you a link to confirm your address." : error)
+                }
+                Section {
+                    Button(busy ? "Creating account…" : "Create account") { submit() }
+                        .fontWeight(.semibold).disabled(busy || !valid)
+                } footer: { PrivacyButton().font(.footnote) }
+            }
+            .navigationTitle("Create account").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) } }
+        }.interactiveDismissDisabled(busy)
+    }
+
+    private func submit() {
+        busy = true
+        error = ""
+        email = address
+        Task {
+            defer { busy = false }
+            do {
+                try await API.request("api/auth/sign-up/email", body: [
+                    "name": trimmedName, "email": address, "password": password, "callbackURL": "/"
+                ])
+                created()
+            } catch API.Failure.rejected {
+                error = "Couldn’t create an account with that email. If you already have one, sign in instead."
+            } catch {
+                self.error = "Couldn’t create your account. Check your connection and try again."
+            }
+        }
+    }
 }
 
 private extension View {

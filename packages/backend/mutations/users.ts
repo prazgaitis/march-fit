@@ -162,13 +162,19 @@ export const mergeDuplicateByEmail = internalMutation({
   },
 });
 
+function usernameFrom(name: string) {
+  const plain = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return plain.slice(0, 20) || "member";
+}
+
 /**
  * Find or create the current authenticated user from their auth identity.
  * Used as a server-side fallback when the normal user lookup fails.
  */
 export const ensureCurrent = mutation({
-  args: {},
-  handler: async (ctx) => {
+  // Some sign-in methods tell only the app the person's name, and only once.
+  args: { name: v.optional(v.string()) },
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity || !identity.email) {
       return null;
@@ -189,8 +195,14 @@ export const ensureCurrent = mutation({
 
     // Create user from auth identity
     const now = Date.now();
-    const name = identity.name || identity.givenName || email.split("@")[0];
-    const username = identity.nickname || email.split("@")[0];
+    const local = email.split("@")[0];
+    const given =
+      args.name?.trim().slice(0, 100) || identity.name?.trim() || identity.givenName?.trim();
+    // A hidden email address is random letters, so it makes a poor name.
+    const hidden = email.endsWith("@privaterelay.appleid.com");
+    const name = given || (hidden ? "New member" : local);
+    const username =
+      identity.nickname || (hidden ? `${usernameFrom(name)}_${local.slice(0, 4)}` : local);
     const role = ADMIN_EMAILS.includes(email)
       ? ("admin" as const)
       : ("user" as const);
