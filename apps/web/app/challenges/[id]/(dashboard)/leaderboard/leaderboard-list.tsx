@@ -35,8 +35,8 @@ interface LeaderboardListProps {
 function getRankBadge(rank: number) {
   if (rank === 1) {
     return (
-      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20">
-        <Trophy className="h-4 w-4 text-amber-500" />
+      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20">
+        <Trophy className="h-4 w-4 text-gold" />
       </div>
     );
   }

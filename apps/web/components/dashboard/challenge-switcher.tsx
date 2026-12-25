@@ -78,7 +78,7 @@ export function ChallengeSwitcher({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={collapsed ? `${challenge.name}, switch challenge` : undefined}
-        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-[#F7F4F0]/[0.05] focus-visible:outline-2 focus-visible:outline-[#ECD078]"
+        className="flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-[#F7F4F0]/[0.05] focus-visible:outline-2 focus-visible:outline-primary"
       >
         <BrandTile className="h-8 w-8 shrink-0" />
         {!collapsed && (

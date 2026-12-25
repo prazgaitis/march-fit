@@ -240,7 +240,6 @@ function AlgoFeedCard({
               decimals={2}
               size="sm"
               showSign={false}
-              hasBonuses={!!hasBonuses}
               className="font-medium"
             />
           </div>
@@ -249,7 +248,7 @@ function AlgoFeedCard({
               {item.activity.triggeredBonuses!.map((bonus, i) => (
                 <span
                   key={i}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-500"
+                  className="inline-flex items-center gap-1 rounded-full bg-gold/10 px-2 py-0.5 text-xs text-gold"
                 >
                   <Zap className="h-3 w-3" />
                   {bonus.description}

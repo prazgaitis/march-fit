@@ -72,9 +72,9 @@ const EntryRow = memo(function EntryRow({
           <Trophy
             className={cn(
               "h-4 w-4",
-              entry.rank === 1 && "text-amber-500",
+              entry.rank === 1 && "text-gold",
               entry.rank === 2 && "text-zinc-400",
-              entry.rank === 3 && "text-amber-700"
+              entry.rank === 3 && "text-amber-600"
             )}
           />
         ) : (

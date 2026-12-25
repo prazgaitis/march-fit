@@ -373,10 +373,10 @@ export function UserProfileContent({
                     variant="default"
                     className={cn(
                       participation.rank === 1 &&
-                        "bg-yellow-500 text-yellow-950",
-                      participation.rank === 2 && "bg-gray-400 text-gray-950",
+                        "bg-gold text-gold-foreground hover:bg-gold/80",
+                      participation.rank === 2 && "bg-gray-400 text-gray-950 hover:bg-gray-400/80",
                       participation.rank === 3 &&
-                        "bg-amber-600 text-amber-950",
+                        "bg-amber-600 text-amber-950 hover:bg-amber-600/80",
                     )}
                   >
                     <Medal className="mr-1 h-3 w-3" />
@@ -544,7 +544,7 @@ export function UserProfileContent({
                   )}
                 </div>
               </div>
-              <p className="text-right font-semibold text-primary">
+              <p className="text-right font-semibold text-gold">
                 {prDay ? `+${prDay.totalPoints.toFixed(0)} pts` : "-"}
               </p>
             </div>
@@ -587,7 +587,7 @@ export function UserProfileContent({
                             })}
                           </p>
                         </div>
-                        <p className="font-semibold text-primary">
+                        <p className="font-semibold text-gold">
                           {activity.pointsEarned >= 0 ? "+" : ""}
                           {activity.pointsEarned.toFixed(2)} pts
                         </p>
@@ -984,10 +984,10 @@ function EarnedAchievementRow({
   qualifyingActivities: QualifyingActivity[];
 }) {
   return (
-    <div className="rounded-lg bg-amber-500/10 p-3 ring-1 ring-amber-500/20">
+    <div className="rounded-lg bg-gold/10 p-3 ring-1 ring-gold/20">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+          <Award className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
           <div className="min-w-0">
             <p className="text-sm font-medium leading-snug text-zinc-200">
               {name}
@@ -1035,12 +1035,12 @@ function AchievementsSection({
     if (earned.length === 0) return null;
 
     return (
-      <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-amber-950/30 to-zinc-900 p-4">
+      <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-gold/10 to-zinc-900 p-4">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20">
-              <Award className="h-4 w-4 text-amber-400" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20">
+              <Award className="h-4 w-4 text-gold" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-100">
@@ -1078,12 +1078,12 @@ function AchievementsSection({
   const totalBonusEarned = earned.reduce((sum, a) => sum + a.bonusPoints, 0);
 
   return (
-    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-amber-950/30 to-zinc-900 p-4">
+    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-gold/10 to-zinc-900 p-4">
       {/* Header — matches PR/Hunt week card pattern */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20">
-            <Award className="h-4 w-4 text-amber-400" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20">
+            <Award className="h-4 w-4 text-gold" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-100">

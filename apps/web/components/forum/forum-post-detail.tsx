@@ -166,7 +166,7 @@ export function ForumPostDetail({ postId, challengeId }: ForumPostDetailProps) {
           <>
             <div className="flex items-start gap-2">
               {data.post.isPinned && (
-                <Pin className="mt-1 h-4 w-4 shrink-0 rotate-45 text-amber-400" />
+                <Pin className="mt-1 h-4 w-4 shrink-0 rotate-45 text-gold" />
               )}
               <h1 className="break-words text-lg font-bold text-white">
                 {data.post.title}

@@ -53,7 +53,7 @@ export function DashboardLayout({
                 challengeStartDate={challenge.startDate}
                 trigger={
                   <button
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECD078] text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#F2DB90] active:scale-[0.98]"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#EBB0BF] active:scale-[0.98]"
                     title="Log activity"
                   >
                     <Plus className="h-[18px] w-[18px]" strokeWidth={2.25} />
@@ -97,7 +97,7 @@ export function DashboardLayout({
                 challengeId={challenge.id}
                 challengeStartDate={challenge.startDate}
                 trigger={
-                  <button className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#ECD078] text-sm font-semibold text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#F2DB90] active:scale-[0.99]">
+                  <button className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition-all hover:bg-[#EBB0BF] active:scale-[0.99]">
                     <Plus className="h-4 w-4" strokeWidth={2.25} />
                     Log activity
                   </button>

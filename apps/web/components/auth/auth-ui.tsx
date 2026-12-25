@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 
 /** Text stays at 16px on mobile so iPhones don't zoom in on focus. */
 export const authInputClass =
-  "h-11 w-full rounded-xl border border-[#F7F4F0]/12 bg-[#141A27] px-3.5 text-base text-[#F7F4F0] shadow-none placeholder:text-[#9BA7BE]/60 transition-colors focus:border-[#ECD078]/60 focus:bg-[#141A27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ECD078]/25 disabled:opacity-60 sm:text-sm";
+  "h-11 w-full rounded-xl border border-[#F7F4F0]/12 bg-[#141A27] px-3.5 text-base text-[#F7F4F0] shadow-none placeholder:text-[#9BA7BE]/60 transition-colors focus:border-primary/60 focus:bg-[#141A27] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 disabled:opacity-60 sm:text-sm";
 
 const buttonClass =
-  "flex h-11 w-full items-center justify-center gap-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ECD078] disabled:pointer-events-none disabled:opacity-50";
+  "flex h-11 w-full items-center justify-center gap-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50";
 
 export const authPrimaryClass = cn(
   buttonClass,
-  "bg-[#ECD078] text-[#192030] shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#F2DB90]",
+  "bg-primary text-primary-foreground shadow-[0_2px_10px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#EBB0BF]",
 );
 export const authSecondaryClass = cn(
   buttonClass,
@@ -58,7 +58,7 @@ export function AuthLink(props: ComponentProps<typeof Link>) {
   return (
     <Link
       {...props}
-      className="font-medium text-[#ECD078] underline decoration-[#ECD078]/40 underline-offset-4 transition-colors hover:decoration-[#ECD078]"
+      className="font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
     />
   );
 }

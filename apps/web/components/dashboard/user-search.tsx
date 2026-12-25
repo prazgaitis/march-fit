@@ -48,7 +48,7 @@ export function UserSearch({ challengeId }: UserSearchProps) {
           onBlur={() => {
             if (!query.trim()) setActive(false);
           }}
-          className="h-10 rounded-xl border-[#F7F4F0]/10 bg-[#192030] pl-10 pr-4 text-sm text-[#F7F4F0] placeholder:text-[#9BA7BE]/70 focus-visible:ring-[#ECD078]/35"
+          className="h-10 rounded-xl border-[#F7F4F0]/10 bg-[#192030] pl-10 pr-4 text-sm text-[#F7F4F0] placeholder:text-[#9BA7BE]/70 focus-visible:ring-primary/35"
         />
       </div>
 

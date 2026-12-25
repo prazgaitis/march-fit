@@ -29,9 +29,9 @@ const PLACEMENT_CONFIG: Record<
 > = {
   1: {
     icon: Crown,
-    gradient: "from-amber-500/20 via-yellow-500/10 to-amber-500/20",
-    border: "border-amber-500/30",
-    text: "text-amber-400",
+    gradient: "from-gold/20 via-gold/10 to-gold/20",
+    border: "border-gold/30",
+    text: "text-gold",
   },
   2: {
     icon: Medal,
@@ -73,13 +73,13 @@ export function WinnersBanner({ winners, compact, className }: WinnersBannerProp
     return (
       <div
         className={cn(
-          "flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2.5",
+          "flex flex-wrap items-center gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-2.5",
           className,
         )}
       >
         <div className="flex items-center gap-1.5">
-          <Trophy className="h-4 w-4 text-amber-400" />
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+          <Trophy className="h-4 w-4 text-gold" />
+          <span className="text-xs font-bold uppercase tracking-wider text-gold">
             Winners
           </span>
         </div>
@@ -133,17 +133,17 @@ export function WinnersBanner({ winners, compact, className }: WinnersBannerProp
   return (
     <div
       className={cn(
-        "rounded-xl border border-amber-500/20 bg-gradient-to-b from-amber-500/5 to-transparent p-4",
+        "rounded-xl border border-gold/20 bg-gradient-to-b from-gold/5 to-transparent p-4",
         className,
       )}
     >
       {/* Header */}
       <div className="mb-4 flex items-center justify-center gap-2">
-        <Trophy className="h-5 w-5 text-amber-400" />
-        <h2 className="text-sm font-bold uppercase tracking-widest text-amber-400">
+        <Trophy className="h-5 w-5 text-gold" />
+        <h2 className="text-sm font-bold uppercase tracking-widest text-gold">
           Winners
         </h2>
-        <Trophy className="h-5 w-5 text-amber-400" />
+        <Trophy className="h-5 w-5 text-gold" />
       </div>
 
       {/* Winners */}

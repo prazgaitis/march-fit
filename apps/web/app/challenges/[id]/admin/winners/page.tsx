@@ -173,7 +173,7 @@ export default function WinnersAdminPage() {
           className={cn(
             isFinished
               ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
-              : "bg-amber-600 hover:bg-amber-500",
+              : "bg-primary hover:bg-primary/90",
           )}
         >
           {isSaving ? (
@@ -191,7 +191,7 @@ export default function WinnersAdminPage() {
       <div className="rounded-lg border border-zinc-800 bg-zinc-900">
         <div className="border-b border-zinc-800/50 px-4 py-3">
           <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-400" />
+            <Trophy className="h-4 w-4 text-gold" />
             <span className="text-sm font-semibold text-white">
               Configure Winners
             </span>
@@ -210,7 +210,7 @@ export default function WinnersAdminPage() {
             >
               {/* Placement */}
               <div className="flex items-center gap-1">
-                <Crown className="h-3.5 w-3.5 text-amber-400" />
+                <Crown className="h-3.5 w-3.5 text-gold" />
                 <input
                   type="number"
                   min={1}
@@ -289,7 +289,7 @@ export default function WinnersAdminPage() {
                   size="sm"
                   onClick={handleSaveWinners}
                   disabled={isSaving}
-                  className="bg-amber-600 hover:bg-amber-500"
+                  className="bg-primary hover:bg-primary/90"
                 >
                   {isSaving && (
                     <Loader2 className="mr-2 h-3 w-3 animate-spin" />

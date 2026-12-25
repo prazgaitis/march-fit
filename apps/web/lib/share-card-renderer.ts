@@ -40,7 +40,7 @@ const C = {
   mutedLight: "#a1a1aa",
   indigo: "#818cf8",
   fuchsia: "#d946ef",
-  yellow: "#fbbf24",
+  yellow: "#ECD078",
   orange: "#f97316",
   red: "#ef4444",
   green: "#22c55e",

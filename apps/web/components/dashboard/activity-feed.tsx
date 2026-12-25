@@ -692,7 +692,7 @@ export function ActivityFeed({
           >
             For You
             {feedFilter === "for_you" && (
-              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-primary" />
             )}
           </button>
           <button
@@ -704,7 +704,7 @@ export function ActivityFeed({
           >
             All
             {feedFilter === "all" && (
-              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-primary" />
             )}
           </button>
           <button
@@ -716,7 +716,7 @@ export function ActivityFeed({
           >
             Following
             {feedFilter === "following" && (
-              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-[#ECD078]" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-14 -translate-x-1/2 rounded-full bg-primary" />
             )}
           </button>
         </div>
@@ -729,7 +729,7 @@ export function ActivityFeed({
               acknowledgeActivity();
               handlePullRefresh();
             }}
-            className="flex items-center gap-1.5 rounded-full bg-[#ECD078] px-4 py-2 text-sm font-semibold text-[#192030] shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
           >
             <ArrowUp className="h-4 w-4" />
             New activities
@@ -947,12 +947,11 @@ function ActivityStats({ item }: { item: ActivityFeedItem }) {
         decimals={2}
         size="sm"
         showSign={false}
-        hasBonuses={!!hasBonuses}
         className="font-mono font-medium"
       />
       {hasBonuses &&
         item.activity.triggeredBonuses!.map((bonus, i) => (
-          <span key={i} className="text-xs text-amber-500">
+          <span key={i} className="text-xs text-gold">
             +{bonus.bonusPoints} {bonus.description.replace(/ bonus$/i, "").toLowerCase()}
           </span>
         ))}

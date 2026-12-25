@@ -20,7 +20,7 @@ export function NotificationBadge({ userId }: NotificationBadgeProps) {
   if (!count) return null;
 
   return (
-    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D889A2] px-1 text-[10px] font-bold leading-none text-[#192030]">
+    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
       {count > 99 ? "99+" : count}
     </span>
   );

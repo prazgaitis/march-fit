@@ -865,7 +865,7 @@ export default function EmailsAdminPage() {
             <Button
               size="sm"
               onClick={handleNewEmail}
-              className="h-6 bg-amber-500 px-2 text-[10px] text-black hover:bg-amber-400"
+              className="h-6 bg-primary px-2 text-[10px] text-primary-foreground hover:bg-primary/90"
             >
               <Plus className="mr-1 h-3 w-3" />
               New
@@ -899,12 +899,12 @@ export default function EmailsAdminPage() {
                   className={cn(
                     "w-full rounded border p-2.5 text-left transition-colors",
                     isSelected
-                      ? "border-amber-500/50 bg-amber-500/10"
+                      ? "border-primary/50 bg-primary/10"
                       : "border-zinc-800 bg-zinc-900 hover:border-zinc-700 hover:bg-zinc-800/50",
                   )}
                 >
                   <div className="flex items-start gap-2">
-                    <TriggerIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
+                    <TriggerIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate text-xs font-medium text-zinc-200">
@@ -1034,7 +1034,7 @@ export default function EmailsAdminPage() {
                   size="sm"
                   onClick={handleSave}
                   disabled={!hasDraftChanges}
-                  className="h-7 bg-amber-500 px-3 text-xs text-black hover:bg-amber-400 disabled:opacity-40"
+                  className="h-7 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                 >
                   <Save className="mr-1 h-3 w-3" />
                   Save
@@ -1203,7 +1203,7 @@ export default function EmailsAdminPage() {
                         updateDraft({ body: e.target.value })
                       }
                       placeholder={`# Welcome!\n\nYou're signed up for the challenge. Here's what to expect:\n\n- **Week 1**: Build your routine\n- **Week 2**: Push your limits\n\nLet's go!`}
-                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                       style={{ minHeight: "200px" }}
                     />
                   </div>
@@ -1248,7 +1248,7 @@ export default function EmailsAdminPage() {
                         updateDraft({ body: e.target.value })
                       }
                       placeholder={`# Welcome!\n\nYou're signed up for the challenge.`}
-                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                   {/* Right: Live preview */}
@@ -1436,7 +1436,7 @@ export default function EmailsAdminPage() {
                         <AlertDialogTrigger asChild>
                           <Button
                             size="sm"
-                            className="h-7 bg-amber-500 px-3 text-xs text-black hover:bg-amber-400"
+                            className="h-7 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                             disabled={!unsentParticipants?.length}
                           >
                             <Send className="mr-1.5 h-3 w-3" />
@@ -1460,7 +1460,7 @@ export default function EmailsAdminPage() {
                             </AlertDialogCancel>
                             <AlertDialogAction
                               onClick={handleSendToAll}
-                              className="bg-amber-500 text-black hover:bg-amber-400"
+                              className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                               <Send className="mr-1.5 h-3.5 w-3.5" />
                               Send
@@ -1489,7 +1489,7 @@ export default function EmailsAdminPage() {
                 <Button
                   size="sm"
                   onClick={handleNewEmail}
-                  className="bg-amber-500 text-black hover:bg-amber-400"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
                   New Email
@@ -1600,7 +1600,7 @@ export default function EmailsAdminPage() {
         <DialogContent className="flex max-h-[80vh] max-w-lg flex-col border-zinc-800 bg-zinc-900">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-zinc-100">
-              <FileText className="h-4 w-4 text-amber-400" />
+              <FileText className="h-4 w-4 text-primary" />
               <span>Upload CSV Recipients</span>
             </DialogTitle>
           </DialogHeader>
@@ -1649,7 +1649,7 @@ export default function EmailsAdminPage() {
                         selectable.length > 0 &&
                         selectable.every((p) => csvSelectedUserIds.has(p.id));
                       return allSelected
-                        ? "border-amber-500 bg-amber-500"
+                        ? "border-primary bg-primary"
                         : "border-zinc-600 bg-zinc-800";
                     })(),
                   )}
@@ -1662,7 +1662,7 @@ export default function EmailsAdminPage() {
                       selectable.length > 0 &&
                       selectable.every((p) => csvSelectedUserIds.has(p.id));
                     return allSelected ? (
-                      <Check className="h-2.5 w-2.5 text-black" />
+                      <Check className="h-2.5 w-2.5 text-primary-foreground" />
                     ) : null;
                   })()}
                 </div>
@@ -1670,7 +1670,7 @@ export default function EmailsAdminPage() {
               </button>
               <span className="text-[10px] text-zinc-500">
                 {csvSelectedUserIds.size > 0 && (
-                  <span className="mr-1 font-medium text-amber-400">
+                  <span className="mr-1 font-medium text-primary">
                     {csvSelectedUserIds.size} selected
                   </span>
                 )}
@@ -1715,7 +1715,7 @@ export default function EmailsAdminPage() {
                         isSent
                           ? "cursor-not-allowed opacity-50"
                           : isSelected
-                            ? "bg-amber-500/10"
+                            ? "bg-primary/10"
                             : "hover:bg-zinc-800/50",
                       )}
                     >
@@ -1726,14 +1726,14 @@ export default function EmailsAdminPage() {
                           isSent
                             ? "border-zinc-700 bg-zinc-800"
                             : isSelected
-                              ? "border-amber-500 bg-amber-500"
+                              ? "border-primary bg-primary"
                               : "border-zinc-600 bg-zinc-800",
                         )}
                       >
                         {isSent ? (
                           <CheckCircle className="h-2.5 w-2.5 text-zinc-500" />
                         ) : isSelected ? (
-                          <Check className="h-2.5 w-2.5 text-black" />
+                          <Check className="h-2.5 w-2.5 text-primary-foreground" />
                         ) : null}
                       </div>
 
@@ -1821,7 +1821,7 @@ export default function EmailsAdminPage() {
                 size="sm"
                 onClick={handleSendToCsv}
                 disabled={csvSelectedUserIds.size === 0 || csvSending}
-                className="h-8 bg-amber-500 px-4 text-xs text-black hover:bg-amber-400 disabled:opacity-40"
+                className="h-8 bg-primary px-4 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
               >
                 {csvSending ? (
                   <>
@@ -1869,7 +1869,7 @@ export default function EmailsAdminPage() {
                 </>
               ) : (
                 <>
-                  <Users className="h-4 w-4 text-amber-400" />
+                  <Users className="h-4 w-4 text-primary" />
                   <span>Invite from Challenge</span>
                 </>
               )}
@@ -1953,7 +1953,7 @@ export default function EmailsAdminPage() {
                               importSelectedUserIds.has(p.id),
                             );
                           return allSelected
-                            ? "border-amber-500 bg-amber-500"
+                            ? "border-primary bg-primary"
                             : "border-zinc-600 bg-zinc-800";
                         })(),
                       )}
@@ -1969,7 +1969,7 @@ export default function EmailsAdminPage() {
                             importSelectedUserIds.has(p.id),
                           );
                         return allSelected ? (
-                          <Check className="h-2.5 w-2.5 text-black" />
+                          <Check className="h-2.5 w-2.5 text-primary-foreground" />
                         ) : null;
                       })()}
                     </div>
@@ -1977,7 +1977,7 @@ export default function EmailsAdminPage() {
                   </button>
                   <span className="text-[10px] text-zinc-500">
                     {importSelectedUserIds.size > 0 && (
-                      <span className="mr-1 font-medium text-amber-400">
+                      <span className="mr-1 font-medium text-primary">
                         {importSelectedUserIds.size} selected
                       </span>
                     )}
@@ -2034,7 +2034,7 @@ export default function EmailsAdminPage() {
                             isSent
                               ? "cursor-not-allowed opacity-50"
                               : isSelected
-                                ? "bg-amber-500/10"
+                                ? "bg-primary/10"
                                 : "hover:bg-zinc-800/50",
                           )}
                         >
@@ -2045,14 +2045,14 @@ export default function EmailsAdminPage() {
                               isSent
                                 ? "border-zinc-700 bg-zinc-800"
                                 : isSelected
-                                  ? "border-amber-500 bg-amber-500"
+                                  ? "border-primary bg-primary"
                                   : "border-zinc-600 bg-zinc-800",
                             )}
                           >
                             {isSent ? (
                               <CheckCircle className="h-2.5 w-2.5 text-zinc-500" />
                             ) : isSelected ? (
-                              <Check className="h-2.5 w-2.5 text-black" />
+                              <Check className="h-2.5 w-2.5 text-primary-foreground" />
                             ) : null}
                           </div>
 
@@ -2112,7 +2112,7 @@ export default function EmailsAdminPage() {
                   disabled={
                     importSelectedUserIds.size === 0 || importSending
                   }
-                  className="h-8 bg-amber-500 px-4 text-xs text-black hover:bg-amber-400 disabled:opacity-40"
+                  className="h-8 bg-primary px-4 text-xs text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                 >
                   {importSending ? (
                     <>

@@ -145,7 +145,7 @@ export default function WrappedAdminPage() {
             <select
               value={selectedUserId ?? ""}
               onChange={(e) => setSelectedUserId(e.target.value || null)}
-              className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-amber-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-primary focus:outline-none"
             >
               <option value="">Choose a participant...</option>
               {leaderboard

@@ -464,7 +464,7 @@ export function AdminIntegrationsTable({
                   className={cn(
                     "flex w-full items-center justify-between rounded-md px-3 py-2 text-left transition-colors",
                     isSelected
-                      ? "bg-amber-500/20 ring-1 ring-amber-500/50"
+                      ? "bg-primary/20 ring-1 ring-primary/50"
                       : hasChange
                         ? "bg-amber-500/10 hover:bg-amber-500/15"
                         : mappedId
@@ -513,7 +513,7 @@ export function AdminIntegrationsTable({
                       size="sm"
                       onClick={() => handleSave(selectedType)}
                       disabled={savingTypes.has(selectedType)}
-                      className="h-7 bg-amber-500 px-3 text-xs text-black hover:bg-amber-400"
+                      className="h-7 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                     >
                       {savingTypes.has(selectedType) ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -681,7 +681,7 @@ export function AdminIntegrationsTable({
                             {selectedSamplePoints.breakdown}
                           </p>
                           <p className="mt-1 text-[10px] text-zinc-600">
-                            Using metric: <span className="text-amber-400">{selectedSamplePoints.metricUsed}</span>
+                            Using metric: <span className="text-primary">{selectedSamplePoints.metricUsed}</span>
                             {selectedSamplePoints.metricValue > 0 && (
                               <span> = {selectedSamplePoints.metricValue.toFixed(2)}</span>
                             )}

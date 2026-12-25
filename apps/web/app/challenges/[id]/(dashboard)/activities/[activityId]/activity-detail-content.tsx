@@ -737,7 +737,7 @@ export function ActivityDetailContent({
         {activity.triggeredBonuses && (activity.triggeredBonuses as { bonusPoints: number; description: string }[]).length > 0 && (
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
             {(activity.triggeredBonuses as { bonusPoints: number; description: string }[]).map((bonus, i) => (
-              <span key={i} className="text-amber-500">
+              <span key={i} className="text-gold">
                 +{bonus.bonusPoints} {bonus.description.replace(/ bonus$/i, "").toLowerCase()}
               </span>
             ))}

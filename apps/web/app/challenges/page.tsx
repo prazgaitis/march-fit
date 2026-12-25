@@ -68,14 +68,14 @@ export default async function ChallengesPage() {
                 const dot =
                   phase.status === "active"
                     ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]"
-                    : "bg-[#ECD078] shadow-[0_0_8px_rgba(236,208,120,0.75)]";
+                    : "bg-gold shadow-[0_0_8px_rgba(236,208,120,0.75)]";
                 return (
                   <div
                     key={challenge.id}
                     className="flex flex-col gap-5 rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-5 shadow-[inset_0_1px_0_rgba(247,244,240,0.06)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
                   >
                     <div>
-                      <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#ECD078]">
+                      <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-gold">
                         <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
                         <span>{phaseLabel(phase)}</span>
                       </div>
@@ -149,7 +149,7 @@ function ChallengeRows({
               phase.status === "active"
                 ? "bg-emerald-400"
                 : phase.status === "upcoming"
-                  ? "bg-[#ECD078]"
+                  ? "bg-gold"
                   : "bg-[#9BA7BE]/45";
 
             return (

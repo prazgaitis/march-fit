@@ -141,7 +141,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
           <div className="min-w-0 space-y-8">
             <div>
               {invite && (
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D889A2]/25 bg-[#D889A2]/12 px-3 py-1 text-xs font-medium text-[#D889A2]">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/12 px-3 py-1 text-xs font-medium text-primary">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>{invite.inviterName} invited you</span>
                 </div>
@@ -164,13 +164,13 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
                 <RibbonMark mode="slap" className="h-full w-full" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#ECD078]">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-gold">
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       phase.status === "active"
                         ? "bg-emerald-400"
                         : phase.status === "upcoming"
-                          ? "bg-[#ECD078]"
+                          ? "bg-gold"
                           : "bg-[#9BA7BE]"
                     }`}
                   />
@@ -240,7 +240,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
 
             {scored.length > 0 && !hasEnded && (
               <section className="rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 sm:p-7">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#D889A2]">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
                   Scoring
                 </p>
                 <h2 className="mt-1.5 font-display text-xl text-[#F7F4F0] sm:text-2xl">
@@ -281,7 +281,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
               <section className="rounded-2xl border border-[#F7F4F0]/10 bg-[#192030] p-6 sm:p-7">
                 <div className="flex items-baseline justify-between gap-4">
                   <div>
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#D889A2]">
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
                       Roster
                     </p>
                     <h2 className="mt-1 font-display text-xl text-[#F7F4F0]">Who’s in</h2>
@@ -353,7 +353,7 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
               </dl>
 
               {state === "owes-payment" && (
-                <p className="mt-5 rounded-xl border border-[#ECD078]/25 bg-[#ECD078]/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#ECD078]">
+                <p className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
                   Your spot is saved, but you can’t log workouts until you complete payment.
                 </p>
               )}
@@ -375,13 +375,13 @@ export async function JoinPage({ challengeId: rawId, returnPath, invite }: JoinP
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/challenges/${challenge.id}/dashboard`}
-                      className="font-medium text-[#F7F4F0] transition-colors hover:text-[#ECD078]"
+                      className="font-medium text-[#F7F4F0] transition-colors hover:text-primary"
                     >
                       Dashboard
                     </Link>
                     <Link
                       href={`/challenges/${challenge.id}/admin`}
-                      className="font-medium text-[#F7F4F0] transition-colors hover:text-[#ECD078]"
+                      className="font-medium text-[#F7F4F0] transition-colors hover:text-primary"
                     >
                       Manage
                     </Link>

@@ -415,7 +415,7 @@ export function StravaSettingsSection({
                                 className={cn(
                                   "text-sm font-bold",
                                   scoring.bonusPoints > 0
-                                    ? "text-amber-400"
+                                    ? "text-gold"
                                     : "text-emerald-400",
                                 )}
                               >
@@ -454,7 +454,7 @@ export function StravaSettingsSection({
                           {scoring.triggeredBonuses.map((bonus, idx) => (
                             <span
                               key={idx}
-                              className="flex items-center gap-0.5 rounded-full bg-amber-500/10 px-1.5 py-0 text-[10px] text-amber-400"
+                              className="flex items-center gap-0.5 rounded-full bg-gold/10 px-1.5 py-0 text-[10px] text-gold"
                             >
                               <Trophy className="h-2.5 w-2.5" />
                               {bonus.description} (+{bonus.bonusPoints})

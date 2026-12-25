@@ -13,11 +13,11 @@ interface Props {
 export function CategoryLeadersSlide({ categoryLeaders }: Props) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Crown className="h-8 w-8 text-amber-400 mb-4" />
+      <Crown className="h-8 w-8 text-gold mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-2">
         Category Leaders
       </p>
-      <p className="text-xl font-black bg-gradient-to-r from-amber-300 to-yellow-500 bg-clip-text text-transparent mb-6">
+      <p className="text-xl font-black bg-gradient-to-r from-gold to-gold/70 bg-clip-text text-transparent mb-6">
         Who Dominated Each Category
       </p>
       <div className="w-full space-y-2 max-h-[50vh] overflow-y-auto">
@@ -40,7 +40,7 @@ export function CategoryLeadersSlide({ categoryLeaders }: Props) {
                 {leader.categoryName}
               </p>
             </div>
-            <p className="text-sm font-bold tabular-nums text-amber-400 flex-shrink-0">
+            <p className="text-sm font-bold tabular-nums text-gold flex-shrink-0">
               {leader.totalPoints.toLocaleString()}
             </p>
           </div>

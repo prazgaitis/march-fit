@@ -400,7 +400,7 @@ export function ActivityTypesList({
                                 <div className="mt-2 space-y-1">
                                   <p className="text-xs text-zinc-500">Optional bonuses:</p>
                                   {config.optionalBonuses.map((bonus, i) => (
-                                    <div key={i} className="flex items-center gap-2 text-sm text-amber-400">
+                                    <div key={i} className="flex items-center gap-2 text-sm text-gold">
                                       <Zap className="h-3 w-3" />
                                       <span>{bonus.name}: +{bonus.bonusPoints} pts</span>
                                     </div>
@@ -445,7 +445,7 @@ export function ActivityTypesList({
                           <div className="mt-3 space-y-1">
                             <p className="text-xs font-medium uppercase tracking-wide text-zinc-600">Distance Bonuses</p>
                             {type.bonusThresholds.map((bonus, i) => (
-                              <div key={i} className="flex items-center gap-2 text-sm text-amber-400">
+                              <div key={i} className="flex items-center gap-2 text-sm text-gold">
                                 <Trophy className="h-3 w-3" />
                                 <span>{bonus.description}: +{bonus.bonusPoints} pts</span>
                               </div>

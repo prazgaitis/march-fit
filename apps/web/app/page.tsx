@@ -79,8 +79,8 @@ export default async function Home() {
           </div>
 
           {challenge && phase && (
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#ECD078]/20 bg-[#ECD078]/10 px-3.5 py-1 font-mono text-xs font-medium text-[#ECD078]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ECD078]" />
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-gold/20 bg-gold/10 px-3.5 py-1 font-mono text-xs font-medium text-gold">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" />
               <span>
                 {phaseLabel(phase)} · {formatDateRange(challenge.startDate, challenge.endDate)}
               </span>

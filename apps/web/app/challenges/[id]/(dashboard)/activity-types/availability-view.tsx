@@ -489,7 +489,7 @@ function ActivityTypeRows({
                 (b: { bonusPoints: number }, i: number) => (
                   <span
                     key={i}
-                    className="flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400"
+                    className="flex items-center gap-0.5 rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-medium text-gold"
                   >
                     <Trophy className="h-2.5 w-2.5" />+{b.bonusPoints}
                   </span>
@@ -498,7 +498,7 @@ function ActivityTypeRows({
               {optionalBonuses?.map((b, i) => (
                 <span
                   key={i}
-                  className="flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-400"
+                  className="flex items-center gap-0.5 rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-medium text-gold"
                 >
                   <Zap className="h-2.5 w-2.5" />+{b.bonusPoints}
                 </span>

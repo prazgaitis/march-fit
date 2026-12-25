@@ -19,7 +19,7 @@ interface Props {
 }
 
 const PLACEMENT_COLORS: Record<number, string> = {
-  1: "text-amber-400",
+  1: "text-gold",
   2: "text-zinc-300",
   3: "text-amber-600",
 };
@@ -36,7 +36,7 @@ export function FinalStandingSlide({
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Trophy className="h-10 w-10 text-amber-400 mb-4" />
+      <Trophy className="h-10 w-10 text-gold mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-2">
         {challengeName}
       </p>
@@ -55,7 +55,7 @@ export function FinalStandingSlide({
         </p>
       </div>
       {topPercent <= 25 && (
-        <p className="mt-4 text-xs text-amber-400">
+        <p className="mt-4 text-xs text-gold">
           Top {topPercent}% of all participants
         </p>
       )}
@@ -63,7 +63,7 @@ export function FinalStandingSlide({
       {/* Winners */}
       {hasWinners && (
         <div className="mt-8 w-full">
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-amber-400">
+          <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-gold">
             Champions
           </p>
           <div className="space-y-2">

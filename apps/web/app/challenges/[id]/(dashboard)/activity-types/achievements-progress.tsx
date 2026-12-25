@@ -53,12 +53,12 @@ export function AchievementsProgress({
   const available = progress.filter((a: ProgressItem) => !a.isEarned);
 
   return (
-    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-amber-950/30 to-zinc-900 p-4">
+    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-gold/10 to-zinc-900 p-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20">
-            <Award className="h-4 w-4 text-amber-400" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20">
+            <Award className="h-4 w-4 text-gold" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-100">
@@ -86,11 +86,11 @@ export function AchievementsProgress({
         {earned.map((item: ProgressItem) => (
           <div
             key={item.achievementId}
-            className="rounded-lg bg-amber-500/10 p-3 ring-1 ring-amber-500/20"
+            className="rounded-lg bg-gold/10 p-3 ring-1 ring-gold/20"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
-                <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <Award className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium leading-snug text-zinc-200">
                     {item.name}
@@ -157,9 +157,9 @@ export function AchievementsProgress({
                     className={cn(
                       "h-full rounded-full transition-all duration-300",
                       pct >= 75
-                        ? "bg-amber-500"
+                        ? "bg-gold"
                         : pct >= 40
-                          ? "bg-amber-500/60"
+                          ? "bg-gold/60"
                           : "bg-zinc-600",
                     )}
                     style={{ width: `${pct}%` }}

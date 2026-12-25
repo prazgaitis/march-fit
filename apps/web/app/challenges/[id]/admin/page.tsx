@@ -102,7 +102,7 @@ export default function AdminOverviewPage() {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="PARTICIPANTS" value={stats.totalParticipants} icon={Users} color="emerald" />
         <StatCard label="ACTIVITIES" value={stats.totalActivities} icon={Activity} color="blue" />
-        <StatCard label="TOTAL POINTS" value={Math.round(stats.totalPoints)} icon={TrendingUp} color="amber" />
+        <StatCard label="TOTAL POINTS" value={Math.round(stats.totalPoints)} icon={TrendingUp} color="gold" />
         <StatCard label="AVG POINTS" value={avgPoints.toFixed(1)} icon={Zap} color="purple" />
         <StatCard label="ACTIVITY TYPES" value={activityTypes?.length ?? 0} icon={Flag} color="cyan" />
         <StatCard label="DAYS ELAPSED" value={`${daysElapsed}/${totalDays}`} icon={AlertTriangle} color="zinc" />
@@ -115,7 +115,7 @@ export default function AdminOverviewPage() {
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
           <div
-            className="h-full bg-gradient-to-r from-amber-600 to-amber-400 transition-all"
+            className="h-full bg-gradient-to-r from-primary/70 to-primary transition-all"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -138,7 +138,7 @@ export default function AdminOverviewPage() {
               <div key={bucket.hour} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
                 <div
                   title={`${bucket.label} UTC: ${bucket.count} activities`}
-                  className="w-full rounded-sm bg-amber-500/70 transition-colors hover:bg-amber-400"
+                  className="w-full rounded-sm bg-primary/70 transition-colors hover:bg-primary"
                   style={{ height: `${heightPct}%`, minHeight: bucket.count > 0 ? 2 : 0 }}
                 />
                 <span className="font-mono text-[9px] text-zinc-600">

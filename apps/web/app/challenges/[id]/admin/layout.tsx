@@ -104,7 +104,7 @@ export default async function ChallengeAdminLayout({
             </Link>
             <div className="h-4 w-px bg-zinc-700" />
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-wider text-amber-500">
+              <span className="text-xs font-medium uppercase tracking-wider text-primary">
                 ADMIN
               </span>
               <span className="text-sm font-semibold text-white">

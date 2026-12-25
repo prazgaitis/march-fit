@@ -264,7 +264,7 @@ export default function MiniGamesAdminPage() {
             <DialogTrigger asChild>
               <Button
                 size="sm"
-                className="h-7 bg-amber-500 px-3 text-xs text-black hover:bg-amber-400"
+                className="h-7 bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
                 onClick={() => {
                   const defaults = getDefaultDates();
                   setNewGame((prev) => ({
@@ -372,7 +372,7 @@ export default function MiniGamesAdminPage() {
                   size="sm"
                   onClick={handleCreate}
                   disabled={!newGame.name || !newGame.startsAt || !newGame.endsAt}
-                  className="bg-amber-500 text-black hover:bg-amber-400"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   Create
                 </Button>
@@ -402,7 +402,7 @@ export default function MiniGamesAdminPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded bg-zinc-800">
-                      <Icon className="h-4 w-4 text-amber-400" />
+                      <Icon className="h-4 w-4 text-primary" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">

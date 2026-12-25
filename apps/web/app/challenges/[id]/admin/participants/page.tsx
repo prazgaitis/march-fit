@@ -169,7 +169,7 @@ export default function AdminParticipantsPage() {
             placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7 w-48 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-amber-500/50 focus:outline-none"
+            className="h-7 w-48 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-primary/50 focus:outline-none"
           />
         </div>
       </div>
@@ -281,7 +281,7 @@ export default function AdminParticipantsPage() {
                 </div>
                 <div className="col-span-2 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Trophy className="h-3 w-3 text-amber-400" />
+                    <Trophy className="h-3 w-3 text-gold" />
                     <span className="font-mono text-sm text-emerald-400">
                       {participant.stats.totalPoints.toFixed(1)}
                     </span>
@@ -300,7 +300,7 @@ export default function AdminParticipantsPage() {
                     <button
                       onClick={() => handleClearPayment(participant.user.id)}
                       disabled={clearingUserId === participant.user.id}
-                      className="flex items-center gap-1 text-xs text-amber-400 hover:text-amber-300 hover:underline disabled:opacity-50"
+                      className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 hover:underline disabled:opacity-50"
                     >
                       {clearingUserId === participant.user.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" />

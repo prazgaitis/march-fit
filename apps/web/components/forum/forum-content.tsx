@@ -114,13 +114,13 @@ const ForumPostCard = memo(function ForumPostCard({ item, challengeId }: ForumPo
       href={`/challenges/${challengeId}/forum/${item.post._id}`}
       className={cn(
         "block py-3 transition-colors hover:bg-zinc-900/40",
-        item.post.isPinned && "bg-amber-500/[0.02]",
+        item.post.isPinned && "bg-gold/[0.02]",
       )}
     >
       {/* Title row */}
       <div className="flex items-center gap-1.5">
         {item.post.isPinned && (
-          <Pin className="h-3 w-3 shrink-0 rotate-45 text-amber-400" />
+          <Pin className="h-3 w-3 shrink-0 rotate-45 text-gold" />
         )}
         <h3 className="truncate text-sm font-semibold text-zinc-100">
           {item.post.title}
