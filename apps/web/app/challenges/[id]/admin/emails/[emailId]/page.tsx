@@ -198,13 +198,13 @@ export default function EmailDetailPage() {
 
       {/* Header */}
       <div className="rounded border border-zinc-800 bg-zinc-900 p-4">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-800">
               <TriggerIcon className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg font-semibold text-zinc-100">
                   {emailSequence.name}
                 </h1>
@@ -412,7 +412,7 @@ export default function EmailDetailPage() {
               {unsentParticipants?.length ?? 0} participants haven&apos;t
               received this email
               {emailSequence.trigger === "on_signup" && (
-                <span className="ml-1 text-zinc-600">
+                <span className="ml-1 text-zinc-500">
                   (auto-sends on signup)
                 </span>
               )}
@@ -570,7 +570,7 @@ export default function EmailDetailPage() {
                     {send.status === "failed" && <XCircle className="h-3 w-3" />}
                     {send.status}
                   </span>
-                  <span className="text-[10px] text-zinc-600">
+                  <span className="text-[10px] text-zinc-500">
                     {send.sentAt
                       ? format(new Date(send.sentAt), "MMM d, h:mm a")
                       : format(new Date(send.createdAt), "MMM d, h:mm a")}

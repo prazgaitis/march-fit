@@ -42,7 +42,7 @@ export function SocialSummarySlide({
         />
         {(forumPosts > 0 || forumReplies > 0) && (
           <Row
-            icon={<FileText className="h-4 w-4 text-indigo-400" />}
+            icon={<FileText className="h-4 w-4 text-primary" />}
             label="Forum"
             left={forumPosts}
             leftLabel="posts"

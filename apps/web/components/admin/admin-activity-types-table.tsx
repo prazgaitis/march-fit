@@ -352,7 +352,7 @@ export function AdminActivityTypesTable({
           <div className="mb-2">
             <label className="mb-1 block text-[10px] text-zinc-500">
               Description{" "}
-              <span className="text-zinc-600">(supports markdown)</span>
+              <span className="text-zinc-500">(supports markdown)</span>
             </label>
             <Textarea
               value={createDescription}
@@ -468,8 +468,8 @@ export function AdminActivityTypesTable({
       )}
 
       {/* Table */}
-      <div className="rounded border border-zinc-800 bg-zinc-900">
-        <table className="w-full text-xs">
+      <div className="overflow-x-auto rounded border border-zinc-800 bg-zinc-900">
+        <table className="w-full min-w-[640px] text-xs">
           <thead>
             <tr className="border-b border-zinc-800 text-[10px] uppercase tracking-wider text-zinc-500">
               <th className="px-3 py-2 text-left font-medium">Name</th>
@@ -523,7 +523,7 @@ export function AdminActivityTypesTable({
                             {(item as any).kind}
                           </span>
                         ) : (
-                          <span className="text-zinc-600">—</span>
+                          <span className="text-zinc-500">—</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-zinc-300">
@@ -533,14 +533,14 @@ export function AdminActivityTypesTable({
                         {item.contributesToStreak ? (
                           <span className="text-emerald-400">Yes</span>
                         ) : (
-                          <span className="text-zinc-600">No</span>
+                          <span className="text-zinc-500">No</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-center">
                         {item.isNegative ? (
                           <span className="text-red-400">Yes</span>
                         ) : (
-                          <span className="text-zinc-600">No</span>
+                          <span className="text-zinc-500">No</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-center">
@@ -550,11 +550,11 @@ export function AdminActivityTypesTable({
                             {thresholds.length}
                           </span>
                         ) : (
-                          <span className="text-zinc-600">—</span>
+                          <span className="text-zinc-500">—</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-center font-mono text-zinc-400">
-                        {item.displayOrder != null ? item.displayOrder : <span className="text-zinc-600">—</span>}
+                        {item.displayOrder != null ? item.displayOrder : <span className="text-zinc-500">—</span>}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <button
@@ -689,7 +689,7 @@ export function AdminActivityTypesTable({
                             <div className="mt-3">
                               <label className="mb-1 block text-[10px] text-zinc-500">
                                 Description{" "}
-                                <span className="text-zinc-600">(supports markdown)</span>
+                                <span className="text-zinc-500">(supports markdown)</span>
                               </label>
                               <Textarea
                                 value={editDescription}
@@ -718,7 +718,7 @@ export function AdminActivityTypesTable({
                               </div>
 
                               {editThresholds.length === 0 ? (
-                                <p className="text-[10px] text-zinc-600">
+                                <p className="text-[10px] text-zinc-500">
                                   No bonus thresholds configured. Add one to auto-award bonus points.
                                 </p>
                               ) : (
@@ -777,12 +777,12 @@ export function AdminActivityTypesTable({
                                           updateThreshold(idx, "description", e.target.value)
                                         }
                                         placeholder="Label"
-                                        className="h-6 flex-1 rounded border border-zinc-700 bg-zinc-800 px-2 text-[11px] text-zinc-300 placeholder:text-zinc-600"
+                                        className="h-6 flex-1 rounded border border-zinc-700 bg-zinc-800 px-2 text-[11px] text-zinc-300 placeholder:text-zinc-500"
                                       />
                                       <button
                                         type="button"
                                         onClick={() => removeThreshold(idx)}
-                                        className="p-1 text-zinc-600 hover:text-red-400"
+                                        className="p-1 text-zinc-500 hover:text-red-400"
                                       >
                                         <Trash2 className="h-3 w-3" />
                                       </button>

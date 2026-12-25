@@ -101,7 +101,7 @@ function SuggestionRow({
         showUsername
       >
         {affinityLabel(user.affinityScore, user.location) && (
-          <p className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-600")}>
+          <p className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-500")}>
             {affinityLabel(user.affinityScore, user.location)}
           </p>
         )}

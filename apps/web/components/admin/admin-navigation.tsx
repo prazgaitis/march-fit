@@ -26,14 +26,14 @@ export function AdminNavigation({ groups }: AdminNavigationProps) {
   return (
     <nav className="flex flex-wrap items-center gap-0.5 -mb-px overflow-x-auto scrollbar-none">
       {groups.map((group, groupIdx) => (
-        <div key={group.label} className="flex items-center">
+        <div key={group.label} className="flex flex-wrap items-center">
           {/* Divider between groups */}
           {groupIdx > 0 && (
             <div className="mx-1.5 h-4 w-px bg-zinc-800" />
           )}
 
           {/* Group label */}
-          <span className="mr-1 px-1 text-[10px] font-medium uppercase tracking-wider text-zinc-600 select-none">
+          <span className="mr-1 px-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500 select-none">
             {group.label}
           </span>
 

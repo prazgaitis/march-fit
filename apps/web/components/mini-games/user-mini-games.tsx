@@ -87,7 +87,7 @@ const gameTypeInfo: Record<
   partner_week: {
     label: "Partner Week",
     icon: Users,
-    color: "text-indigo-400",
+    color: "text-primary",
   },
   hunt_week: {
     label: "Hunt Week",
@@ -465,7 +465,7 @@ function PrWeekResult({
                 New PR locked in
               </span>
             ) : (
-              `${pointsToGo} pts to go`
+              `${Number(pointsToGo.toFixed(1))} pts to go`
             )}
           </span>
           <span className="text-zinc-500">{progress.toFixed(0)}%</span>
@@ -512,7 +512,7 @@ function MiniGameMetric({
       >
         {formatSignedPoints(metric.value)}
       </div>
-      <div className="text-[10px] uppercase tracking-widest text-zinc-600">
+      <div className="text-[10px] uppercase tracking-widest text-zinc-500">
         {metric.label}
       </div>
     </div>
@@ -549,7 +549,7 @@ function PrStat({
       <p className={cn("mt-1 font-mono text-xl font-bold", valueClassName)}>
         {formatPointsCompact(value)}
       </p>
-      <p className="text-xs text-zinc-600">pts</p>
+      <p className="text-xs text-zinc-500">pts</p>
     </div>
   );
 }

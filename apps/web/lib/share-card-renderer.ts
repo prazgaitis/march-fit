@@ -32,18 +32,14 @@ const W = 1080;
 const H = 1920;
 
 const C = {
-  bg: "#050505",
+  // Same colours as the site theme; canvas can't read the tokens.
+  bg: "#141A27",
   card: "rgba(255,255,255,0.06)",
   cardBorder: "rgba(255,255,255,0.10)",
-  white: "#fafafa",
-  muted: "#71717a",
-  mutedLight: "#a1a1aa",
-  indigo: "#818cf8",
-  fuchsia: "#d946ef",
-  yellow: "#ECD078",
-  orange: "#f97316",
-  red: "#ef4444",
-  green: "#22c55e",
+  white: "#F7F4F0",
+  muted: "#9BA7BE",
+  mutedLight: "#C3CADA",
+  gold: "#ECD078",
 };
 
 // ---------------------------------------------------------------------------
@@ -69,21 +65,6 @@ function roundRect(
   ctx.lineTo(x, y + r);
   ctx.arcTo(x, y, x + r, y, r);
   ctx.closePath();
-}
-
-function gradient(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  c1: string,
-  c2: string,
-) {
-  const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, c1);
-  g.addColorStop(1, c2);
-  return g;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -160,39 +141,16 @@ function drawBackground(
 
     // Gradient fade from image to dark
     const fadeTop = ctx.createLinearGradient(0, 0, 0, 160);
-    fadeTop.addColorStop(0, "rgba(5,5,5,0.7)");
-    fadeTop.addColorStop(1, "rgba(5,5,5,0)");
+    fadeTop.addColorStop(0, "rgba(20,26,39,0.7)");
+    fadeTop.addColorStop(1, "rgba(20,26,39,0)");
     ctx.fillStyle = fadeTop;
     ctx.fillRect(0, 0, W, 160);
 
     const fadeBot = ctx.createLinearGradient(0, mediaH - 300, 0, mediaH);
-    fadeBot.addColorStop(0, "rgba(5,5,5,0)");
-    fadeBot.addColorStop(1, "rgba(5,5,5,1)");
+    fadeBot.addColorStop(0, "rgba(20,26,39,0)");
+    fadeBot.addColorStop(1, "rgba(20,26,39,1)");
     ctx.fillStyle = fadeBot;
     ctx.fillRect(0, mediaH - 300, W, 300);
-  } else {
-    // No media: abstract gradient background
-    const glow = ctx.createRadialGradient(W / 2, 400, 0, W / 2, 400, 600);
-    glow.addColorStop(0, "rgba(129,140,248,0.12)");
-    glow.addColorStop(0.5, "rgba(217,70,239,0.06)");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Diagonal accent line
-    ctx.save();
-    ctx.globalAlpha = 0.07;
-    ctx.strokeStyle = C.indigo;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, H * 0.35);
-    ctx.lineTo(W, H * 0.15);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, H * 0.37);
-    ctx.lineTo(W, H * 0.17);
-    ctx.stroke();
-    ctx.restore();
   }
 }
 
@@ -243,14 +201,13 @@ function drawActivityInfo(
   ctx.font = "500 34px system-ui, -apple-system, sans-serif";
   ctx.fillStyle = C.mutedLight;
   ctx.fillText(`${data.userName}  ·  ${data.loggedDate}`, W / 2, y);
-  y += 100;
+  y += 135;
 
-  // Points — hero number with gradient
+  // Points — hero number
   const pointsStr =
     (data.pointsEarned >= 0 ? "+" : "") + data.pointsEarned.toFixed(1);
   ctx.font = "900 120px system-ui, -apple-system, sans-serif";
-  const pg = gradient(ctx, W / 2 - 200, y - 80, W / 2 + 200, y, C.indigo, C.fuchsia);
-  ctx.fillStyle = pg;
+  ctx.fillStyle = C.gold;
   ctx.fillText(pointsStr, W / 2, y);
   y += 30;
 
@@ -338,7 +295,7 @@ function drawMetrics(
 
     ctx.textAlign = "right";
     ctx.font = "700 32px system-ui, -apple-system, sans-serif";
-    ctx.fillStyle = C.green;
+    ctx.fillStyle = C.gold;
     ctx.fillText(bonusStr, cardX + cardW - 36, rowY);
   }
 
@@ -359,22 +316,17 @@ function drawRankCard(
   const cardH = 240;
   const cardX = 70;
 
-  // Card with gradient border
   roundRect(ctx, cardX, y, cardW, cardH, 24);
-  const bg = gradient(ctx, cardX, y, cardX + cardW, y + cardH,
-    "rgba(129,140,248,0.12)", "rgba(217,70,239,0.08)");
-  ctx.fillStyle = bg;
+  ctx.fillStyle = C.card;
   ctx.fill();
-  ctx.strokeStyle = "rgba(129,140,248,0.25)";
+  ctx.strokeStyle = C.cardBorder;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   // Rank number
   const rankY = y + 90;
   ctx.font = "900 80px system-ui, -apple-system, sans-serif";
-  const rg = gradient(ctx, W / 2 - 80, rankY - 60, W / 2 + 80, rankY,
-    C.yellow, C.orange);
-  ctx.fillStyle = rg;
+  ctx.fillStyle = C.gold;
   ctx.textAlign = "center";
   ctx.fillText(`#${rank}`, W / 2, rankY);
 
@@ -402,26 +354,23 @@ function drawStreakCard(
   const cardX = 70;
 
   roundRect(ctx, cardX, y, cardW, cardH, 24);
-  const bg = gradient(ctx, cardX, y, cardX + cardW, y + cardH,
-    "rgba(249,115,22,0.12)", "rgba(239,68,68,0.08)");
-  ctx.fillStyle = bg;
+  ctx.fillStyle = C.card;
   ctx.fill();
-  ctx.strokeStyle = "rgba(249,115,22,0.25)";
+  ctx.strokeStyle = C.cardBorder;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   const centerY = y + cardH / 2 + 10;
 
-  // Fire emoji
+  // Fire emoji (drawn with the current fill's opacity, so use a solid one)
+  ctx.fillStyle = C.white;
   ctx.font = "80px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("\u{1F525}", W / 2 - 100, centerY);
 
   // Streak number
   ctx.font = "900 80px system-ui, -apple-system, sans-serif";
-  const sg = gradient(ctx, W / 2, centerY - 60, W / 2 + 120, centerY,
-    C.orange, C.red);
-  ctx.fillStyle = sg;
+  ctx.fillStyle = C.gold;
   ctx.fillText(`${streak}`, W / 2 + 40, centerY);
 
   // Label

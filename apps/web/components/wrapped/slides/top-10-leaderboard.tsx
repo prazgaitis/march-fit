@@ -21,11 +21,11 @@ const RANK_STYLES: Record<number, string> = {
 export function Top10LeaderboardSlide({ top10 }: Props) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Medal className="h-8 w-8 text-indigo-400 mb-4" />
+      <Medal className="h-8 w-8 text-gold mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-2">
         Final Standings
       </p>
-      <p className="text-2xl font-black bg-gradient-to-r from-indigo-300 to-fuchsia-400 bg-clip-text text-transparent mb-6">
+      <p className="text-2xl font-black text-gold mb-6">
         Top 10
       </p>
       <div className="w-full space-y-1.5">
@@ -37,7 +37,7 @@ export function Top10LeaderboardSlide({ top10 }: Props) {
               className={cn(
                 "flex items-center gap-3 rounded-xl px-4 py-2.5 ring-1",
                 entry.isCurrentUser
-                  ? "bg-indigo-950/60 ring-indigo-500/40"
+                  ? "bg-primary/15 ring-primary/40"
                   : "bg-zinc-900/80 ring-zinc-800"
               )}
             >
@@ -58,12 +58,12 @@ export function Top10LeaderboardSlide({ top10 }: Props) {
               <p
                 className={cn(
                   "flex-1 text-left text-xs font-medium truncate",
-                  entry.isCurrentUser ? "text-indigo-200" : "text-white"
+                  entry.isCurrentUser ? "text-primary" : "text-white"
                 )}
               >
                 {entry.userName}
                 {entry.isCurrentUser && (
-                  <span className="ml-1 text-[10px] text-indigo-400">
+                  <span className="ml-1 text-[10px] text-primary">
                     (you)
                   </span>
                 )}

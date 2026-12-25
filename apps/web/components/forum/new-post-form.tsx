@@ -62,7 +62,7 @@ export function NewPostForm({ challengeId }: NewPostFormProps) {
           placeholder="Post title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="border-zinc-800 bg-transparent text-base font-semibold placeholder:text-zinc-600"
+          className="border-zinc-800 bg-transparent text-base font-semibold placeholder:text-zinc-500"
           required
         />
 

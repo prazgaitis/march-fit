@@ -92,9 +92,9 @@ export default async function ChallengeAdminLayout({
     <div className="flex h-dvh flex-col overflow-hidden bg-zinc-950 text-zinc-100">
       {/* Dense Header Bar */}
       <header className="flex-shrink-0 border-b border-zinc-800 bg-zinc-900">
-        <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
           {/* Left: Back + Challenge Name */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href={`/challenges/${challenge._id}/dashboard`}
               className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200"
@@ -102,19 +102,19 @@ export default async function ChallengeAdminLayout({
               <ArrowLeft className="h-3 w-3" />
               <span>Dashboard</span>
             </Link>
-            <div className="h-4 w-px bg-zinc-700" />
-            <div className="flex items-center gap-2">
+            <div className="h-4 w-px flex-shrink-0 bg-zinc-700" />
+            <div className="flex min-w-0 items-center gap-2">
               <span className="text-xs font-medium uppercase tracking-wider text-primary">
                 ADMIN
               </span>
-              <span className="text-sm font-semibold text-white">
+              <span className="truncate text-sm font-semibold text-white">
                 {challenge.name}
               </span>
             </div>
           </div>
 
           {/* Right: Quick Stats */}
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap text-xs">
             <div className="flex items-center gap-1.5">
               <span className="text-zinc-500">Participants</span>
               <span className="font-mono font-medium text-emerald-400">
@@ -155,7 +155,7 @@ export default async function ChallengeAdminLayout({
 
       {/* Status Bar */}
       <footer className="flex-shrink-0 border-t border-zinc-800 bg-zinc-900 px-3 py-1">
-        <div className="flex items-center justify-between text-[10px] text-zinc-500">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 text-[10px] text-zinc-500">
           <span>Challenge ID: {challenge._id}</span>
           <span>Admin: {user.email}</span>
         </div>

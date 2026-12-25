@@ -267,7 +267,7 @@ export default function MiniGameDetailPage() {
 
       {/* Header */}
       <div className="rounded border border-zinc-800 bg-zinc-900 p-4">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-800">
               <Icon className="h-5 w-5 text-primary" />
@@ -291,8 +291,8 @@ export default function MiniGameDetailPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-1 sm:items-end">
+            <div className="flex flex-wrap items-center gap-2">
             {miniGame.status === "draft" && (
               <>
                 <AlertDialog>
@@ -651,17 +651,17 @@ export default function MiniGameDetailPage() {
             )}
             </div>
             {miniGame.status === "draft" && (
-              <div className="text-right text-[10px] text-zinc-500">
+              <div className="text-[10px] text-zinc-500 sm:text-right">
                 Preview Start shows proposed assignments without starting the game.
               </div>
             )}
             {miniGame.status === "active" && (
-              <div className="text-right text-[10px] text-zinc-500">
+              <div className="text-[10px] text-zinc-500 sm:text-right">
                 Table and Preview End show projected bonuses without ending the game.
               </div>
             )}
             {miniGame.status === "completed" && (
-              <div className="text-right text-[10px] text-zinc-500">
+              <div className="text-[10px] text-zinc-500 sm:text-right">
                 Revoke Awards removes bonus activities and reopens the game for recalculation.
               </div>
             )}
@@ -871,7 +871,7 @@ export default function MiniGameDetailPage() {
 
                   return (
                     <tr key={participant.id} className="align-middle">
-                      <td className="px-3 py-2 font-mono text-zinc-600">
+                      <td className="px-3 py-2 font-mono text-zinc-500">
                         {initialState?.rank ?? "-"}
                       </td>
                       <td className="px-3 py-2">
@@ -920,7 +920,7 @@ export default function MiniGameDetailPage() {
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-zinc-600">-</span>
+                              <span className="text-zinc-500">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-300">
@@ -951,7 +951,7 @@ export default function MiniGameDetailPage() {
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-zinc-600">None (1st)</span>
+                              <span className="text-zinc-500">None (1st)</span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -973,7 +973,7 @@ export default function MiniGameDetailPage() {
                                 </span>
                               </div>
                             ) : (
-                              <span className="text-zinc-600">None (last)</span>
+                              <span className="text-zinc-500">None (last)</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -990,7 +990,7 @@ export default function MiniGameDetailPage() {
                                 {outcome.caughtPrey ? "Yes" : "No"}
                               </span>
                             ) : (
-                              <span className="text-zinc-600">-</span>
+                              <span className="text-zinc-500">-</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -1007,7 +1007,7 @@ export default function MiniGameDetailPage() {
                                 {outcome.wasCaught ? "Yes" : "No"}
                               </span>
                             ) : (
-                              <span className="text-zinc-600">-</span>
+                              <span className="text-zinc-500">-</span>
                             )}
                           </td>
                         </>
@@ -1028,7 +1028,7 @@ export default function MiniGameDetailPage() {
                                 {outcome.hitPr && " PR!"}
                               </span>
                             ) : (
-                              <span className="text-zinc-600">-</span>
+                              <span className="text-zinc-500">-</span>
                             )}
                           </td>
                         </>
@@ -1049,7 +1049,7 @@ export default function MiniGameDetailPage() {
                             {formatPoints(bonusPoints)}
                           </span>
                         ) : (
-                          <span className="text-zinc-600">-</span>
+                          <span className="text-zinc-500">-</span>
                         )}
                       </td>
                     </tr>
@@ -1078,7 +1078,7 @@ export default function MiniGameDetailPage() {
         <div className="rounded border border-zinc-800 bg-zinc-900 p-8 text-center">
           <Users className="mx-auto h-8 w-8 text-zinc-600" />
           <div className="mt-2 text-sm text-zinc-400">No participants yet</div>
-          <div className="mt-1 text-xs text-zinc-600">
+          <div className="mt-1 text-xs text-zinc-500">
             {miniGame.status === "draft"
               ? "Participants will be assigned when you start the game"
               : "No participants were assigned to this game"}

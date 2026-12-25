@@ -102,8 +102,8 @@ export function LedgerContent({
   const totalActivityBonusPoints = ledger.totalActivityBonusPoints ?? 0;
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] w-full bg-black text-white">
-      <div className="sticky top-0 z-20 border-b border-zinc-800 bg-black/95 px-3 py-3 backdrop-blur sm:px-4 lg:px-6">
+    <div className="min-h-[calc(100dvh-4rem)] w-full bg-background text-foreground">
+      <div className="sticky top-0 z-20 border-b border-zinc-800 bg-background/95 px-3 py-3 backdrop-blur sm:px-4 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" asChild>
@@ -194,7 +194,7 @@ function SummaryMetric({
   className?: string;
 }) {
   return (
-    <div className="rounded-md border border-zinc-800 bg-zinc-950/90 px-2 py-2">
+    <div className="rounded-md border border-border bg-card px-2 py-2">
       <p className="text-[11px] text-zinc-400 sm:text-xs">
         {icon}
         {label}
@@ -469,7 +469,7 @@ function LedgerTable({
           <span className="text-zinc-400">
             {selectedCells.size} cell{selectedCells.size !== 1 ? "s" : ""} selected
           </span>
-          <span className="mx-2 text-zinc-600">—</span>
+          <span className="mx-2 text-zinc-500">—</span>
           <span className="font-mono font-semibold text-zinc-100">
             Sum: {fmt(selectionSum)}
           </span>
@@ -498,7 +498,7 @@ function LedgerRow({
   const selStyle = (colIdx: number) => {
     const key: CellKey = `${rowIdx}:${colIdx}`;
     return selectedCells.has(key)
-      ? "ring-1 ring-inset ring-indigo-500/60 bg-indigo-500/10"
+      ? "ring-1 ring-inset ring-primary/60 bg-primary/10"
       : "";
   };
 

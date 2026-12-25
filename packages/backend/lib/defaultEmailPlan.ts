@@ -37,8 +37,8 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
         <p style="margin: 0 0 16px;">You\u2019re officially in. The next 30 days are going to be worth it.</p>
 
         ${emailCallout({
-          content: `<strong style="color: #e4e4e7;">Here\u2019s the deal:</strong>
-          <ul style="margin: 8px 0 0; padding-left: 18px; color: #a1a1aa;">
+          content: `<strong style="color: #F7F4F0;">Here\u2019s the deal:</strong>
+          <ul style="margin: 8px 0 0; padding-left: 18px; color: #9BA7BE;">
             <li style="margin-bottom: 4px;">Log activities to earn points</li>
             <li style="margin-bottom: 4px;">Keep your streak alive every day</li>
             <li>Climb the leaderboard</li>
@@ -68,7 +68,7 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
         <p style="margin: 0 0 16px;">Seven days in. You showed up, and that\u2019s what matters.</p>
 
         ${emailCallout({
-          content: `<strong style="color: #e4e4e7;">Pro tip for Week 2:</strong> Don\u2019t break the streak. Even on rough days, a quick 10-minute session keeps you in the game.`,
+          content: `<strong style="color: #F7F4F0;">Pro tip for Week 2:</strong> Don\u2019t break the streak. Even on rough days, a quick 10-minute session keeps you in the game.`,
         })}
 
         <p style="margin: 20px 0;">Check your dashboard to see your stats, points, and streak. Three more weeks \u2014 you\u2019ve got this.</p>
@@ -91,15 +91,14 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
 
         <!-- Progress -->
         <div style="margin: 24px 0;">
-          <div style="background: #27272a; border-radius: 999px; height: 8px; overflow: hidden;">
-            <div style="background: linear-gradient(90deg, #6366f1, #d946ef); height: 100%; width: 50%; border-radius: 999px;"></div>
+          <div style="background: #212A3E; border-radius: 999px; height: 8px; overflow: hidden;">
+            <div style="background: #E39AAD; height: 100%; width: 50%; border-radius: 999px;"></div>
           </div>
-          <p style="text-align: center; color: #52525b; font-size: 12px; margin: 8px 0 0; letter-spacing: 0.05em;">50% COMPLETE</p>
+          <p style="text-align: center; color: #9BA7BE; font-size: 12px; margin: 8px 0 0; letter-spacing: 0.05em;">50% COMPLETE</p>
         </div>
 
         ${emailCallout({
-          content: `<strong style="color: #e4e4e7;">Week 3 challenge:</strong> Try an activity type you haven\u2019t done yet, or push harder on your favorite.`,
-          borderColor: "#d946ef",
+          content: `<strong style="color: #F7F4F0;">Week 3 challenge:</strong> Try an activity type you haven\u2019t done yet, or push harder on your favorite.`,
         })}
 
         <p style="margin: 20px 0;">The finish line is closer than you think. Keep the momentum going.</p>
@@ -122,14 +121,14 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
 
         <!-- Progress -->
         <div style="margin: 24px 0;">
-          <div style="background: #27272a; border-radius: 999px; height: 8px; overflow: hidden;">
-            <div style="background: linear-gradient(90deg, #6366f1, #d946ef); height: 100%; width: 75%; border-radius: 999px;"></div>
+          <div style="background: #212A3E; border-radius: 999px; height: 8px; overflow: hidden;">
+            <div style="background: #E39AAD; height: 100%; width: 75%; border-radius: 999px;"></div>
           </div>
-          <p style="text-align: center; color: #52525b; font-size: 12px; margin: 8px 0 0; letter-spacing: 0.05em;">75% COMPLETE</p>
+          <p style="text-align: center; color: #9BA7BE; font-size: 12px; margin: 8px 0 0; letter-spacing: 0.05em;">75% COMPLETE</p>
         </div>
 
         ${emailCallout({
-          content: `<strong style="color: #e4e4e7;">The final push:</strong> Give it everything. No regrets. Make these last 7 days count.`,
+          content: `<strong style="color: #F7F4F0;">The final push:</strong> Give it everything. No regrets. Make these last 7 days count.`,
         })}
 
         <p style="margin: 20px 0;">Check the leaderboard \u2014 there\u2019s still time to climb.</p>
@@ -148,7 +147,7 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
       headerTitle: "Challenge Complete",
       headerSubtitle: "30 days of showing up",
       content: `
-        <p style="margin: 0 0 20px; font-size: 16px; color: #e4e4e7;">You made it. That\u2019s not nothing \u2014 that\u2019s 30 days of discipline, consistency, and effort.</p>
+        <p style="margin: 0 0 20px; font-size: 16px; color: #F7F4F0;">You made it. That\u2019s not nothing \u2014 that\u2019s 30 days of discipline, consistency, and effort.</p>
 
         <p style="margin: 0 0 20px;">You\u2019ve built habits that can last well beyond this challenge. The hard part was starting. You did that, and then you kept going.</p>
 
@@ -156,7 +155,7 @@ export const DEFAULT_EMAIL_PLAN: DefaultEmailTemplate[] = [
           ${emailButton({ href: "#", label: "View Final Results" })}
         </div>
 
-        <p style="margin: 20px 0 0; color: #71717a; font-size: 13px;">Share your results, check the final leaderboard, and keep the momentum going.</p>
+        <p style="margin: 20px 0 0; color: #9BA7BE; font-size: 13px;">Share your results, check the final leaderboard, and keep the momentum going.</p>
       `,
       footerText: "Thanks for being part of this. Until next time.",
     }),

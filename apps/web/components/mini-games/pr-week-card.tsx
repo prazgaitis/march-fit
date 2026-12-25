@@ -49,7 +49,7 @@ export function PrWeekCard({
           <p
             className={cn(
               "text-lg font-bold",
-              hitPr ? "text-emerald-400" : "text-zinc-500"
+              hitPr ? "text-gold" : "text-zinc-500"
             )}
           >
             {hitPr ? `+${prBonus}` : `+0`}
@@ -105,7 +105,7 @@ export function PrWeekCard({
               <div className="flex justify-between text-xs text-zinc-500">
                 <span>{progress.toFixed(0)}% of PR</span>
                 {!hitPr && initialPr > 0 && (
-                  <span>{pointsToGo} pts to go</span>
+                  <span>{Number(pointsToGo.toFixed(1))} pts to go</span>
                 )}
               </div>
             </div>

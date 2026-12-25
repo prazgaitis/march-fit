@@ -51,7 +51,7 @@ function getNotificationIcon(type: string) {
     case "forum_mention":
     case "forum_reply":
     case "forum_new_post":
-      return <MessageSquare className="h-4 w-4 text-indigo-500" />;
+      return <MessageSquare className="h-4 w-4 text-primary" />;
     case "admin_comment":
     case "admin_edit":
       return <Shield className="h-4 w-4 text-amber-500" />;
@@ -61,7 +61,7 @@ function getNotificationIcon(type: string) {
     case "feedback_response":
       return <MessageSquare className="h-4 w-4 text-emerald-500" />;
     case "mini_game_partner_activity":
-      return <Users className="h-4 w-4 text-violet-500" />;
+      return <Users className="h-4 w-4 text-primary" />;
     case "mini_game_hunter_activity":
     case "mini_game_prey_activity":
       return <Swords className="h-4 w-4 text-red-500" />;
@@ -371,7 +371,7 @@ export function NotificationsList({ notifications, challengeId, userId }: Notifi
                   {getNotificationMessage(notification)}
                 </p>
                 {!showFollowBack && !isPokeNotification && !notification.readAt && (
-                  <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-500" />
+                  <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
                 )}
               </div>
               <p className="mt-1 text-xs text-zinc-500">

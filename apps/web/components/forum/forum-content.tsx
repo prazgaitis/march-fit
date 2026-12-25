@@ -132,13 +132,13 @@ const ForumPostCard = memo(function ForumPostCard({ item, challengeId }: ForumPo
         {item.user && (
           <>
             <UserAvatar user={item.user} size="xs" disableLink />
-            <span className="font-medium text-zinc-400">
+            <span className="min-w-0 truncate font-medium text-zinc-400">
               {item.user.username}
             </span>
             <span>·</span>
           </>
         )}
-        <span>
+        <span className="whitespace-nowrap">
           {formatDistanceToNow(new Date(item.post.createdAt), {
             addSuffix: true,
           })}
@@ -150,7 +150,7 @@ const ForumPostCard = memo(function ForumPostCard({ item, challengeId }: ForumPo
           className={cn(
             "flex items-center gap-1 rounded px-1 py-0.5 transition-colors active:scale-95",
             item.upvotedByUser
-              ? "text-indigo-400"
+              ? "text-primary"
               : "text-zinc-500 hover:text-zinc-300",
           )}
         >

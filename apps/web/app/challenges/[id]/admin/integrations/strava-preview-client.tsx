@@ -222,7 +222,7 @@ export function StravaPreviewClient({
                       <img
                         src={selectedParticipant.avatarUrl}
                         alt=""
-                        className="h-5 w-5 rounded-full"
+                        className="h-5 w-5 rounded-full object-cover"
                       />
                     ) : (
                       <User className="h-5 w-5 text-zinc-500" />
@@ -270,7 +270,7 @@ export function StravaPreviewClient({
                             <img
                               src={participant.avatarUrl}
                               alt=""
-                              className="h-5 w-5 rounded-full"
+                              className="h-5 w-5 rounded-full object-cover"
                             />
                           ) : (
                             <User className="h-5 w-5 text-zinc-500" />
@@ -375,7 +375,7 @@ export function StravaPreviewClient({
                             ? format(new Date(stravaActivity.start_date_local), "MMM d, yyyy h:mm a")
                             : format(new Date(stravaActivity.start_date), "MMM d, yyyy h:mm a")}
                           {stravaActivity.start_date_local && (
-                            <span className="text-zinc-600">(local)</span>
+                            <span className="text-zinc-500">(local)</span>
                           )}
                         </span>
                         <Badge variant="secondary" className="text-xs">
@@ -420,7 +420,7 @@ export function StravaPreviewClient({
                             {loggedActivity.activityTypeName}
                           </Badge>
                         )}
-                        <span className="text-xs text-zinc-600">
+                        <span className="text-xs text-zinc-500">
                           Source: {loggedActivity.source}
                         </span>
                       </div>
@@ -482,7 +482,7 @@ export function StravaPreviewClient({
                       <span>
                         {scoring.metrics.minutes as number} min
                         {scoring.metrics.moving_minutes !== scoring.metrics.minutes && (
-                          <span className="text-zinc-600">
+                          <span className="text-zinc-500">
                             {" "}({scoring.metrics.moving_minutes as number} moving)
                           </span>
                         )}

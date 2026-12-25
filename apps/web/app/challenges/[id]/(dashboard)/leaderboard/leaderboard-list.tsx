@@ -78,7 +78,7 @@ const LeaderboardEntryRow = memo(function LeaderboardEntryRow({
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-xl p-3 transition sm:gap-4 sm:p-4",
         isCurrentUser
-          ? "bg-indigo-500/10 ring-1 ring-indigo-500/30 hover:bg-indigo-500/20"
+          ? "bg-primary/10 ring-1 ring-primary/30 hover:bg-primary/20"
           : "bg-zinc-900/50 hover:bg-zinc-800/50"
       )}
     >
@@ -134,7 +134,7 @@ const LeaderboardEntryRow = memo(function LeaderboardEntryRow({
             </span>
           )}
           {isCurrentUser && (
-            <span className="text-xs text-indigo-400">(You)</span>
+            <span className="text-xs text-primary">(You)</span>
           )}
         </div>
       </div>
@@ -200,7 +200,7 @@ export function LeaderboardList({ entries, challengeId, currentUserId }: Leaderb
         <div className="fixed bottom-24 left-1/2 z-20 -translate-x-1/2">
           <button
             onClick={scrollToMe}
-            className="flex items-center gap-1.5 rounded-full bg-indigo-500 px-4 py-2 text-sm font-medium text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
           >
             <Crosshair className="h-4 w-4" />
             #{myEntry.rank} — Find me

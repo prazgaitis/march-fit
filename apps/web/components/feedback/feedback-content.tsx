@@ -155,7 +155,7 @@ export function FeedbackContent({ challengeId }: FeedbackContentProps) {
           <Button
             type="submit"
             disabled={isSubmitting || !description.trim()}
-            className="bg-indigo-500 text-white hover:bg-indigo-400"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             Submit report
           </Button>
@@ -180,7 +180,7 @@ export function FeedbackContent({ challengeId }: FeedbackContentProps) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide bg-indigo-500/20 text-indigo-300">
+                      <span className="rounded px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide bg-primary/20 text-primary">
                         {feedbackTypeLabels[item.type]}
                       </span>
                       {isFixed ? (

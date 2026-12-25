@@ -291,7 +291,7 @@ export function AvailabilityView({ challengeId }: AvailabilityViewProps) {
                         <>
                           {opt.amount} {formatUnitLabel(opt.unit, opt.amount)}
                           {opt.rate && (
-                            <span className="text-zinc-600"> ({opt.rate})</span>
+                            <span className="text-zinc-500"> ({opt.rate})</span>
                           )}
                         </>
                       )}
@@ -299,7 +299,7 @@ export function AvailabilityView({ challengeId }: AvailabilityViewProps) {
                   </div>
                 ))}
                 {streakOptions.length === 0 && (
-                  <p className="text-xs text-zinc-600 italic">
+                  <p className="text-xs text-zinc-500 italic">
                     No streak-eligible activities available
                   </p>
                 )}
@@ -333,7 +333,7 @@ export function AvailabilityView({ challengeId }: AvailabilityViewProps) {
                   className={cn(
                     "h-2 w-2 rounded-full",
                     i < specialsUsedThisWeek
-                      ? "bg-indigo-500"
+                      ? "bg-primary"
                       : "bg-zinc-700"
                   )}
                 />
@@ -419,7 +419,7 @@ function ActivityTypeRows({
             key={type._id}
             className={cn(
               "flex items-center gap-3 px-3 py-2.5",
-              unavailable && "opacity-50"
+              unavailable && "opacity-75"
             )}
           >
             {/* Status icon */}
@@ -447,7 +447,7 @@ function ActivityTypeRows({
                   <span className="text-xs text-zinc-500">{scoringBrief}</span>
                 )}
                 {categoryName && (
-                  <span className="text-[10px] text-zinc-600">
+                  <span className="text-[10px] text-zinc-500">
                     {categoryName}
                   </span>
                 )}
@@ -458,7 +458,7 @@ function ActivityTypeRows({
                       "rounded px-1.5 py-0.5 text-[10px] font-medium",
                       type.isMaxedOut
                         ? "bg-green-500/15 text-green-400"
-                        : "bg-purple-500/15 text-purple-400"
+                        : "bg-zinc-500/15 text-zinc-300"
                     )}
                   >
                     {type.challengeUsed}/{type.effectiveMaxPerChallenge} used
@@ -527,7 +527,7 @@ function StatusIcon({ type }: { type: EnrichedType }) {
   ) {
     const remaining = type.effectiveMaxPerChallenge - type.challengeUsed;
     return (
-      <span className="flex h-4 w-4 items-center justify-center text-[10px] font-bold text-purple-400">
+      <span className="flex h-4 w-4 items-center justify-center text-[10px] font-bold text-zinc-300">
         {remaining}
       </span>
     );

@@ -401,7 +401,7 @@ export function StravaSettingsSection({
                             {scoring.mappingSource === "none" && (
                               <>
                                 <span className="text-zinc-700">·</span>
-                                <span className="text-zinc-600">No mapping</span>
+                                <span className="text-zinc-500">No mapping</span>
                               </>
                             )}
                           </div>
@@ -477,7 +477,7 @@ export function StravaSettingsSection({
                       <button
                         type="button"
                         onClick={() => toggleExpanded(stravaActivity.id)}
-                        className="mt-1 flex items-center gap-1 text-[10px] text-zinc-600 hover:text-zinc-400"
+                        className="mt-1 flex items-center gap-1 text-[10px] text-zinc-500 hover:text-zinc-400"
                       >
                         Details
                         {expandedIds.has(stravaActivity.id) ? (

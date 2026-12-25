@@ -36,7 +36,7 @@ export function AchievementsSlide({
       )}
       {badgesEarned.length > 0 && (
         <>
-          <p className="text-[10px] uppercase tracking-widest text-zinc-600 mb-3">
+          <p className="text-[10px] uppercase tracking-widest text-zinc-500 mb-3">
             Badges
           </p>
           <div className="flex flex-wrap justify-center gap-3">

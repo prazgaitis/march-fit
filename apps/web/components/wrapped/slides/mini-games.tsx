@@ -33,7 +33,7 @@ export function MiniGamesSlide({ miniGameResults }: Props) {
             </p>
             <p className="text-sm text-zinc-200">{game.outcome}</p>
             {game.bonusPoints > 0 && (
-              <p className="mt-1 text-xs font-mono tabular-nums text-emerald-400">
+              <p className="mt-1 text-xs font-mono tabular-nums text-gold">
                 +{game.bonusPoints} pts
               </p>
             )}

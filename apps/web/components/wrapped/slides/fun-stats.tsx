@@ -27,7 +27,7 @@ export function FunStatsSlide({
           />
         )}
         <FunRow
-          icon={<Shuffle className="h-4 w-4 text-violet-400" />}
+          icon={<Shuffle className="h-4 w-4 text-primary" />}
           value={activityVariety}
           label={`different activity type${activityVariety !== 1 ? "s" : ""} tried`}
         />

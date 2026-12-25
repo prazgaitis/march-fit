@@ -207,7 +207,7 @@ export default function AdminAlgorithmicFeedPage() {
             </button>
           )}
         </div>
-        <p className="mt-2 text-[10px] text-zinc-600">
+        <p className="mt-2 text-[10px] text-zinc-500">
           Changes recompute the feed client-side. Formula: display =
           feedScore^dampening + followBoost + affinityBoost
         </p>
@@ -216,7 +216,7 @@ export default function AdminAlgorithmicFeedPage() {
       {/* Feed table */}
       <AdminCard
         header={
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <SectionHeader size="md">Algorithmic Feed Debug</SectionHeader>
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-zinc-500" />
@@ -227,7 +227,7 @@ export default function AdminAlgorithmicFeedPage() {
                 id="view-as"
                 value={monitoring.feed.viewer.id}
                 onChange={(event) => updateViewAs(event.target.value)}
-                className="h-7 rounded border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-primary/60 focus:outline-none"
+                className="h-7 min-w-0 max-w-[60vw] rounded border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-primary/60 focus:outline-none"
               >
                 {monitoring.viewAsCandidates.map(
                   (candidate: {
@@ -260,7 +260,7 @@ export default function AdminAlgorithmicFeedPage() {
         </div>
         <div className="max-h-[70dvh] overflow-auto">
           {computedRows.length === 0 ? (
-            <div className="px-3 py-6 text-center text-xs text-zinc-600">
+            <div className="px-3 py-6 text-center text-xs text-zinc-500">
               No feed-ranked activities found yet. Run feed score backfill
               first.
             </div>
@@ -286,7 +286,7 @@ export default function AdminAlgorithmicFeedPage() {
               <tbody className="divide-y divide-zinc-800/50">
                 {computedRows.map((row, index) => (
                   <tr key={row.activityId} className="hover:bg-zinc-900/80">
-                    <td className="px-2 py-2 text-zinc-600 font-mono">
+                    <td className="px-2 py-2 text-zinc-500 font-mono">
                       {index + 1}
                     </td>
                     <td className="px-2 py-2 align-top">
@@ -302,12 +302,12 @@ export default function AdminAlgorithmicFeedPage() {
                           </span>
                         )}
                         {row.debug.affinityScore > 0 && (
-                          <span className="ml-1 text-purple-400">
+                          <span className="ml-1 text-primary">
                             aff={row.debug.affinityScore.toFixed(0)}
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-zinc-600">
+                      <div className="text-[10px] text-zinc-500">
                         {row.source ?? "manual"}
                       </div>
                     </td>
@@ -317,7 +317,7 @@ export default function AdminAlgorithmicFeedPage() {
                     <td className="px-2 py-2 text-right font-mono text-zinc-300">
                       {row.sim.dampened.toFixed(1)}
                       {tuning.scoreDampening !== 1 && (
-                        <div className="text-[10px] text-zinc-600">
+                        <div className="text-[10px] text-zinc-500">
                           raw {row.debug.feedScore.toFixed(1)}
                         </div>
                       )}
@@ -333,7 +333,7 @@ export default function AdminAlgorithmicFeedPage() {
                     </td>
                     <td className="px-2 py-2 text-right font-mono">
                       {row.sim.affinityBoost > 0 ? (
-                        <span className="text-purple-400">
+                        <span className="text-primary">
                           +{row.sim.affinityBoost.toFixed(1)}
                         </span>
                       ) : (

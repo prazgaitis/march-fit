@@ -31,7 +31,7 @@ export function CommunityTotalsSlide({
         Total Points
       </p>
 
-      <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 mb-3">
+      <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-3">
         Your contribution
       </p>
       <div className="w-full space-y-2">

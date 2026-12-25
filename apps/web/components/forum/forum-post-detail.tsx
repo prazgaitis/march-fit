@@ -140,7 +140,7 @@ export function ForumPostDetail({ postId, challengeId }: ForumPostDetailProps) {
               type="text"
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              className="mb-3 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-lg font-bold text-white focus:border-indigo-500 focus:outline-none"
+              className="mb-3 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-lg font-bold text-white focus:border-primary focus:outline-none"
             />
             <RichTextEditor
               value={editContent}
@@ -209,7 +209,7 @@ export function ForumPostDetail({ postId, challengeId }: ForumPostDetailProps) {
                 className={cn(
                   "flex items-center gap-1 rounded px-1.5 py-1 text-xs transition-colors active:scale-95",
                   data.upvotedByUser
-                    ? "text-indigo-400"
+                    ? "text-primary"
                     : "text-zinc-500 hover:text-zinc-300",
                 )}
               >
@@ -323,7 +323,7 @@ export function ForumPostDetail({ postId, challengeId }: ForumPostDetailProps) {
                     className={cn(
                       "flex items-center gap-1 rounded px-1 py-0.5 text-xs transition-colors active:scale-95",
                       reply.upvotedByUser
-                        ? "text-indigo-400"
+                        ? "text-primary"
                         : "text-zinc-500 hover:text-zinc-300",
                     )}
                   >
@@ -444,7 +444,7 @@ function PostContent({
     if (extracted && containsMarkdownSyntax(extracted)) {
       return (
         <div className="space-y-3">
-          <div className="prose prose-sm prose-invert max-w-none break-words prose-p:my-2 prose-pre:bg-zinc-900 prose-pre:text-zinc-200 prose-code:text-zinc-200 prose-a:text-indigo-300 prose-a:underline">
+          <div className="prose prose-sm prose-invert max-w-none break-words prose-p:my-2 prose-pre:bg-zinc-900 prose-pre:text-zinc-200 prose-code:text-zinc-200 prose-a:text-primary prose-a:underline">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{extracted}</ReactMarkdown>
           </div>
           <PostActivityCards content={extracted} />
@@ -457,7 +457,7 @@ function PostContent({
   // Legacy plain text/markdown
   return (
     <div className="space-y-3">
-      <div className="prose prose-sm prose-invert max-w-none break-words prose-p:my-2 prose-pre:bg-zinc-900 prose-pre:text-zinc-200 prose-code:text-zinc-200 prose-a:text-indigo-300 prose-a:underline">
+      <div className="prose prose-sm prose-invert max-w-none break-words prose-p:my-2 prose-pre:bg-zinc-900 prose-pre:text-zinc-200 prose-code:text-zinc-200 prose-a:text-primary prose-a:underline">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
       </div>
       <PostActivityCards content={content} />

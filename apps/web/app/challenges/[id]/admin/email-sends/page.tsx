@@ -100,8 +100,8 @@ export default function EmailSendsPage() {
   return (
     <div className="space-y-3">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Status filter pills */}
           {(
             [
@@ -135,15 +135,15 @@ export default function EmailSendsPage() {
             placeholder="Search by user or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7 w-56 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-primary/50 focus:outline-none"
+            className="h-7 w-56 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-primary/50 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Table */}
-      <div className="rounded border border-zinc-800 bg-zinc-900">
+      <div className="overflow-x-auto rounded border border-zinc-800 bg-zinc-900">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
+        <div className="grid min-w-[860px] grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
           <div className="col-span-1">
             <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
               Status
@@ -172,7 +172,7 @@ export default function EmailSendsPage() {
         </div>
 
         {/* Table Body */}
-        <div className="divide-y divide-zinc-800/50">
+        <div className="min-w-[860px] divide-y divide-zinc-800/50">
           {filtered.length > 0 ? (
             filtered.map((send: EmailSendRow) => {
               const config = statusConfig[send.status];
@@ -196,7 +196,7 @@ export default function EmailSendsPage() {
                           : config.label
                       }
                     >
-                      <StatusIcon className="h-3.5 w-3.5" />
+                      <StatusIcon className="h-3.5 w-3.5 flex-shrink-0" />
                       <span className="text-[10px] font-medium">
                         {config.label}
                       </span>

@@ -184,7 +184,7 @@ export default function BadgesAdminPage() {
             ),
           )}
           {badges.length === 0 && !showForm && (
-            <p className="py-6 text-center text-xs text-zinc-600">
+            <p className="py-6 text-center text-xs text-zinc-500">
               No badges configured yet
             </p>
           )}
@@ -210,7 +210,7 @@ export default function BadgesAdminPage() {
             }}
           />
         ) : (
-          <p className="text-xs text-zinc-600">
+          <p className="text-xs text-zinc-500">
             Create a badge first before awarding
           </p>
         )}
@@ -242,7 +242,7 @@ export default function BadgesAdminPage() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[10px] text-zinc-600">
+                <span className="text-[10px] text-zinc-500">
                   {new Date(item.awardedAt).toLocaleDateString()}
                 </span>
                 <Button
@@ -263,7 +263,7 @@ export default function BadgesAdminPage() {
             </div>
           ))}
           {(!awarded || awarded.filter(Boolean).length === 0) && (
-            <p className="py-6 text-center text-xs text-zinc-600">
+            <p className="py-6 text-center text-xs text-zinc-500">
               No badges awarded yet
             </p>
           )}
@@ -293,7 +293,7 @@ function BadgeIconDisplay({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-full bg-indigo-500/20",
+        "flex items-center justify-center rounded-full bg-gold/15",
         containerClass,
       )}
       title={name}
@@ -305,7 +305,7 @@ function BadgeIconDisplay({
           className={cn("rounded-full object-cover", containerClass)}
         />
       ) : (
-        <IconComponent className={cn(iconClass, "text-indigo-400")} />
+        <IconComponent className={cn(iconClass, "text-gold")} />
       )}
     </div>
   );
@@ -455,7 +455,7 @@ function BadgeForm({
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-md border transition",
                   form.icon === value
-                    ? "border-indigo-500 bg-indigo-500/20 text-indigo-400"
+                    ? "border-primary bg-primary/20 text-primary"
                     : "border-zinc-700 bg-zinc-800 text-zinc-500 hover:text-zinc-300",
                 )}
                 title={value}
@@ -512,7 +512,7 @@ function BadgeForm({
                 Upload
               </Button>
               {!isMediaOptimizerConfigured && (
-                <p className="mt-1 text-[10px] text-zinc-600">
+                <p className="mt-1 text-[10px] text-zinc-500">
                   Media optimizer not configured
                 </p>
               )}
@@ -530,7 +530,7 @@ function BadgeForm({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, achievementId: e.target.value }))
             }
-            className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
+            className="block w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
           >
             <option value="">None (manual only)</option>
             {achievements.map((a: any) => (
@@ -555,7 +555,6 @@ function BadgeForm({
             }
           }}
           disabled={isSaving || !form.name.trim()}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white"
         >
           {isSaving ? (
             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -602,7 +601,7 @@ function AwardSection({
         <select
           value={selectedBadgeId}
           onChange={(e) => setSelectedBadgeId(e.target.value)}
-          className="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
+          className="block max-w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
         >
           <option value="">Select badge...</option>
           {badges.map((b: any) => (
@@ -617,7 +616,7 @@ function AwardSection({
         <select
           value={selectedUserId}
           onChange={(e) => setSelectedUserId(e.target.value)}
-          className="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
+          className="block max-w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200"
         >
           <option value="">Select user...</option>
           {participants.map((p: any) => (
@@ -645,7 +644,6 @@ function AwardSection({
             }
           }}
           disabled={isAwarding || !selectedBadgeId || !selectedUserId}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white"
         >
           {isAwarding ? (
             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />

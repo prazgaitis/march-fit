@@ -156,7 +156,7 @@ export const sendInviteEmails = mutation({
               ${emailButton({ href: inviteUrl, label: "Join the Challenge" })}
             </div>
 
-            <p style="color: #52525b; font-size: 12px; margin: 20px 0 0;">Or copy this link: ${inviteUrl}</p>
+            <p style="color: #9BA7BE; font-size: 12px; margin: 20px 0 0;">Or copy this link: ${inviteUrl}</p>
           `,
           footerText: "You were invited to join a challenge on March Fitness.",
         });

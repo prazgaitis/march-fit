@@ -144,7 +144,7 @@ export function WrappedViewer({ slides, challengeId, activityPhotoIds = [] }: Wr
       </button>
 
       {/* Slide counter */}
-      <div className="absolute left-3 top-4 z-20 text-[10px] font-mono uppercase tracking-wider text-zinc-600">
+      <div className="absolute left-3 top-4 z-20 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
         {currentIndex + 1} / {total}
       </div>
 
@@ -206,7 +206,7 @@ export function WrappedViewer({ slides, challengeId, activityPhotoIds = [] }: Wr
       {/* Tap hint (first slide only) */}
       {currentIndex === 0 && (
         <div className="absolute bottom-6 inset-x-0 text-center md:hidden z-20">
-          <p className="text-[10px] uppercase tracking-widest text-zinc-600 animate-pulse">
+          <p className="text-[10px] uppercase tracking-widest text-zinc-500 animate-pulse">
             Tap to continue
           </p>
         </div>

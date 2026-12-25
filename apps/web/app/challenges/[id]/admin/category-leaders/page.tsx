@@ -238,8 +238,8 @@ export default function CategoryLeadersPage() {
                         "px-3 py-1 text-[10px] font-semibold uppercase tracking-widest",
                         divIndex > 0 && "border-t border-zinc-800/50",
                         division.division === "women"
-                          ? "text-fuchsia-400"
-                          : "text-indigo-400"
+                          ? "text-pink-400"
+                          : "text-blue-400"
                       )}
                     >
                       {division.division === "women"
@@ -255,21 +255,18 @@ export default function CategoryLeadersPage() {
                       const Icon =
                         PLACEMENT_ICONS[p.placement - 1] ?? Medal;
                       const color = isHonorable
-                        ? "text-zinc-600"
+                        ? "text-zinc-500"
                         : PLACEMENT_COLORS[p.placement - 1] ??
                           "text-zinc-500";
 
                       return (
                         <div
                           key={`${division.division}-${p.user.userId}`}
-                          className={cn(
-                            "flex items-center gap-3 px-3 py-2 transition-colors hover:bg-zinc-800/30",
-                            isHonorable && "opacity-50"
-                          )}
+                          className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-zinc-800/30"
                         >
                           {/* Placement icon or number */}
                           {isHonorable ? (
-                            <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-xs font-medium text-zinc-600">
+                            <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-xs font-medium text-zinc-500">
                               {p.placement}
                             </span>
                           ) : (
@@ -287,10 +284,10 @@ export default function CategoryLeadersPage() {
                               <img
                                 src={p.user.avatarUrl}
                                 alt=""
-                                className="h-5 w-5 rounded-full"
+                                className="h-5 w-5 flex-shrink-0 rounded-full object-cover"
                               />
                             ) : (
-                              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-medium text-zinc-400">
+                              <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-medium text-zinc-400">
                                 {(
                                   p.user.name ?? p.user.username
                                 )?.[0]?.toUpperCase()}
@@ -313,7 +310,7 @@ export default function CategoryLeadersPage() {
                             className={cn(
                               "font-mono text-xs",
                               isHonorable
-                                ? "text-zinc-600"
+                                ? "text-zinc-500"
                                 : "text-zinc-500"
                             )}
                           >
@@ -327,8 +324,8 @@ export default function CategoryLeadersPage() {
                             className={cn(
                               "min-w-[4rem] text-right font-mono text-sm font-medium",
                               isHonorable
-                                ? "text-zinc-600"
-                                : "text-emerald-400"
+                                ? "text-zinc-500"
+                                : "text-gold"
                             )}
                           >
                             {isHonorable ? "—" : `+${p.bonusPoints}`}

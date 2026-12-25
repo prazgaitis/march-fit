@@ -174,7 +174,7 @@ export function UserChallengeDisplay({
     <div
       className={cn(
         'flex items-center gap-2 sm:gap-4',
-        highlight && 'bg-indigo-500/10 ring-1 ring-indigo-500/30',
+        highlight && 'bg-primary/10 ring-1 ring-primary/30',
         className,
       )}
     >

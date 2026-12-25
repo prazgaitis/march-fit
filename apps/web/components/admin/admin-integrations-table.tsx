@@ -481,7 +481,7 @@ export function AdminIntegrationsTable({
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[10px] text-zinc-600">{description}</p>
+                    <p className="truncate text-[10px] text-zinc-500">{description}</p>
                   </div>
                   {mappedId && (
                     <span className="ml-2 shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
@@ -549,13 +549,13 @@ export function AdminIntegrationsTable({
                       {selectedData.sample.distance && (
                         <>
                           <div>
-                            <span className="text-zinc-600">distance_km:</span>
+                            <span className="text-zinc-500">distance_km:</span>
                             <span className="ml-2 font-mono text-emerald-400">
                               {(selectedData.sample.distance / 1000).toFixed(2)}
                             </span>
                           </div>
                           <div>
-                            <span className="text-zinc-600">distance_miles:</span>
+                            <span className="text-zinc-500">distance_miles:</span>
                             <span className="ml-2 font-mono text-emerald-400">
                               {(selectedData.sample.distance / 1609.344).toFixed(2)}
                             </span>
@@ -563,20 +563,20 @@ export function AdminIntegrationsTable({
                         </>
                       )}
                       <div>
-                        <span className="text-zinc-600">minutes:</span>
+                        <span className="text-zinc-500">minutes:</span>
                         <span className="ml-2 font-mono text-emerald-400">
                           {Math.round(selectedData.sample.elapsed_time / 60)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-zinc-600">moving_minutes:</span>
+                        <span className="text-zinc-500">moving_minutes:</span>
                         <span className="ml-2 font-mono text-emerald-400">
                           {Math.round(selectedData.sample.moving_time / 60)}
                         </span>
                       </div>
                       {selectedData.sample.average_heartrate && (
                         <div>
-                          <span className="text-zinc-600">avg_hr:</span>
+                          <span className="text-zinc-500">avg_hr:</span>
                           <span className="ml-2 font-mono text-emerald-400">
                             {selectedData.sample.average_heartrate}
                           </span>
@@ -584,7 +584,7 @@ export function AdminIntegrationsTable({
                       )}
                       {selectedData.sample.total_elevation_gain && (
                         <div>
-                          <span className="text-zinc-600">elevation_m:</span>
+                          <span className="text-zinc-500">elevation_m:</span>
                           <span className="ml-2 font-mono text-emerald-400">
                             {selectedData.sample.total_elevation_gain}
                           </span>
@@ -680,7 +680,7 @@ export function AdminIntegrationsTable({
                           <p className="font-mono text-xs text-zinc-400">
                             {selectedSamplePoints.breakdown}
                           </p>
-                          <p className="mt-1 text-[10px] text-zinc-600">
+                          <p className="mt-1 text-[10px] text-zinc-500">
                             Using metric: <span className="text-primary">{selectedSamplePoints.metricUsed}</span>
                             {selectedSamplePoints.metricValue > 0 && (
                               <span> = {selectedSamplePoints.metricValue.toFixed(2)}</span>
@@ -696,7 +696,7 @@ export function AdminIntegrationsTable({
               <div className="flex h-64 items-center justify-center text-center">
                 <div>
                   <p className="text-sm text-zinc-500">Select a Strava activity type</p>
-                  <p className="mt-1 text-xs text-zinc-600">
+                  <p className="mt-1 text-xs text-zinc-500">
                     Click on an activity from the list to configure its mapping
                   </p>
                 </div>

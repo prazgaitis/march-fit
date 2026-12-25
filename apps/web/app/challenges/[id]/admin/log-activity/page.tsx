@@ -159,7 +159,7 @@ export default function AdminLogActivityPage() {
         <div className="space-y-1.5">
           <Label htmlFor="points-override" className="text-xs text-zinc-400">
             Points Override{" "}
-            <span className="text-zinc-600">(leave blank for auto-calc)</span>
+            <span className="text-zinc-500">(leave blank for auto-calc)</span>
           </Label>
           <Input
             id="points-override"

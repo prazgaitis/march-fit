@@ -99,7 +99,7 @@ export function WeeklyCategoryLeaderboard({
             Week {data.weekNumber}
           </p>
           {data.weekNumber === data.currentWeek && (
-            <p className="text-xs text-indigo-400">Current week</p>
+            <p className="text-xs text-primary">Current week</p>
           )}
         </div>
 
@@ -152,7 +152,7 @@ export function WeeklyCategoryLeaderboard({
                       className={cn(
                         "flex items-center gap-2 rounded-xl p-3 transition sm:gap-4",
                         isCurrentUser
-                          ? "bg-indigo-500/10 ring-1 ring-indigo-500/30 hover:bg-indigo-500/20"
+                          ? "bg-primary/10 ring-1 ring-primary/30 hover:bg-primary/20"
                           : "bg-zinc-900/50 hover:bg-zinc-800/50"
                       )}
                     >
@@ -187,7 +187,7 @@ export function WeeklyCategoryLeaderboard({
                         <p className="truncate text-sm font-medium text-white">
                           {entry.user.name || entry.user.username}
                           {isCurrentUser && (
-                            <span className="ml-2 text-xs text-indigo-400">
+                            <span className="ml-2 text-xs text-primary">
                               (You)
                             </span>
                           )}

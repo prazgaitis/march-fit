@@ -181,7 +181,7 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
         {allCompletableStepsDone && (
           <button
             onClick={() => setDismissed(true)}
-            className="text-xs text-zinc-600 transition-colors hover:text-zinc-400"
+            className="text-xs text-zinc-500 transition-colors hover:text-zinc-400"
           >
             Dismiss
           </button>
@@ -203,7 +203,7 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
               )}
               <div className="flex-1 min-w-0">
                 <span
-                  className={`text-sm ${step.complete ? "text-zinc-600 line-through" : "text-zinc-300"}`}
+                  className={`text-sm ${step.complete ? "text-zinc-500 line-through" : "text-zinc-300"}`}
                 >
                   {step.label}
                 </span>
@@ -215,7 +215,7 @@ export function OnboardingCard({ challengeId, userId, challengeStartDate }: Onbo
 
             {expandedStep === index && (
               <div className="ml-7 pb-2 pt-1">
-                <p className="mb-2 text-xs text-zinc-600">{step.description}</p>
+                <p className="mb-2 text-xs text-zinc-500">{step.description}</p>
                 {step.key === "bio" && (
                   <BioForm
                     userId={userId}
