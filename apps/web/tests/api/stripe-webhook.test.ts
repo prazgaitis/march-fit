@@ -144,14 +144,26 @@ describe("Stripe webhook", () => {
     expect((await state()).payments).toMatchObject([{ status: "pending" }]);
   });
 
-  it("someone who left can rejoin by paying", async () => {
+  it("someone who left can rejoin by paying, as a regular member", async () => {
     await configure();
     await createTestParticipation(t, userId as string, challengeId as string, {
-      paymentStatus: "unpaid", leftAt: 1,
+      paymentStatus: "unpaid", leftAt: 1, role: "admin",
     });
     await startCheckout();
     await send("checkout.session.completed");
-    expect((await state()).members[0].leftAt).toBeUndefined();
+    const [member] = (await state()).members;
+    expect(member.leftAt).toBeUndefined();
+    expect(member).toMatchObject({ paymentStatus: "paid", role: "member" });
+  });
+
+  it("paying doesn't change a current member's role", async () => {
+    await configure();
+    await createTestParticipation(t, userId as string, challengeId as string, {
+      paymentStatus: "unpaid", role: "admin",
+    });
+    await startCheckout();
+    await send("checkout.session.completed");
+    expect((await state()).members).toMatchObject([{ paymentStatus: "paid", role: "admin" }]);
   });
 
   it("starting another checkout doesn't un-pay a member", async () => {

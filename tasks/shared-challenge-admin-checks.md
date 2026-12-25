@@ -9,6 +9,7 @@ Use one shared helper for challenge admin checks, instead of a copy in each file
 - [x] Move the copies in mutations and queries to `lib/challengeAdmin.ts`
 - [x] Use it in the API mutations, which are given a user
 - [x] Use it to pick who gets admin notifications
+- [x] People who rejoin by paying start as regular members
 - [x] Tests for each group
 - [x] Types and lint
 

@@ -268,8 +268,11 @@ async function settlePayment(
   };
   let participationId = participation?._id;
   if (participation) {
-    // Someone who left and then paid again is rejoining.
-    await ctx.db.patch(participation._id, { ...paid, leftAt: undefined });
+    // Someone who left and then paid again is rejoining, as a regular member.
+    await ctx.db.patch(participation._id, {
+      ...paid,
+      ...(participation.leftAt && { leftAt: undefined, role: "member" as const }),
+    });
     if (participation.paymentStatus !== "paid") {
       await creditInviteAttributionOnPayment(ctx, participation, now);
     }
