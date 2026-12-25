@@ -406,7 +406,7 @@ export const getCount = query({
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
       .collect();
 
-    return participations.length;
+    return participations.filter((p) => !p.leftAt).length;
   },
 });
 
