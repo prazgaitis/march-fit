@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { Id, Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { paginationOptsValidator } from "convex/server";
-import { getCurrentUser } from "../lib/ids";
+import { getCurrentUser, requireCurrentUser } from "../lib/ids";
 import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import { hiddenUserIds } from "../lib/blocks";
 import { canViewActivity, emptyPage } from "../lib/challengeAccess";
@@ -124,8 +124,7 @@ export const getByFeedbackId = query({
     feedbackId: v.id("feedback"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) throw new Error("Not authenticated");
+    const user = await requireCurrentUser(ctx);
 
     const feedback = await ctx.db.get(args.feedbackId);
     if (!feedback || feedback.reportedUserId === user._id) throw new Error("Feedback not found");

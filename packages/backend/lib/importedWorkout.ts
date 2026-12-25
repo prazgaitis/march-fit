@@ -94,6 +94,7 @@ const SPORT_TYPE_MAPPING: Record<string, string[]> = {
   Walking: ["Walk", "Hike"],
   Yoga: ["Yoga"],
   Rowing: ["Rowing"],
+  HIIT: ["HighIntensityIntervalTraining"],
   "Lo-Intensity Cardio": [...GENERAL_SPORTS, ...LOW_INTENSITY_SPORTS],
   "Hi-Intensity Cardio": GENERAL_SPORTS,
   // A generic workout, in challenges without an intensity category.

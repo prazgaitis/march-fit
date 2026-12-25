@@ -85,6 +85,30 @@ describe("dashboard queries", () => {
     }
   });
 
+  it("leaves out people who left when ranking and counting members", async () => {
+    await setPoints(viewer, 20);
+    await setPoints(other, 50);
+    await createTestParticipation(t, outsider, challengeId, { totalPoints: 90, leftAt: 1 });
+    const as = await asSiteAdmin(t);
+
+    const [summary, participation, overview, count, mine, theirs] = await Promise.all([
+      as.query(api.queries.challenges.getDashboardSummary, { challengeId }),
+      as.query(api.queries.participations.getByUserAndChallenge, { userId: viewer, challengeId }),
+      as.query(api.queries.challenges.getDashboardData, { userId: viewer, challengeId }),
+      as.query(api.queries.participations.getCount, { challengeId }),
+      as.query(api.queries.users.getProfile, { userId: viewer, challengeId }),
+      as.query(api.queries.users.getProfile, { userId: outsider, challengeId }),
+    ]);
+
+    const expected = { userRank: 2, totalParticipants: 2, totalPoints: 70 };
+    expect(memberStats(summary.pointTotals, participation)).toMatchObject(expected);
+    expect(overview!.stats).toMatchObject(expected);
+    expect(overview!.leaderboard.map((row) => row.participantId)).toEqual([other, viewer]);
+    expect(count).toBe(2);
+    expect(mine!.participation).toMatchObject({ rank: 2, totalParticipants: 2 });
+    expect(theirs!.participation!.rank).toBeNull();
+  });
+
   it("shares a rank between tied members", () => {
     const tied = { totalPoints: 20, currentStreak: 0 };
     expect(memberStats([50, 20, 20], tied).userRank).toBe(2);

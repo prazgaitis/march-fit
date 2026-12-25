@@ -104,9 +104,10 @@ export const getProfile = query({
       .query("userChallenges")
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
       .collect();
-    const sortedParticipations = [...allParticipations]
+    const sortedParticipations = allParticipations
+      .filter((p) => !p.leftAt)
       .sort((a, b) => b.totalPoints - a.totalPoints);
-    const rank = participation
+    const rank = participation && !participation.leftAt
       ? sortedParticipations.findIndex((p) => p.userId === args.userId) + 1
       : null;
     const participationPoints = participation?.totalPoints ?? 0;
@@ -264,7 +265,7 @@ export const getProfile = query({
             currentStreak: participation.currentStreak,
             joinedAt: participation.joinedAt,
             rank,
-            totalParticipants: allParticipations.length,
+            totalParticipants: sortedParticipations.length,
             inviteCount: participation.inviteCount ?? 0,
           }
         : null,

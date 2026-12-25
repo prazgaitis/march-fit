@@ -1,5 +1,5 @@
 /**
- * Tests that mutations in follows, comments, and challenges throw a structured
+ * Tests that mutations in follows, comments, and challenges, and feedback queries, throw a structured
  * ConvexError({ code: "unauthenticated" }) when called without a valid session,
  * rather than a generic Error("Not authenticated").
  *
@@ -45,7 +45,7 @@ async function expectUnauthenticated(promise: Promise<unknown>) {
   }
 }
 
-describe("Unauthenticated mutation errors", () => {
+describe("Unauthenticated errors", () => {
   let t: Awaited<ReturnType<typeof createTestContext>>;
 
   beforeEach(() => {
@@ -224,6 +224,28 @@ describe("Unauthenticated mutation errors", () => {
         }
       );
       expect(challengeId).toBeDefined();
+    });
+  });
+
+  describe("queries/feedback", () => {
+    it("throws structured unauthenticated errors when not signed in", async () => {
+      const userId = await createTestUser(t, { email: "reporter@example.com", username: "reporter" });
+      const challengeId = (await createTestChallenge(t, userId)) as Id<"challenges">;
+      const feedbackId = await t.run((ctx) =>
+        ctx.db.insert("feedback", {
+          challengeId,
+          userId: userId as Id<"users">,
+          type: "bug",
+          description: "It broke",
+          status: "open",
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        }),
+      );
+
+      await expectUnauthenticated(t.query(api.queries.feedback.listByChallenge, { challengeId }));
+      await expectUnauthenticated(t.query(api.queries.feedback.listForAdmin, { challengeId }));
+      await expectUnauthenticated(t.query(api.queries.comments.getByFeedbackId, { feedbackId }));
     });
   });
 });

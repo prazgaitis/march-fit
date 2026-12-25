@@ -47,6 +47,17 @@ describe("Hi-Intensity rule", () => {
     expect(pick("Workout", 170, 180, [], [{ _id: "st", name: "Strength Training" }])).toBe("st");
   });
 
+  it("puts HIIT in a type named HIIT when the challenge has one", () => {
+    const hiit = { _id: "hiit", name: "HIIT Class" };
+    const sport = "HighIntensityIntervalTraining";
+    expect(pick(sport, 170, 180, [], [...types, hiit])).toBe("hiit");
+    expect(pick(sport, undefined, undefined, [], [hiit])).toBe("hiit");
+    expect(pick("Workout", undefined, undefined, [], [...types, hiit])).toBe("lo");
+    expect(pick(sport, undefined, undefined, [{ externalType: sport, activityTypeId: "run" }], [...types, hiit])).toBe("run");
+    // An intensity type that mentions HIIT still goes by heart rate.
+    expect(pick(sport, undefined, undefined, [], [{ _id: "hi", name: "Hi-Intensity Cardio (HIIT)" }, types[1]])).toBe("lo");
+  });
+
   it("suggests a range from the age decade", () => {
     expect(ageDecade(37)).toBe(30);
     expect(ageDecade(undefined)).toBeNull();
