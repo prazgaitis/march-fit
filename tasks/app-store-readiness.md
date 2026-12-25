@@ -34,7 +34,7 @@ member" so replies and finished mini-games still work.
 ## Support mail
 
 - [x] `POST /support/inbox` checks the signature and forwards mail for the support address
-- [ ] Turn on receiving for the domain, add its MX record, and set `SUPPORT_FORWARD_TO` and `SUPPORT_WEBHOOK_SECRET`
+- [x] Turn on receiving for the domain, add its MX record, and set `SUPPORT_FORWARD_TO` and `SUPPORT_WEBHOOK_SECRET`
 
 ## Notes
 

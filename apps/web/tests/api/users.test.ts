@@ -404,3 +404,27 @@ describe("Users Queries", () => {
     expect(pointsByChallengeName.get("Challenge B")).toBe(-8);
   });
 });
+
+describe("ensureCurrent", () => {
+  const make = async (email: string, identity: Record<string, string>, name?: string) => {
+    const t = createTestContext().withIdentity({ subject: "auth-1", email, ...identity });
+    const user = await t.mutation(api.mutations.users.ensureCurrent, name ? { name } : {});
+    // A later call never renames the account.
+    const again = await t.mutation(api.mutations.users.ensureCurrent, { name: "Someone Else" });
+    expect(again).toEqual(user);
+    return { name: user?.name, username: user?.username };
+  };
+
+  it("uses the name the app was given", async () => {
+    expect(await make("mia@example.com", { name: " " }, "Mia López")).toEqual({ name: "Mia López", username: "mia" });
+    expect(await make("mia@example.com", { name: "Mia" })).toEqual({ name: "Mia", username: "mia" });
+    expect(await make("mia@example.com", { name: " " })).toEqual({ name: "mia", username: "mia" });
+  });
+
+  it("doesn't name people after a hidden email address", async () => {
+    const hidden = "x7k2p9qwer@privaterelay.appleid.com";
+    expect(await make(hidden, { name: " " }, "Mia López")).toEqual({ name: "Mia López", username: "mialopez_x7k2" });
+    expect(await make(hidden, { name: " " }, "美咲")).toEqual({ name: "美咲", username: "member_x7k2" });
+    expect(await make(hidden, { name: " " })).toEqual({ name: "New member", username: "newmember_x7k2" });
+  });
+});

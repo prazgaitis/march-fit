@@ -57,6 +57,10 @@ const cfiId = z.string().regex(/^cfi:[a-zA-Z0-9-]+$/);
 
 const command = z.discriminatedUnion("action", [
   z.object({
+    action: z.literal("start"),
+    name: z.string().trim().min(1).max(100),
+  }),
+  z.object({
     action: z.literal("profile"),
     today: day,
   }),
@@ -174,6 +178,12 @@ export async function POST(request: Request) {
   const a = parsed.data;
 
   try {
+    // Names a new account as it is made. An existing account keeps its name.
+    if (a.action === "start") {
+      const user = await mutate(m.users.ensureCurrent, { name: a.name });
+      return user ? mobileJson({ success: true }) : reject(401);
+    }
+
     const viewer = await getCurrentUser(true);
     if (!viewer) {
       return reject(401);

@@ -36,7 +36,7 @@ Debug simulator builds accept a launch environment variable named `MARCH_API_URL
 
 ## App Review preparation
 
-The default build is for existing email/password members. Unconfigured Google sign-in stays hidden. Before enabling it, review guideline 4.8 and provide an equivalent privacy-preserving login if required. Confirm account deletion is available before adding account creation.
+People can create an account with Apple, Google, or an email address and password. Unconfigured Google sign-in stays hidden. Before enabling it, review guideline 4.8 and provide an equivalent privacy-preserving login if required. Confirm account deletion is available before adding account creation.
 
 - Reserve fit.march.ios with the intended Apple Developer team. Enable HealthKit with background delivery, configure signing and increment CURRENT_PROJECT_VERSION in project.yml before subsequent uploads.
 - Supply a dedicated reviewer login in App Store Connect. Use a private challenge with synthetic posts, rankings and achievements, no Strava connection and dates covering the entire review. Verify the reviewer can log in from a fresh install. Do not put credentials in Git.
@@ -49,7 +49,7 @@ Sign in with the supplied email and password. Feed opens the active challenge. U
 
 ## Native Apple login
 
-Enable Sign in with Apple for the fit.march.ios App ID and refresh the signing profile. The native button requests email and sends the identity token and nonce over HTTPS to Better Auth. The server checks the Apple signature, issuer, bundle audience and nonce. Changing the bundle ID requires updating the backend audience. The native token flow does not use the optional web OAuth client secret. Test a returning member, cancellation and Hide My Email on a signed device. New Apple registrations are disabled. A relay address that differs from the member email cannot automatically find that account.
+Enable Sign in with Apple for the fit.march.ios App ID and refresh the signing profile. The native button requests email and sends the identity token and nonce over HTTPS to Better Auth. The server checks the Apple signature, issuer, bundle audience and nonce. Changing the bundle ID requires updating the backend audience. The native token flow does not use the optional web OAuth client secret. Test a returning member, cancellation and Hide My Email on a signed device. A new Apple ID makes a new account. Apple shares the name once, to the app, which passes it on with the `start` account action. With Hide My Email the address is a relay, so it never matches an existing member and makes a separate account. The website has no Apple button. These members set a password there with Forgot password, which needs the sending domain registered under Sign in with Apple for Email Communication in the Apple developer portal.
 
 ## Reviewer challenge
 
