@@ -78,7 +78,8 @@ Checked against Apple's guidelines on 2026-12-21.
 
 - [ ] 2027 price, and whether it is a fee or a voluntary donation.
 - [ ] Whether entry fees fund prizes.
-- [ ] Refund policy. Refunds made in Stripe don't update membership today.
+- [x] Refund policy: a refunded member stays until an admin removes them. See
+      `stripe-refunds.md`.
 
 ## Order
 

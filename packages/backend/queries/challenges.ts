@@ -510,6 +510,11 @@ async function readParticipants(
   // Apply pagination
   const paginated = participations.slice(offset, offset + limit);
 
+  const payments = await ctx.db
+    .query("paymentRecords")
+    .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
+    .collect();
+
   // Get user data
   const result = await Promise.all(
     paginated.map(async (participation) => {
@@ -517,6 +522,13 @@ async function readParticipants(
       if (!user) {
         return null;
       }
+
+      // Someone can pay more than once, so compare everything paid and refunded.
+      const paid = payments.filter((p) => p.userId === user._id && p.status === "completed");
+      const refundedAmountInCents = paid.reduce(
+        (sum, p) => sum + (p.refundedAmountInCents ?? 0),
+        0,
+      );
 
       return {
         user: {
@@ -530,6 +542,13 @@ async function readParticipants(
           currentStreak: participation.currentStreak,
           modifierFactor: participation.modifierFactor,
         },
+        refund: refundedAmountInCents
+          ? {
+              amountInCents: paid.reduce((sum, p) => sum + p.amountInCents, 0),
+              refundedAmountInCents,
+              currency: paid[0].currency,
+            }
+          : null,
         role: participation.role ?? "member",
         paymentStatus: participation.paymentStatus,
       };

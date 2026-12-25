@@ -773,6 +773,9 @@ export default defineSchema({
     stripeCheckoutSessionId: v.string(),
     stripePaymentIntentId: v.optional(v.string()),
     amountInCents: v.number(),
+    // Total given back so far. A refunded payment stays "completed" and its
+    // owner stays "paid", so nobody is asked to pay again.
+    refundedAmountInCents: v.optional(v.number()),
     currency: v.string(),
     status: v.union(
       v.literal("pending"),

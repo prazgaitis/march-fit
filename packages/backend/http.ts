@@ -42,7 +42,8 @@ authComponent.registerRoutes(http, createAuth);
  *
  * This endpoint receives webhook events from Stripe and processes payment confirmations.
  * Each challenge can have its own Stripe account, so we need to:
- * 1. Parse the event to get the challenge ID from metadata
+ * 1. Parse the event to get the challenge ID from metadata, or for refunds of
+ *    older payments, from the payment we saved
  * 2. Look up the challenge's webhook secret
  * 3. Verify the signature
  * 4. Process the event
@@ -60,22 +61,30 @@ http.route({
 
     // Each challenge can use its own Stripe account, so read the challenge from
     // the unverified body only to find which secret must have signed it.
-    let session: Partial<Stripe.Checkout.Session> | undefined;
+    let claimed: Partial<Stripe.Checkout.Session | Stripe.Charge>;
     let testEvent: boolean;
+    let isRefund: boolean;
     try {
       const unverified = JSON.parse(body) as Stripe.Event;
-      if (!unverified.type.startsWith("checkout.session.")) {
-        return new Response("OK - not a checkout event", { status: 200 });
+      isRefund = unverified.type === "charge.refunded";
+      if (!isRefund && !unverified.type.startsWith("checkout.session.")) {
+        return new Response("OK - not a payment event", { status: 200 });
       }
-      session = unverified.data.object as Stripe.Checkout.Session;
+      claimed = unverified.data.object as Stripe.Checkout.Session | Stripe.Charge;
       testEvent = unverified.livemode === false;
     } catch {
       return new Response("Invalid JSON", { status: 400 });
     }
 
-    const claimedChallengeId = session.metadata?.challengeId;
+    let claimedChallengeId = claimed.metadata?.challengeId;
+    if (isRefund && !claimedChallengeId && typeof claimed.payment_intent === "string") {
+      claimedChallengeId =
+        (await ctx.runQuery(internal.queries.paymentConfigInternal.getChallengeIdForPayment, {
+          stripePaymentIntentId: claimed.payment_intent,
+        })) ?? undefined;
+    }
     if (!claimedChallengeId) {
-      return new Response("OK - no challenge metadata", { status: 200 });
+      return new Response("OK - not a challenge payment", { status: 200 });
     }
 
     const config = await ctx.runQuery(internal.queries.paymentConfigInternal.getConfigForWebhook, {
@@ -106,6 +115,23 @@ http.route({
     }
 
     try {
+      if (event.type === "charge.refunded") {
+        const charge = event.data.object;
+        const result = await ctx.runMutation(internal.mutations.payments.handleRefund, {
+          // The secret that signed this event belongs to this challenge
+          challengeId: claimedChallengeId as Id<"challenges">,
+          stripePaymentIntentId: charge.payment_intent as string,
+          amountInCents: charge.amount,
+          refundedAmountInCents: charge.amount_refunded,
+        });
+        if (!result.success) {
+          // The refund can arrive before the payment. An error makes Stripe retry.
+          console.error("No payment to refund for challenge:", claimedChallengeId);
+          return new Response("Payment not found", { status: 500 });
+        }
+        return new Response("OK", { status: 200 });
+      }
+
       const checkout = event.data.object as Stripe.Checkout.Session;
       const challengeId = checkout.metadata!.challengeId as Id<"challenges">;
 
