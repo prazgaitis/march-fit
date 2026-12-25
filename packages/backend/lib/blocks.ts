@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { isChallengeAdmin } from "./challengeAdmin";
 
 type Ctx = Pick<QueryCtx | MutationCtx, "db">;
 
@@ -45,24 +46,8 @@ export async function hiddenUserIds(
       .collect(),
   ]);
   const hidden = new Set(mine.map((row) => row.blockedId));
-  if (theirs.length && !(challengeId && (await runsChallenge(ctx, viewer, challengeId)))) {
+  if (theirs.length && !(challengeId && (await isChallengeAdmin(ctx, viewer, challengeId)))) {
     for (const row of theirs) hidden.add(row.blockerId);
   }
   return hidden;
-}
-
-export async function runsChallenge(
-  ctx: Ctx,
-  user: Doc<"users">,
-  challengeId: Id<"challenges">,
-): Promise<boolean> {
-  if (user.role === "admin") return true;
-  if ((await ctx.db.get(challengeId))?.creatorId === user._id) return true;
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId),
-    )
-    .first();
-  return participation?.role === "admin" && !participation.leftAt;
 }

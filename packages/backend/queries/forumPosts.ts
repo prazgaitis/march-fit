@@ -1,8 +1,9 @@
 import { query, internalQuery } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { getCurrentUser } from "../lib/ids";
-import { hiddenUserIds, runsChallenge } from "../lib/blocks";
+import { hiddenUserIds } from "../lib/blocks";
 import { canViewChallenge, emptyPage } from "../lib/challengeAccess";
 
 /**
@@ -100,7 +101,7 @@ export const getById = query({
     const hidden = await hiddenUserIds(ctx, currentUser, post.challengeId);
     if (
       hidden.has(post.userId) &&
-      !(currentUser && (await runsChallenge(ctx, currentUser, post.challengeId)))
+      !(currentUser && (await isChallengeAdmin(ctx, currentUser, post.challengeId)))
     ) {
       return null;
     }
@@ -162,20 +163,9 @@ export const getById = query({
       : false;
 
     // Check admin status
-    let isAdmin = false;
-    if (currentUser) {
-      if (currentUser.role === "admin" || challenge.creatorId === currentUser._id) {
-        isAdmin = true;
-      } else {
-        const participation = await ctx.db
-          .query("userChallenges")
-          .withIndex("userChallengeUnique", (q) =>
-            q.eq("userId", currentUser._id).eq("challengeId", post.challengeId)
-          )
-          .first();
-        isAdmin = participation?.role === "admin";
-      }
-    }
+    const isAdmin = currentUser
+      ? await isChallengeAdmin(ctx, currentUser, post.challengeId)
+      : false;
 
     return {
       post,
@@ -216,16 +206,7 @@ export const listForAdmin = query({
       throw new Error("Challenge not found");
     }
 
-    let isAdmin = user.role === "admin" || challenge.creatorId === user._id;
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", args.challengeId)
-        )
-        .first();
-      isAdmin = participation?.role === "admin";
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, args.challengeId);
 
     if (!isAdmin) {
       throw new Error("Not authorized");
@@ -381,7 +362,7 @@ export const getByIdInternal = internalQuery({
     const hidden = await hiddenUserIds(ctx, currentUser, post.challengeId);
     if (
       hidden.has(post.userId) &&
-      !(currentUser && (await runsChallenge(ctx, currentUser, post.challengeId)))
+      !(currentUser && (await isChallengeAdmin(ctx, currentUser, post.challengeId)))
     ) {
       return null;
     }
@@ -441,20 +422,9 @@ export const getByIdInternal = internalQuery({
       ? upvotes.some((u) => u.userId === currentUser._id)
       : false;
 
-    let isAdmin = false;
-    if (currentUser) {
-      if (currentUser.role === "admin" || challenge.creatorId === currentUser._id) {
-        isAdmin = true;
-      } else {
-        const participation = await ctx.db
-          .query("userChallenges")
-          .withIndex("userChallengeUnique", (q) =>
-            q.eq("userId", currentUser._id).eq("challengeId", post.challengeId)
-          )
-          .first();
-        isAdmin = participation?.role === "admin";
-      }
-    }
+    const isAdmin = currentUser
+      ? await isChallengeAdmin(ctx, currentUser, post.challengeId)
+      : false;
 
     return {
       post,

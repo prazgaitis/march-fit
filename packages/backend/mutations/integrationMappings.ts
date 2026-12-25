@@ -1,5 +1,6 @@
 import { mutation } from "../_generated/server";
 import { v } from "convex/values";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
 
 /**
@@ -22,20 +23,8 @@ export const upsert = mutation({
       throw new Error("Challenge not found");
     }
 
-    // Check if user is admin or creator
-    const isAdmin = user.role === "admin" || challenge.creatorId === user._id;
-    if (!isAdmin) {
-      // Check if user is a challenge admin
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", args.challengeId)
-        )
-        .first();
-
-      if (!participation || participation.role !== "admin") {
-        throw new Error("Not authorized to manage integration mappings");
-      }
+    if (!(await isChallengeAdmin(ctx, user, args.challengeId))) {
+      throw new Error("Not authorized to manage integration mappings");
     }
 
     // Verify activity type belongs to this challenge
@@ -102,19 +91,8 @@ export const remove = mutation({
       throw new Error("Challenge not found");
     }
 
-    // Check if user is admin or creator
-    const isAdmin = user.role === "admin" || challenge.creatorId === user._id;
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", mapping.challengeId)
-        )
-        .first();
-
-      if (!participation || participation.role !== "admin") {
-        throw new Error("Not authorized to manage integration mappings");
-      }
+    if (!(await isChallengeAdmin(ctx, user, mapping.challengeId))) {
+      throw new Error("Not authorized to manage integration mappings");
     }
 
     await ctx.db.delete(args.mappingId);

@@ -2,6 +2,7 @@ import { mutation } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
 import { notifyFeedbackAdmins } from "../lib/feedbackNotifications";
 import { insertNotification } from "../lib/notifications";
@@ -32,33 +33,6 @@ async function assertParticipant(
 
   if (!participation) {
     throw new Error("Must be a challenge participant");
-  }
-}
-
-async function assertChallengeAdmin(
-  ctx: MutationCtx,
-  userId: Id<"users">,
-  challengeId: Id<"challenges">,
-  userRole: "user" | "admin"
-) {
-  if (userRole === "admin") return;
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  if (challenge.creatorId === userId) return;
-
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q) =>
-      q.eq("userId", userId).eq("challengeId", challengeId)
-    )
-    .first();
-
-  if (participation?.role !== "admin") {
-    throw new Error("Not authorized - challenge admin required");
   }
 }
 
@@ -114,7 +88,7 @@ export const markFixed = mutation({
       throw new Error("Feedback not found");
     }
 
-    await assertChallengeAdmin(ctx, user._id, entry.challengeId, user.role);
+    await requireChallengeAdmin(ctx, entry.challengeId);
 
     if (entry.status === "fixed") {
       return { success: true };
@@ -145,7 +119,7 @@ export const updateByAdmin = mutation({
       throw new Error("Feedback not found");
     }
 
-    await assertChallengeAdmin(ctx, user._id, entry.challengeId, user.role);
+    await requireChallengeAdmin(ctx, entry.challengeId);
 
     if (args.status === undefined && args.adminResponse === undefined) {
       throw new Error("At least one field is required: status or adminResponse");

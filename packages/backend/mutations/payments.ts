@@ -2,7 +2,7 @@ import { mutation, internalMutation, type MutationCtx } from "../_generated/serv
 import { internal } from "../_generated/api";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { requireCurrentUser } from "../lib/ids";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Schedule on_signup emails if any enabled sequences exist for the challenge.
@@ -82,26 +82,7 @@ export const clearTestPayment = mutation({
   },
   handler: async (ctx, args) => {
     // Auth: require challenge admin
-    const currentUser = await requireCurrentUser(ctx);
-
-    const challenge = await ctx.db.get(args.challengeId);
-    if (!challenge) {
-      throw new Error("Challenge not found");
-    }
-
-    const isGlobalAdmin = currentUser.role === "admin";
-    const isCreator = challenge.creatorId === currentUser._id;
-    const adminParticipation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", currentUser._id).eq("challengeId", args.challengeId)
-      )
-      .first();
-    const isChallengeAdmin = adminParticipation?.role === "admin";
-
-    if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-      throw new Error("Not authorized - challenge admin required");
-    }
+    await requireChallengeAdmin(ctx, args.challengeId);
 
     // Verify test mode is enabled
     const paymentConfig = await ctx.db

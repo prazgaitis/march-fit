@@ -2,50 +2,8 @@ import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { isChallengeAdmin, requireChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
-
-async function getAdminStatus(
-  ctx: QueryCtx,
-  userId: Id<"users">,
-  challengeId: Id<"challenges">
-) {
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  if (challenge.creatorId === userId) {
-    return { isParticipant: true, isAdmin: true };
-  }
-
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q) =>
-      q.eq("userId", userId).eq("challengeId", challengeId)
-    )
-    .first();
-
-  return {
-    isParticipant: !!participation,
-    isAdmin: participation?.role === "admin",
-  };
-}
-
-async function assertChallengeAdmin(
-  ctx: QueryCtx,
-  userId: Id<"users">,
-  challengeId: Id<"challenges">,
-  userRole: "user" | "admin"
-) {
-  if (userRole === "admin") {
-    return;
-  }
-
-  const { isAdmin } = await getAdminStatus(ctx, userId, challengeId);
-  if (!isAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-}
 
 async function buildFeedbackRows(
   ctx: QueryCtx,
@@ -112,9 +70,15 @@ export const listByChallenge = query({
       throw new Error("Challenge not found");
     }
 
-    const { isParticipant, isAdmin } = await getAdminStatus(ctx, user._id, args.challengeId);
+    const isAdmin = await isChallengeAdmin(ctx, user, args.challengeId);
+    const participation = await ctx.db
+      .query("userChallenges")
+      .withIndex("userChallengeUnique", (q) =>
+        q.eq("userId", user._id).eq("challengeId", args.challengeId)
+      )
+      .first();
 
-    if (!isParticipant && user.role !== "admin") {
+    if (!participation && !isAdmin) {
       throw new Error("Must be a challenge participant");
     }
 
@@ -122,7 +86,7 @@ export const listByChallenge = query({
 
     return {
       items: rows,
-      canMarkFixed: isAdmin || user.role === "admin",
+      canMarkFixed: isAdmin,
     };
   },
 });
@@ -134,7 +98,7 @@ export const listForAdmin = query({
   handler: async (ctx, args) => {
     const user = await requireCurrentUser(ctx);
 
-    await assertChallengeAdmin(ctx, user._id, args.challengeId, user.role);
+    await requireChallengeAdmin(ctx, args.challengeId);
     return { items: await buildFeedbackRows(ctx, args.challengeId, user._id) };
   },
 });

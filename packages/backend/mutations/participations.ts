@@ -2,38 +2,9 @@ import { internalMutation, mutation } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { hasActiveAdminRole, requireChallengeAdmin } from "../lib/challengeAdmin";
 import { getCurrentUser, isDeletedSignIn, requireCurrentUser } from "../lib/ids";
 import { isPaymentRequired } from "../lib/payments";
-
-// Helper to check if user is challenge admin (mirrors challenges.ts)
-async function requireChallengeAdmin(
-  ctx: { db: any; auth: any },
-  challengeId: Id<"challenges">
-) {
-  const user = await requireCurrentUser(ctx as any);
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId)
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-
-  return user;
-}
 
 // Internal mutation for seeding
 export const create = internalMutation({
@@ -229,7 +200,7 @@ export const join = mutation({
       .withIndex("challengeId", (q) => q.eq("challengeId", args.challengeId))
       .collect();
     for (const p of adminParticipations) {
-      if (p.role === "admin" && !notifiedForJoin.has(String(p.userId))) {
+      if (hasActiveAdminRole(p) && !notifiedForJoin.has(String(p.userId))) {
         notifiedForJoin.add(String(p.userId));
         await ctx.db.insert("notifications", {
           userId: p.userId,

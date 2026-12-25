@@ -4,7 +4,7 @@ import type { Id, Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser, requireCurrentUser } from "../lib/ids";
-import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import { isChallengeAdmin, isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
 import { hiddenUserIds } from "../lib/blocks";
 import { canViewActivity, emptyPage } from "../lib/challengeAccess";
 
@@ -158,24 +158,7 @@ export const getByFlaggedActivity = query({
     if (!activity) throw new Error("Activity not found");
 
     // Check if user is admin for the challenge
-    let isAdmin = user.role === "admin";
-    if (!isAdmin) {
-      const challenge = await ctx.db.get(activity.challengeId);
-      if (challenge && challenge.creatorId === user._id) {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", activity.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, activity.challengeId);
 
     let flaggedComments = await ctx.db
       .query("comments")

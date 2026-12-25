@@ -1,6 +1,7 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { getCurrentUser } from "../lib/ids";
 import { notDeleted } from "../lib/activityFilters";
 import { formatDateOnlyFromUtcMs } from "../lib/dateOnly";
@@ -691,22 +692,7 @@ export const getWrappedPreview = query({
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) return null;
 
-    let isAdmin = currentUser.role === "admin";
-    if (!isAdmin && challenge.creatorId === currentUser._id) {
-      isAdmin = true;
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q: any) =>
-          q.eq("userId", currentUser._id).eq("challengeId", args.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) return null;
+    if (!(await isChallengeAdmin(ctx, currentUser, args.challengeId))) return null;
 
     return computeWrappedData(ctx, args.userId, args.challengeId);
   },

@@ -1,4 +1,5 @@
 import { internalQuery } from "../_generated/server";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { v } from "convex/values";
 
 /**
@@ -203,21 +204,8 @@ export const checkChallengeAdmin = internalQuery({
       return { isAdmin: false, error: "Challenge not found" };
     }
 
-    // Check if global admin or challenge creator
-    const isGlobalAdmin = user.role === "admin";
-    const isCreator = challenge.creatorId === user._id;
-
-    // Check challenge-specific admin role
-    const participation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", user._id).eq("challengeId", args.challengeId)
-      )
-      .first();
-    const isChallengeAdmin = participation?.role === "admin";
-
     return {
-      isAdmin: isGlobalAdmin || isCreator || isChallengeAdmin,
+      isAdmin: await isChallengeAdmin(ctx, user, args.challengeId),
       error: null,
     };
   },
