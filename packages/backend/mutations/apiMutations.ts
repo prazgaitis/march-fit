@@ -6,6 +6,7 @@
  * authenticates via API key and passes the resolved userId here.
  */
 import { internalMutation } from "../_generated/server";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { extractMentionedUserIds } from "../lib/mentions";
@@ -512,21 +513,7 @@ export const updateParticipantRoleForUser = internalMutation({
     const challenge = await ctx.db.get(args.challengeId);
     if (!challenge) throw new Error("Challenge not found");
 
-    const isGlobalAdmin = actor.role === "admin";
-    const isCreator = challenge.creatorId === actor._id;
-
-    let isChallengeAdmin = false;
-    if (!isGlobalAdmin && !isCreator) {
-      const actorParticipation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", args.userId).eq("challengeId", args.challengeId)
-        )
-        .first();
-      isChallengeAdmin = actorParticipation?.role === "admin";
-    }
-
-    if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
+    if (!(await isChallengeAdmin(ctx, actor, args.challengeId))) {
       throw new Error("Not authorized - challenge admin required");
     }
 
@@ -725,19 +712,7 @@ export const createFeedbackCommentForUser = internalMutation({
       const challenge = await ctx.db.get(feedback.challengeId);
       if (!challenge) throw new Error("Challenge not found");
 
-      const isGlobalAdmin = user.role === "admin";
-      const isCreator = challenge.creatorId === user._id;
-      let isChallengeAdmin = false;
-      if (!isGlobalAdmin && !isCreator) {
-        const participation = await ctx.db
-          .query("userChallenges")
-          .withIndex("userChallengeUnique", (q) =>
-            q.eq("userId", args.userId).eq("challengeId", feedback.challengeId)
-          )
-          .first();
-        isChallengeAdmin = participation?.role === "admin";
-      }
-      if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
+      if (!(await isChallengeAdmin(ctx, user, feedback.challengeId))) {
         throw new Error("Not authorized - must be reporter or challenge admin");
       }
     }
@@ -1239,24 +1214,7 @@ export const updateForumPostForUser = internalMutation({
     if (!post || post.deletedAt) throw new Error("Post not found");
 
     const isAuthor = post.userId === user._id;
-    let isAdmin = user.role === "admin";
-    if (!isAdmin) {
-      const challenge = await ctx.db.get(post.challengeId);
-      if (challenge && challenge.creatorId === user._id) {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAuthor && !isAdmin) {
       throw new Error("Not authorized to edit this post");
@@ -1294,24 +1252,7 @@ export const removeForumPostForUser = internalMutation({
     if (!post || post.deletedAt) throw new Error("Post not found");
 
     const isAuthor = post.userId === user._id;
-    let isAdmin = user.role === "admin";
-    if (!isAdmin) {
-      const challenge = await ctx.db.get(post.challengeId);
-      if (challenge && challenge.creatorId === user._id) {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAuthor && !isAdmin) {
       throw new Error("Not authorized to delete this post");
@@ -1380,16 +1321,7 @@ export const toggleForumPinForUser = internalMutation({
     const challenge = await ctx.db.get(post.challengeId);
     if (!challenge) throw new Error("Challenge not found");
 
-    let isAdmin = user.role === "admin" || challenge.creatorId === user._id;
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      isAdmin = participation?.role === "admin";
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAdmin) {
       throw new Error("Only admins can pin posts");

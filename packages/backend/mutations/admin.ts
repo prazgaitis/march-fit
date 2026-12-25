@@ -1,6 +1,7 @@
-import { internalMutation, mutation } from "../_generated/server";
+import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { v } from "convex/values";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
 import type { Id } from "../_generated/dataModel";
 import { reportLatencyIfExceeded } from "../lib/latencyMonitoring";
@@ -12,34 +13,17 @@ import { applyWeeklyCategoryPointsDeltaFromDate } from "../lib/weeklyCategoryPoi
 import { extractActivityMetricValue } from "../lib/scoring";
 
 async function requireChallengeAdminForActivity(
-  ctx: { db: any; auth: any },
+  ctx: MutationCtx,
   activityId: Id<"activities">,
 ) {
-  const user = await requireCurrentUser(ctx as any);
+  const user = await requireCurrentUser(ctx);
 
   const activity = await ctx.db.get(activityId);
   if (!activity || activity.deletedAt) {
     throw new Error("Activity not found");
   }
 
-  const challenge = await ctx.db.get(activity.challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", activity.challengeId),
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
+  await requireChallengeAdmin(ctx, activity.challengeId);
 
   return { user, activity };
 }
@@ -501,25 +485,7 @@ export const adminLogActivityForUser = mutation({
   handler: async (ctx, args) => {
     const startedAt = Date.now();
     try {
-      const admin = await requireCurrentUser(ctx as any);
-
-      // Check admin access
-      const challenge = await ctx.db.get(args.challengeId);
-      if (!challenge) throw new Error("Challenge not found");
-
-      const isGlobalAdmin = admin.role === "admin";
-      const isCreator = (challenge as any).creatorId === admin._id;
-      const adminParticipation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q: any) =>
-          q.eq("userId", admin._id).eq("challengeId", args.challengeId),
-        )
-        .first();
-      const isChallengeAdmin = adminParticipation?.role === "admin";
-
-      if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-        throw new Error("Not authorized - challenge admin required");
-      }
+      await requireChallengeAdmin(ctx, args.challengeId);
 
       const result = await ctx.runMutation(
         internal.mutations.activities.logForUserInternal,

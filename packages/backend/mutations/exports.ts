@@ -1,39 +1,6 @@
 import { mutation, internalMutation } from "../_generated/server";
 import { v } from "convex/values";
-import { requireCurrentUser } from "../lib/ids";
-import type { Id } from "../_generated/dataModel";
-
-/**
- * Helper to check if user is challenge admin.
- */
-async function requireChallengeAdmin(
-  ctx: { db: any; auth: any },
-  challengeId: Id<"challenges">,
-) {
-  const user = await requireCurrentUser(ctx as any);
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId),
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-
-  return { user, challenge };
-}
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Request a new CSV export for a challenge.

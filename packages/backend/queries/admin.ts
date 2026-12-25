@@ -3,6 +3,7 @@ import { query, internalQuery, type QueryCtx } from "../_generated/server";
 import { v, type ObjectType } from "convex/values";
 import { coerceDateOnlyToString, dateOnlyToUtcMs } from "../lib/dateOnly";
 import { notDeleted } from "../lib/activityFilters";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { getCurrentUser } from "../lib/ids";
 import {
   FOLLOWING_BOOST,
@@ -20,31 +21,12 @@ async function getChallengeAdminUser(
     return null;
   }
 
-  if (user.role === "admin") {
-    return user;
-  }
-
   const challenge = await ctx.db.get(challengeId);
   if (!challenge) {
     throw new Error("Challenge not found");
   }
 
-  if (challenge.creatorId === user._id) {
-    return user;
-  }
-
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId),
-    )
-    .first();
-
-  if (participation?.role === "admin") {
-    return user;
-  }
-
-  return null;
+  return (await isChallengeAdmin(ctx, user, challengeId)) ? user : null;
 }
 
 /**

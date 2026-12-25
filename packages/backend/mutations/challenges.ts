@@ -1,41 +1,9 @@
 import { logActivityWithLifecycle } from "../lib/activityLifecycle";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
 import { dateOnlyToUtcMs } from "../lib/dateOnly";
-
-// Helper to check if user is challenge admin
-async function requireChallengeAdmin(
-  ctx: { db: any; auth: any },
-  challengeId: Id<"challenges">
-) {
-  const user = await requireCurrentUser(ctx as any);
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  // Check if global admin or challenge creator
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-
-  // Check challenge-specific admin role
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId)
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-
-  return { user, challenge };
-}
 
 // Internal mutation for seeding
 export const create = internalMutation({

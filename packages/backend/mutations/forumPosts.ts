@@ -2,6 +2,7 @@ import { insertNotification } from "../lib/notifications";
 import { internalMutation, mutation } from "../_generated/server";
 import { v } from "convex/values";
 import { isBlockedBetween } from "../lib/blocks";
+import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { requireCurrentUser } from "../lib/ids";
 import { extractMentionedUserIds } from "../lib/mentions";
 import { internal } from "../_generated/api";
@@ -137,24 +138,7 @@ export const update = mutation({
 
     // Check authorization: author or admin
     const isAuthor = post.userId === user._id;
-    let isAdmin = user.role === "admin";
-    if (!isAdmin) {
-      const challenge = await ctx.db.get(post.challengeId);
-      if (challenge && challenge.creatorId === user._id) {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAuthor && !isAdmin) {
       throw new Error("Not authorized to edit this post");
@@ -193,24 +177,7 @@ export const remove = mutation({
 
     // Check authorization: author or admin
     const isAuthor = post.userId === user._id;
-    let isAdmin = user.role === "admin";
-    if (!isAdmin) {
-      const challenge = await ctx.db.get(post.challengeId);
-      if (challenge && challenge.creatorId === user._id) {
-        isAdmin = true;
-      }
-    }
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      if (participation?.role === "admin") {
-        isAdmin = true;
-      }
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAuthor && !isAdmin) {
       throw new Error("Not authorized to delete this post");
@@ -298,16 +265,7 @@ export const togglePin = mutation({
       throw new Error("Challenge not found");
     }
 
-    let isAdmin = user.role === "admin" || challenge.creatorId === user._id;
-    if (!isAdmin) {
-      const participation = await ctx.db
-        .query("userChallenges")
-        .withIndex("userChallengeUnique", (q) =>
-          q.eq("userId", user._id).eq("challengeId", post.challengeId)
-        )
-        .first();
-      isAdmin = participation?.role === "admin";
-    }
+    const isAdmin = await isChallengeAdmin(ctx, user, post.challengeId);
 
     if (!isAdmin) {
       throw new Error("Only admins can pin posts");

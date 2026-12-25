@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { hasActiveAdminRole } from "./challengeAdmin";
 import { insertNotification } from "./notifications";
 
 /** Tells the challenge's admins that a member sent feedback or answered a reply. */
@@ -16,7 +17,7 @@ export async function notifyFeedbackAdmins(
     .withIndex("challengeId", (q) => q.eq("challengeId", feedback.challengeId))
     .collect();
   const admins = new Set(
-    members.filter((m) => m.role === "admin").map((m) => m.userId),
+    members.filter(hasActiveAdminRole).map((m) => m.userId),
   );
   if (challenge) admins.add(challenge.creatorId);
   // A reported admin never hears about it. If that leaves nobody, site admins do.

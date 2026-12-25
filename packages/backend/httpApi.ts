@@ -8,6 +8,7 @@ import { httpAction } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
 import { hashApiKey, needsUsageUpdate } from "./lib/apiKey";
+import { hasActiveAdminRole } from "./lib/challengeAdmin";
 import {
   reportBackendSentryEvent,
   reportLatencyIfExceeded,
@@ -134,7 +135,7 @@ async function checkChallengeAdmin(
     internal.queries.participations.getByUserAndChallengeInternal,
     { userId, challengeId }
   );
-  return participation?.role === "admin" && !participation.leftAt;
+  return hasActiveAdminRole(participation);
 }
 
 /** The API key stands in for a sign-in, so check membership against its owner. */

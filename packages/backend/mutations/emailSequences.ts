@@ -1,42 +1,9 @@
 import { mutation, internalMutation } from "../_generated/server";
 import { v } from "convex/values";
-import type { Id } from "../_generated/dataModel";
 import { resend } from "../lib/resend";
 import { DEFAULT_EMAIL_PLAN } from "../lib/defaultEmailPlan";
 import { DEFAULT_FROM_EMAIL } from "../lib/emailTemplate";
-import { requireCurrentUser } from "../lib/ids";
-
-// Helper to check if user is challenge admin
-async function requireChallengeAdmin(
-  ctx: { db: any; auth: any },
-  challengeId: Id<"challenges">,
-) {
-  const user = await requireCurrentUser(ctx as any);
-
-  const challenge = await ctx.db.get(challengeId);
-  if (!challenge) {
-    throw new Error("Challenge not found");
-  }
-
-  // Check if global admin or challenge creator
-  const isGlobalAdmin = user.role === "admin";
-  const isCreator = challenge.creatorId === user._id;
-
-  // Check challenge-specific admin role
-  const participation = await ctx.db
-    .query("userChallenges")
-    .withIndex("userChallengeUnique", (q: any) =>
-      q.eq("userId", user._id).eq("challengeId", challengeId),
-    )
-    .first();
-  const isChallengeAdmin = participation?.role === "admin";
-
-  if (!isGlobalAdmin && !isCreator && !isChallengeAdmin) {
-    throw new Error("Not authorized - challenge admin required");
-  }
-
-  return { user, challenge };
-}
+import { requireChallengeAdmin } from "../lib/challengeAdmin";
 
 /**
  * Create a new email sequence

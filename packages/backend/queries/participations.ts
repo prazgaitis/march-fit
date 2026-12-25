@@ -7,7 +7,11 @@ import type { Id } from "../_generated/dataModel";
 import { dateOnlyToUtcMs } from "../lib/dateOnly";
 import { findBlock, hiddenUserIds } from "../lib/blocks";
 import { canViewChallenge } from "../lib/challengeAccess";
-import { isCurrentUserChallengeAdmin } from "../lib/challengeAdmin";
+import {
+  hasActiveAdminRole,
+  isChallengeAdmin,
+  isCurrentUserChallengeAdmin,
+} from "../lib/challengeAdmin";
 import type { ObjectType } from "convex/values";
 
 /** The join page works signed out, but a private challenge needs an invite. */
@@ -427,30 +431,21 @@ export const isUserChallengeAdmin = query({
       return { isAdmin: false, reason: null };
     }
 
-    // Check if global admin
     if (user.role === "admin") {
       return { isAdmin: true, reason: "global_admin" as const };
     }
+    if (!(await isChallengeAdmin(ctx, user, args.challengeId))) {
+      return { isAdmin: false, reason: null };
+    }
 
-    // Check if challenge creator
     const challenge = await ctx.db.get(args.challengeId);
-    if (challenge && challenge.creatorId === user._id) {
-      return { isAdmin: true, reason: "creator" as const };
-    }
-
-    // Check if has admin role in participation
-    const participation = await ctx.db
-      .query("userChallenges")
-      .withIndex("userChallengeUnique", (q) =>
-        q.eq("userId", user._id).eq("challengeId", args.challengeId)
-      )
-      .first();
-
-    if (participation?.role === "admin") {
-      return { isAdmin: true, reason: "challenge_admin" as const };
-    }
-
-    return { isAdmin: false, reason: null };
+    return {
+      isAdmin: true,
+      reason:
+        challenge?.creatorId === user._id
+          ? ("creator" as const)
+          : ("challenge_admin" as const),
+    };
   },
 });
 
@@ -525,7 +520,7 @@ export const debugAdminStatus = query({
       adminChecks: {
         isGlobalAdmin: user.role === "admin",
         isCreator: challenge?.creatorId === user._id,
-        isParticipationAdmin: participation?.role === "admin",
+        isParticipationAdmin: hasActiveAdminRole(participation),
       }
     };
   },
