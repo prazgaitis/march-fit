@@ -354,7 +354,7 @@ export function ActivityTypesList({
                         {(type.maxPerChallenge || type.validWeeks) && (
                           <div className="mt-2 flex flex-wrap gap-2">
                             {type.maxPerChallenge && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-xs text-purple-400">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-500/15 px-2 py-0.5 text-xs text-zinc-300">
                                 <Lock className="h-3 w-3" />
                                 {type.maxPerChallenge === 1 ? "One-time only" : `Max ${type.maxPerChallenge}x`}
                               </span>
@@ -382,7 +382,7 @@ export function ActivityTypesList({
                                         ? (i === 0 ? `≤${tier.maxValue}` : `≤${tier.maxValue}`)
                                         : "Default"}
                                     </span>
-                                    <span className="font-mono text-indigo-400">{tier.points} pts</span>
+                                    <span className="font-mono text-gold">{tier.points} pts</span>
                                   </div>
                                 ))}
                               </div>
@@ -391,7 +391,7 @@ export function ActivityTypesList({
                             // Completion scoring
                             <div>
                               <p className="text-zinc-300">
-                                <span className="font-mono font-semibold text-indigo-400">
+                                <span className="font-mono font-semibold text-gold">
                                   +{config.fixedPoints || config.points || 0}
                                 </span>
                                 <span className="text-zinc-500"> points per completion</span>
@@ -415,7 +415,7 @@ export function ActivityTypesList({
                               <p className="text-zinc-300">
                                 <span className={cn(
                                   "font-mono font-semibold",
-                                  type.isNegative ? "text-red-400" : "text-indigo-400"
+                                  type.isNegative ? "text-red-400" : "text-gold"
                                 )}>
                                   {type.isNegative ? "−" : ""}{ppu}
                                 </span>
@@ -429,7 +429,7 @@ export function ActivityTypesList({
                             <p className="text-zinc-300">
                               <span className={cn(
                                 "font-mono font-semibold",
-                                type.isNegative ? "text-red-400" : "text-indigo-400"
+                                type.isNegative ? "text-red-400" : "text-gold"
                               )}>
                                 {type.isNegative ? "−" : "+"}{config.points || config.fixedPoints}
                               </span>
@@ -443,7 +443,7 @@ export function ActivityTypesList({
                         {/* Bonus thresholds */}
                         {type.bonusThresholds && type.bonusThresholds.length > 0 && (
                           <div className="mt-3 space-y-1">
-                            <p className="text-xs font-medium uppercase tracking-wide text-zinc-600">Distance Bonuses</p>
+                            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Distance Bonuses</p>
                             {type.bonusThresholds.map((bonus, i) => (
                               <div key={i} className="flex items-center gap-2 text-sm text-gold">
                                 <Trophy className="h-3 w-3" />
@@ -479,7 +479,7 @@ export function ActivityTypesList({
                         {/* Variants list */}
                         {hasVariants && (
                           <div className="mt-3">
-                            <p className="text-xs font-medium uppercase tracking-wide text-zinc-600 mb-2">
+                            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 mb-2">
                               Options
                             </p>
                             <div className="grid gap-1">
@@ -498,7 +498,7 @@ export function ActivityTypesList({
                                   </div>
                                 ))}
                               {config.variants && Object.keys(config.variants).length > 5 && (
-                                <p className="text-xs text-zinc-600 mt-1">
+                                <p className="text-xs text-zinc-500 mt-1">
                                   +{Object.keys(config.variants).length - 5} more options
                                 </p>
                               )}

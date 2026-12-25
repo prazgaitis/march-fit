@@ -160,7 +160,7 @@ export function FlaggedActivityDetailContent({
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <p className="text-sm font-medium text-zinc-400">Activity not found</p>
-        <p className="mt-1 text-xs text-zinc-600">
+        <p className="mt-1 text-xs text-zinc-500">
           It may have been deleted.
         </p>
       </div>

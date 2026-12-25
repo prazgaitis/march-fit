@@ -7,7 +7,7 @@ export default function FlaggedActivitiesPage() {
       <p className="text-sm font-medium text-zinc-400">
         Select a flagged activity to review
       </p>
-      <p className="mt-1 text-xs text-zinc-600">
+      <p className="mt-1 text-xs text-zinc-500">
         Choose an item from the list to see its details and take action.
       </p>
     </div>

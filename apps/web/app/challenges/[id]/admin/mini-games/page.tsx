@@ -326,7 +326,7 @@ export default function MiniGamesAdminPage() {
                     setNewGame((prev) => ({ ...prev, name: e.target.value }))
                   }
                   placeholder="e.g., Partner Week #1"
-                  className="border-zinc-700 bg-zinc-800 text-zinc-200 placeholder:text-zinc-600"
+                  className="border-zinc-700 bg-zinc-800 text-zinc-200 placeholder:text-zinc-500"
                 />
               </div>
 
@@ -443,7 +443,7 @@ export default function MiniGamesAdminPage() {
         <div className="rounded border border-zinc-800 bg-zinc-900 p-8 text-center">
           <Gamepad2 className="mx-auto h-8 w-8 text-zinc-600" />
           <div className="mt-2 text-sm text-zinc-400">No mini-games yet</div>
-          <div className="mt-1 text-xs text-zinc-600">
+          <div className="mt-1 text-xs text-zinc-500">
             Create a mini-game to add variety to your challenge
           </div>
         </div>

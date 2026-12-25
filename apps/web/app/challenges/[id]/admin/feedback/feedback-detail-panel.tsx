@@ -18,7 +18,7 @@ export function FeedbackDetailPanel({ challengeId }: FeedbackDetailPanelProps) {
         <p className="text-sm font-medium text-zinc-400">
           Select a feedback item to review
         </p>
-        <p className="mt-1 text-xs text-zinc-600">
+        <p className="mt-1 text-xs text-zinc-500">
           Choose an item from the list to see its details and respond.
         </p>
       </div>

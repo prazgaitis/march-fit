@@ -30,7 +30,7 @@ const paymentStatusStyles: Record<string, string> = {
 };
 
 const roleStyles: Record<string, string> = {
-  admin: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
+  admin: "bg-primary/15 text-primary border-primary/30",
   member: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
 };
 
@@ -169,15 +169,15 @@ export default function AdminParticipantsPage() {
             placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7 w-48 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-primary/50 focus:outline-none"
+            className="h-7 w-48 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-500 focus:border-primary/50 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Table */}
-      <div className="rounded border border-zinc-800 bg-zinc-900">
+      <div className="overflow-x-auto rounded border border-zinc-800 bg-zinc-900">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
+        <div className="grid min-w-[960px] grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
           <div className="col-span-1">
             <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
               #
@@ -214,7 +214,7 @@ export default function AdminParticipantsPage() {
         </div>
 
         {/* Table Body */}
-        <div className="divide-y divide-zinc-800/50">
+        <div className="min-w-[960px] divide-y divide-zinc-800/50">
           {sorted.length > 0 ? (
             sorted.map((participant, index) => (
               <div
@@ -222,12 +222,12 @@ export default function AdminParticipantsPage() {
                 className="grid grid-cols-12 items-center gap-2 px-3 py-2 hover:bg-zinc-800/30"
               >
                 <div className="col-span-1">
-                  <span className="font-mono text-xs text-zinc-600">
+                  <span className="font-mono text-xs text-zinc-500">
                     {index + 1}
                   </span>
                 </div>
                 <div className="col-span-3 flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800">
+                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-zinc-800">
                     {participant.user.avatarUrl ? (
                       <img
                         src={participant.user.avatarUrl}
@@ -282,7 +282,7 @@ export default function AdminParticipantsPage() {
                 <div className="col-span-2 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Trophy className="h-3 w-3 text-gold" />
-                    <span className="font-mono text-sm text-emerald-400">
+                    <span className="font-mono text-sm text-gold">
                       {participant.stats.totalPoints.toFixed(1)}
                     </span>
                   </div>
@@ -322,7 +322,7 @@ export default function AdminParticipantsPage() {
                       "text-xs hover:underline",
                       participant.role === "admin"
                         ? "text-red-400 hover:text-red-300"
-                        : "text-indigo-400 hover:text-indigo-300"
+                        : "text-primary hover:text-primary/80"
                     )}
                   >
                     {participant.role === "admin" ? "Remove Admin" : "Make Admin"}
@@ -347,7 +347,7 @@ export default function AdminParticipantsPage() {
               </div>
             ))
           ) : (
-            <div className="px-3 py-8 text-center text-xs text-zinc-600">
+            <div className="px-3 py-8 text-center text-xs text-zinc-500">
               {search ? "No participants match your search" : "No participants yet"}
             </div>
           )}
@@ -359,7 +359,7 @@ export default function AdminParticipantsPage() {
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
             <span className="text-zinc-500">Total Points</span>
-            <span className="font-mono text-emerald-400">
+            <span className="font-mono text-gold">
               {sorted.reduce((sum, p) => sum + p.stats.totalPoints, 0).toFixed(1)}
             </span>
           </div>

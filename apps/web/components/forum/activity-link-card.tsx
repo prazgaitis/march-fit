@@ -35,7 +35,7 @@ export function ActivityLinkCard({ activityId }: ActivityLinkCardProps) {
       className="my-2 block rounded-md border border-zinc-800 bg-zinc-900/50 p-3 transition-colors hover:border-zinc-700 hover:bg-zinc-900"
     >
       <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-400">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Zap className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">

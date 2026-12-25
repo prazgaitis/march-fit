@@ -392,7 +392,7 @@ function AchievementForm({
         <div className="space-y-2">
           <Label className="text-xs text-zinc-400">
             Unit Conversions{" "}
-            <span className="text-zinc-600">(optional JSON)</span>
+            <span className="text-zinc-500">(optional JSON)</span>
           </Label>
           <Input
             value={formData.unitConversionsJson}
@@ -853,7 +853,7 @@ export default function AchievementsAdminPage() {
                     <p className="mt-1 text-xs text-zinc-500">
                       {achievement.description}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-600">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
                       <span>{describeCriteria(achievement)}</span>
                       <span>•</span>
                       <span className="capitalize">
@@ -941,7 +941,7 @@ export default function AchievementsAdminPage() {
                     </span>
                   </div>
                 </div>
-                <span className="text-xs text-zinc-600 whitespace-nowrap">
+                <span className="text-xs text-zinc-500 whitespace-nowrap">
                   {new Date(ea.earnedAt).toLocaleDateString()}
                 </span>
               </div>

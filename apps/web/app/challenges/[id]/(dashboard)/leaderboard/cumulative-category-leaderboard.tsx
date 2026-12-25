@@ -63,7 +63,7 @@ const EntryRow = memo(function EntryRow({
       className={cn(
         "flex items-center gap-2 rounded-xl p-3 transition sm:gap-3",
         isCurrentUser
-          ? "bg-indigo-500/10 ring-1 ring-indigo-500/30 hover:bg-indigo-500/20"
+          ? "bg-primary/10 ring-1 ring-primary/30 hover:bg-primary/20"
           : "bg-zinc-900/50 hover:bg-zinc-800/50"
       )}
     >
@@ -98,7 +98,7 @@ const EntryRow = memo(function EntryRow({
         <p className="truncate text-sm font-medium text-white">
           {entry.user.name || entry.user.username}
           {isCurrentUser && (
-            <span className="ml-2 text-xs text-indigo-400">(You)</span>
+            <span className="ml-2 text-xs text-primary">(You)</span>
           )}
         </p>
       </div>
@@ -140,7 +140,7 @@ function GenderColumn({
       </div>
 
       {entries.length === 0 ? (
-        <div className="flex items-center justify-center rounded-xl bg-zinc-900/30 py-6 text-xs text-zinc-600">
+        <div className="flex items-center justify-center rounded-xl bg-zinc-900/30 py-6 text-xs text-zinc-500">
           {emptyLabel}
         </div>
       ) : (

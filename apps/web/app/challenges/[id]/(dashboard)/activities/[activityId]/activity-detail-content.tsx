@@ -328,6 +328,8 @@ export function ActivityDetailContent({
         month: "short",
         day: "numeric",
         year: "numeric",
+        // loggedDate is a date-only value stored as UTC midnight.
+        timeZone: "UTC",
       }),
       metrics: act.metrics as Record<string, unknown> | undefined,
       userName: u.name ?? u.username,
@@ -1467,7 +1469,7 @@ function ActivityComments({
               id={`comment-${entry.comment.id}`}
               className={cn(
                 "flex gap-3 rounded-lg transition-colors duration-700",
-                highlightedId === entry.comment.id && "bg-indigo-500/20 ring-1 ring-indigo-500/40",
+                highlightedId === entry.comment.id && "bg-primary/20 ring-1 ring-primary/40",
               )}
             >
               <UserAvatar

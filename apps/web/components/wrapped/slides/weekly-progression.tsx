@@ -12,7 +12,7 @@ export function WeeklyProgressionSlide({ weeklyPoints }: Props) {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <TrendingUp className="h-8 w-8 text-indigo-400 mb-4" />
+      <TrendingUp className="h-8 w-8 text-gold mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-8">
         Week by Week
       </p>
@@ -28,7 +28,7 @@ export function WeeklyProgressionSlide({ weeklyPoints }: Props) {
               <div
                 className={`w-10 rounded-t-md transition-all ${
                   isBest
-                    ? "bg-gradient-to-t from-indigo-600 to-indigo-400"
+                    ? "bg-gold"
                     : "bg-zinc-700"
                 }`}
                 style={{ height: `${height}px` }}
@@ -42,7 +42,7 @@ export function WeeklyProgressionSlide({ weeklyPoints }: Props) {
       </div>
       <p className="mt-6 text-xs text-zinc-500">
         Best week:{" "}
-        <span className="text-indigo-400">
+        <span className="text-gold">
           Week {bestWeek.week} ({bestWeek.points} pts)
         </span>
       </p>

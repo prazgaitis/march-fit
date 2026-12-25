@@ -68,7 +68,7 @@ const InviteLeaderboardRow = memo(function InviteLeaderboardRow({
       className={cn(
         "flex items-center gap-4 rounded-xl p-4 transition",
         isCurrentUser
-          ? "bg-indigo-500/10 ring-1 ring-indigo-500/30 hover:bg-indigo-500/20"
+          ? "bg-primary/10 ring-1 ring-primary/30 hover:bg-primary/20"
           : "bg-zinc-900/50 hover:bg-zinc-800/50"
       )}
     >
@@ -90,7 +90,7 @@ const InviteLeaderboardRow = memo(function InviteLeaderboardRow({
         <p className="font-medium text-white truncate">
           {entry.user.name || entry.user.username}
           {isCurrentUser && (
-            <span className="ml-2 text-xs text-indigo-400">(You)</span>
+            <span className="ml-2 text-xs text-primary">(You)</span>
           )}
         </p>
         <p className="text-sm text-zinc-500">@{entry.user.username}</p>

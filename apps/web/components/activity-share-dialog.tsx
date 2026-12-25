@@ -153,7 +153,7 @@ export function ActivityShareDialog({
                 className={cn(
                   "flex-1 rounded-lg border-2 p-3 text-center transition-all",
                   selectedVariant === v.id
-                    ? "border-indigo-500 bg-indigo-500/10"
+                    ? "border-primary bg-primary/10"
                     : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700",
                 )}
               >

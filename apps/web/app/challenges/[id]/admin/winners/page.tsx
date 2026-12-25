@@ -251,13 +251,13 @@ export default function WinnersAdminPage() {
                   })
                 }
                 placeholder="Label (optional)"
-                className="w-40 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-300 placeholder:text-zinc-600"
+                className="w-40 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-300 placeholder:text-zinc-500"
               />
 
               {/* Remove */}
               <button
                 onClick={() => removeWinner(index)}
-                className="text-zinc-600 hover:text-red-400"
+                className="text-zinc-500 hover:text-red-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

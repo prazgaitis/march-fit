@@ -120,7 +120,7 @@ export function FlaggingHelpDialog() {
           {/* Admin actions */}
           <section className="space-y-2">
             <h3 className="flex items-center gap-2 font-semibold">
-              <Pencil className="h-4 w-4 text-indigo-400" />
+              <Pencil className="h-4 w-4 text-primary" />
               Admin actions available
             </h3>
             <p className="text-muted-foreground">

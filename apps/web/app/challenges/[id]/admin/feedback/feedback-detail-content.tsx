@@ -193,7 +193,7 @@ export function FeedbackDetailContent({
         <p className="text-sm font-medium text-zinc-400">
           Feedback not found
         </p>
-        <p className="mt-1 text-xs text-zinc-600">
+        <p className="mt-1 text-xs text-zinc-500">
           It may have been deleted.
         </p>
       </div>

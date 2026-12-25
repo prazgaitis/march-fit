@@ -53,7 +53,7 @@ export default function IntegrationsPage() {
   }, [router, user]);
 
   if (!user || integrations === undefined) {
-    return <div className="min-h-screen bg-black text-white py-16 text-center">Loading...</div>;
+    return <div className="min-h-screen bg-background text-foreground py-16 text-center">Loading...</div>;
   }
 
   const connectionsByService = new Map<string, IntegrationConnection>();
@@ -69,11 +69,11 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white page-with-header">
+    <div className="min-h-screen bg-background text-foreground page-with-header">
       <div className="border-b border-zinc-800 bg-zinc-900/50">
         <div className="container mx-auto px-4 py-12">
             <div className="max-w-3xl">
-            <p className="text-sm font-medium uppercase tracking-wide text-indigo-400">
+            <p className="text-sm font-medium uppercase tracking-wide text-primary">
                 Integrations
             </p>
             <h1 className="mt-2 text-3xl font-bold text-white">

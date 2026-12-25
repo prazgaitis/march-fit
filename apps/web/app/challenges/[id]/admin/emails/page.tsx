@@ -851,11 +851,11 @@ export default function EmailsAdminPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-140px)] gap-3">
+    <div className="flex flex-col gap-3 md:h-[calc(100vh-140px)] md:flex-row">
       {/* ================================================================= */}
       {/* LEFT SIDEBAR – Email list                                         */}
       {/* ================================================================= */}
-      <div className="flex w-72 flex-shrink-0 flex-col">
+      <div className="flex max-h-60 flex-shrink-0 flex-col md:max-h-none md:w-72">
         {/* Header */}
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
@@ -915,7 +915,7 @@ export default function EmailsAdminPage() {
                             "flex-shrink-0 rounded px-1 py-0.5 text-[9px] font-medium",
                             seq.enabled
                               ? "bg-emerald-500/20 text-emerald-400"
-                              : "bg-zinc-700 text-zinc-500",
+                              : "bg-zinc-700 text-zinc-300",
                           )}
                         >
                           {seq.enabled ? "On" : "Off"}
@@ -959,12 +959,12 @@ export default function EmailsAdminPage() {
       {/* ================================================================= */}
       {/* MAIN AREA – Composer / Preview                                    */}
       {/* ================================================================= */}
-      <div className="flex flex-1 flex-col overflow-hidden rounded border border-zinc-800 bg-zinc-900">
+      <div className="flex h-[80dvh] flex-col overflow-hidden rounded border border-zinc-800 bg-zinc-900 md:h-auto md:flex-1">
         {isComposerActive ? (
           <>
             {/* ------- Composer Header ------- */}
-            <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2">
+              <div className="flex flex-wrap items-center gap-3">
                 {/* Compose / Preview tabs */}
                 <div className="flex items-center rounded-md bg-zinc-800 p-0.5">
                   <button
@@ -1011,7 +1011,7 @@ export default function EmailsAdminPage() {
                     <div className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                     <span className="text-amber-400">Unsaved changes</span>
                     {draftSavedAt && (
-                      <span className="text-zinc-600">(draft saved locally)</span>
+                      <span className="text-zinc-500">(draft saved locally)</span>
                     )}
                   </div>
                 )}
@@ -1115,7 +1115,7 @@ export default function EmailsAdminPage() {
                           updateDraft({ name: e.target.value })
                         }
                         placeholder="e.g., Week 1 Recap"
-                        className="h-8 border-zinc-700 bg-zinc-800 text-sm text-zinc-200 placeholder:text-zinc-600"
+                        className="h-8 border-zinc-700 bg-zinc-800 text-sm text-zinc-200 placeholder:text-zinc-500"
                       />
                     </div>
                     <div className="space-y-1">
@@ -1160,7 +1160,7 @@ export default function EmailsAdminPage() {
                         updateDraft({ subject: e.target.value })
                       }
                       placeholder="e.g., You're in. Let's go."
-                      className="h-8 border-zinc-700 bg-zinc-800 text-sm text-zinc-200 placeholder:text-zinc-600"
+                      className="h-8 border-zinc-700 bg-zinc-800 text-sm text-zinc-200 placeholder:text-zinc-500"
                     />
                   </div>
                 </div>
@@ -1176,7 +1176,7 @@ export default function EmailsAdminPage() {
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-[10px]">
-                    <span className="text-zinc-600">From:</span>
+                    <span className="text-zinc-500">From:</span>
                     <span className="text-zinc-400">
                       March Fitness &lt;noreply@march.fit&gt;
                     </span>
@@ -1193,7 +1193,7 @@ export default function EmailsAdminPage() {
                       <Label className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                         Body (Markdown)
                       </Label>
-                      <span className="text-[10px] text-zinc-600">
+                      <span className="text-[10px] text-zinc-500">
                         **bold** &nbsp; *italic* &nbsp; [link](url) &nbsp; # heading &nbsp; - list
                       </span>
                     </div>
@@ -1203,14 +1203,14 @@ export default function EmailsAdminPage() {
                         updateDraft({ body: e.target.value })
                       }
                       placeholder={`# Welcome!\n\nYou're signed up for the challenge. Here's what to expect:\n\n- **Week 1**: Build your routine\n- **Week 2**: Push your limits\n\nLet's go!`}
-                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                       style={{ minHeight: "200px" }}
                     />
                   </div>
                 </div>
               ) : composerTab === "preview" ? (
                 /* ===== PREVIEW ONLY ===== */
-                <div className="flex-1 overflow-hidden bg-[#09090b]">
+                <div className="flex-1 overflow-hidden bg-background">
                   {draft.body ? (
                     <iframe
                       srcDoc={markdownToHtml(draft.body)}
@@ -1219,7 +1219,7 @@ export default function EmailsAdminPage() {
                       sandbox=""
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-zinc-600">
+                    <div className="flex h-full items-center justify-center text-zinc-500">
                       <div className="text-center">
                         <Eye className="mx-auto h-8 w-8 text-zinc-700" />
                         <div className="mt-2 text-xs">
@@ -1238,7 +1238,7 @@ export default function EmailsAdminPage() {
                       <Label className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                         Body (Markdown)
                       </Label>
-                      <span className="text-[10px] text-zinc-600">
+                      <span className="text-[10px] text-zinc-500">
                         **bold** &nbsp; *italic* &nbsp; [link](url)
                       </span>
                     </div>
@@ -1248,11 +1248,11 @@ export default function EmailsAdminPage() {
                         updateDraft({ body: e.target.value })
                       }
                       placeholder={`# Welcome!\n\nYou're signed up for the challenge.`}
-                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-600 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="flex-1 resize-none rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-zinc-200 placeholder:text-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                   {/* Right: Live preview */}
-                  <div className="flex flex-1 flex-col overflow-hidden bg-[#09090b]">
+                  <div className="flex flex-1 flex-col overflow-hidden bg-background">
                     {draft.body ? (
                       <iframe
                         srcDoc={markdownToHtml(draft.body)}
@@ -1261,7 +1261,7 @@ export default function EmailsAdminPage() {
                         sandbox=""
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-zinc-600">
+                      <div className="flex h-full items-center justify-center text-zinc-500">
                         <div className="text-center">
                           <Eye className="mx-auto h-6 w-6 text-zinc-700" />
                           <div className="mt-1.5 text-[10px]">
@@ -1316,7 +1316,7 @@ export default function EmailsAdminPage() {
                       <span className="text-[10px] text-zinc-500">
                         {unsentParticipants?.length ?? 0} unsent
                         {selectedEmail.trigger === "on_signup" && (
-                          <span className="ml-1 text-zinc-600">
+                          <span className="ml-1 text-zinc-500">
                             (auto on signup)
                           </span>
                         )}
@@ -1327,7 +1327,7 @@ export default function EmailsAdminPage() {
                             "rounded px-1.5 py-0.5 text-[9px] font-medium",
                             selectedEmail.enabled
                               ? "bg-emerald-500/20 text-emerald-400"
-                              : "bg-zinc-700 text-zinc-500",
+                              : "bg-zinc-700 text-zinc-300",
                           )}
                         >
                           {selectedEmail.enabled ? "Enabled" : "Disabled"}
@@ -1482,7 +1482,7 @@ export default function EmailsAdminPage() {
               <div className="mt-2 text-sm text-zinc-400">
                 Select an email or create a new one
               </div>
-              <div className="mt-1 text-xs text-zinc-600">
+              <div className="mt-1 text-xs text-zinc-500">
                 Compose, preview, and send emails to challenge participants
               </div>
               <div className="mt-4 flex items-center justify-center gap-2">
@@ -1627,7 +1627,7 @@ export default function EmailsAdminPage() {
                   value={csvSearch}
                   onChange={(e) => setCsvSearch(e.target.value)}
                   placeholder="Search by name, username, or email..."
-                  className="h-8 border-zinc-700 bg-zinc-800 pl-8 text-xs text-zinc-200 placeholder:text-zinc-600"
+                  className="h-8 border-zinc-700 bg-zinc-800 pl-8 text-xs text-zinc-200 placeholder:text-zinc-500"
                 />
               </div>
             </div>
@@ -1677,7 +1677,7 @@ export default function EmailsAdminPage() {
                 {filteredCsvParticipants.length} matched
                 {filteredCsvParticipants.filter((p) => p.alreadySent).length >
                   0 && (
-                  <span className="ml-1 text-zinc-600">
+                  <span className="ml-1 text-zinc-500">
                     (
                     {filteredCsvParticipants.filter((p) => p.alreadySent).length}{" "}
                     already sent)
@@ -1800,7 +1800,7 @@ export default function EmailsAdminPage() {
                     {csvNotFound.map((email) => (
                       <div
                         key={email}
-                        className="py-0.5 text-[10px] text-zinc-600"
+                        className="py-0.5 text-[10px] text-zinc-500"
                       >
                         {email}
                       </div>
@@ -1927,7 +1927,7 @@ export default function EmailsAdminPage() {
                     value={importSearch}
                     onChange={(e) => setImportSearch(e.target.value)}
                     placeholder="Search by name, username, or email..."
-                    className="h-8 border-zinc-700 bg-zinc-800 pl-8 text-xs text-zinc-200 placeholder:text-zinc-600"
+                    className="h-8 border-zinc-700 bg-zinc-800 pl-8 text-xs text-zinc-200 placeholder:text-zinc-500"
                   />
                 </div>
               </div>
@@ -1986,7 +1986,7 @@ export default function EmailsAdminPage() {
                     {filteredImportParticipants.filter(
                       (p: ImportParticipant) => p.alreadySent,
                     ).length > 0 && (
-                      <span className="ml-1 text-zinc-600">
+                      <span className="ml-1 text-zinc-500">
                         (
                         {
                           filteredImportParticipants.filter(

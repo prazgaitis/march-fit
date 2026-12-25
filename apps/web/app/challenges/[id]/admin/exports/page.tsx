@@ -107,7 +107,7 @@ export default function AdminExportsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-200">
             Data Exports
@@ -120,7 +120,7 @@ export default function AdminExportsPage() {
         <button
           onClick={handleExport}
           disabled={isExporting}
-          className="flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium uppercase tracking-wider text-white hover:bg-indigo-500 disabled:opacity-50"
+          className="flex flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-medium uppercase tracking-wider text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           {isExporting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -132,9 +132,9 @@ export default function AdminExportsPage() {
       </div>
 
       {/* Exports List */}
-      <div className="rounded border border-zinc-800 bg-zinc-900">
+      <div className="overflow-x-auto rounded border border-zinc-800 bg-zinc-900">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
+        <div className="grid min-w-[720px] grid-cols-12 gap-2 border-b border-zinc-800 px-3 py-2">
           <div className="col-span-2">
             <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
               Status
@@ -163,13 +163,13 @@ export default function AdminExportsPage() {
         </div>
 
         {/* Table Body */}
-        <div className="divide-y divide-zinc-800/50">
+        <div className="min-w-[720px] divide-y divide-zinc-800/50">
           {!exports ? (
-            <div className="px-3 py-8 text-center text-xs text-zinc-600">
+            <div className="px-3 py-8 text-center text-xs text-zinc-500">
               Loading...
             </div>
           ) : exports.length === 0 ? (
-            <div className="px-3 py-8 text-center text-xs text-zinc-600">
+            <div className="px-3 py-8 text-center text-xs text-zinc-500">
               No exports yet. Click the button above to generate your first
               export.
             </div>
@@ -209,7 +209,7 @@ export default function AdminExportsPage() {
                     <a
                       href={exp.downloadUrl}
                       download={formatFilename(exp)}
-                      className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 hover:underline"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 hover:underline"
                     >
                       <Download className="h-3 w-3" />
                       Download
@@ -224,12 +224,12 @@ export default function AdminExportsPage() {
                   ) : exp.status === "processing" ? (
                     <span className="text-xs text-zinc-500">Processing...</span>
                   ) : (
-                    <span className="text-xs text-zinc-600">—</span>
+                    <span className="text-xs text-zinc-500">—</span>
                   )}
                   <button
                     onClick={() => handleDelete(exp._id)}
                     disabled={deletingId === exp._id || exp.status === "processing"}
-                    className="inline-flex items-center gap-1 text-xs text-zinc-600 hover:text-red-400 disabled:opacity-30"
+                    className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-red-400 disabled:opacity-30"
                     title="Delete export"
                   >
                     {deletingId === exp._id ? (

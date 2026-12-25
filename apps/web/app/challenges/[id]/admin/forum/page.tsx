@@ -68,8 +68,8 @@ export default function AdminForumPage({ params }: AdminForumPageProps) {
         </div>
       )}
 
-      <div className="overflow-hidden rounded border border-zinc-800">
-        <table className="w-full text-xs">
+      <div className="overflow-x-auto rounded border border-zinc-800">
+        <table className="w-full min-w-[720px] text-xs">
           <thead>
             <tr className="border-b border-zinc-800 bg-zinc-900/50">
               <th className="px-3 py-2 text-left font-medium text-zinc-400">

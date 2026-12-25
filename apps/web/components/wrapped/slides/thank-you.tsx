@@ -16,7 +16,7 @@ export function ThankYouSlide({
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
       <RibbonMark mode="handshake" replayable className="mb-8 mt-16 h-24 w-28" />
-      <p className="text-2xl font-black bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-400 bg-clip-text text-transparent">
+      <p className="text-2xl font-black text-white">
         That&apos;s a Wrap!
       </p>
       <p className="mt-4 text-sm text-zinc-400">
@@ -40,7 +40,7 @@ export function ThankYouSlide({
           </p>
         </div>
       </div>
-      <p className="mt-8 text-xs text-zinc-600">
+      <p className="mt-8 text-xs text-zinc-500">
         See you next time
       </p>
     </div>

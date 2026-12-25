@@ -53,19 +53,19 @@ export function PartnerWeekCard({
       icon={Users}
       title={gameName}
       meta={`${daysLeft}d left`}
-      iconClassName={cn(isFeed ? "h-4 w-4" : "h-3.5 w-3.5", "text-indigo-400")}
+      iconClassName={cn(isFeed ? "h-4 w-4" : "h-3.5 w-3.5", "text-primary")}
       compact={!isFeed}
       headerRight={
         <div className="text-right">
           <div
             className={cn(
-              "font-mono font-bold text-emerald-400",
+              "font-mono font-bold text-gold",
               isFeed ? "text-2xl" : "text-xl",
             )}
           >
             +{formatPointsCompact(potentialBonus)}
           </div>
-          <div className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-600")}>
+          <div className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-500")}>
             bonus
           </div>
         </div>
@@ -86,7 +86,7 @@ export function PartnerWeekCard({
             showName
             showUsername
           >
-            <p className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-600")}>
+            <p className={cn(isFeed ? "text-xs" : "text-[10px]", "text-zinc-500")}>
               #{partnerRank ?? "?"} · {formatPointsCompact(partnerPeriodPoints)} pts this week
             </p>
           </UserAvatar>

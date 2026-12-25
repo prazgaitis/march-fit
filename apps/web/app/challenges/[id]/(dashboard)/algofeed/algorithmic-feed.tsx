@@ -186,10 +186,11 @@ function AlgoFeedCard({
       onClick={handleCardClick}
     >
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <UserChallengeDisplay
             user={item.user}
             challengeId={challengeId}
+            className="min-w-0"
             size="sm"
             layout="inline"
             show={{ name: true, username: true }}
@@ -203,7 +204,7 @@ function AlgoFeedCard({
             }
           />
           <span
-            className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-mono text-zinc-400"
+            className="shrink-0 rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-mono text-zinc-400"
             title="Feed score (debug)"
           >
             {item.displayScore.toFixed(1)}

@@ -940,7 +940,7 @@ function ActivityStats({ item }: { item: ActivityFeedItem }) {
           {metricDisplay}
         </span>
       )}
-      {metricDisplay && <span className="text-zinc-600">/</span>}
+      {metricDisplay && <span className="text-zinc-500">/</span>}
       <PointsDisplay
         points={item.activity.pointsEarned}
         isNegative={item.activityType?.isNegative}

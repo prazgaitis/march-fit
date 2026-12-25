@@ -85,10 +85,10 @@ export function InviteCard({ challengeId }: InviteCardProps) {
   };
 
   return (
-    <Card className="border-indigo-500/30 bg-indigo-500/5">
+    <Card className="border-primary/30 bg-primary/5">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5 text-indigo-400" />
+          <UserPlus className="h-5 w-5 text-primary" />
           <CardTitle className="text-base">Invite friends</CardTitle>
         </div>
         <CardDescription>

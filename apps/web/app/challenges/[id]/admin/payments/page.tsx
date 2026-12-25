@@ -193,7 +193,7 @@ export default function PaymentsAdminPage() {
   return (
     <div className="space-y-4">
       {/* Header with Stats */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded border border-zinc-800 bg-zinc-900 p-3">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
             <DollarSign className="h-3 w-3" />
@@ -637,7 +637,7 @@ export default function PaymentsAdminPage() {
                         {refundLabel(payment) ?? payment.status}
                       </span>
                     </div>
-                    <div className="text-[10px] text-zinc-600">
+                    <div className="text-[10px] text-zinc-500">
                       {format(new Date(payment.createdAt), "MMM d, yyyy h:mm a")}
                     </div>
                   </div>
@@ -648,7 +648,7 @@ export default function PaymentsAdminPage() {
             <div className="p-8 text-center">
               <CreditCard className="mx-auto h-8 w-8 text-zinc-600" />
               <div className="mt-2 text-sm text-zinc-400">No payments yet</div>
-              <div className="mt-1 text-xs text-zinc-600">
+              <div className="mt-1 text-xs text-zinc-500">
                 Payments will appear here once users join the challenge
               </div>
             </div>

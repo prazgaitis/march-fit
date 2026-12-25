@@ -74,7 +74,7 @@ export function AchievementsProgress({
         {earned.length > 0 && (
           <div className="text-right">
             <p className="text-xs text-zinc-500">Earned</p>
-            <p className="text-lg font-bold tabular-nums text-emerald-400">
+            <p className="text-lg font-bold tabular-nums text-gold">
               +{earned.reduce((sum: number, a: ProgressItem) => sum + a.bonusPoints, 0)}
             </p>
           </div>
@@ -101,7 +101,7 @@ export function AchievementsProgress({
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="font-mono text-sm font-bold tabular-nums text-emerald-400">
+                <div className="font-mono text-sm font-bold tabular-nums text-gold">
                   +{item.bonusPoints}
                 </div>
               </div>
@@ -139,7 +139,7 @@ export function AchievementsProgress({
                     <p className="text-sm font-medium leading-snug text-zinc-400">
                       {item.name}
                     </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-600 line-clamp-2">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-500 line-clamp-2">
                       {item.description}
                     </p>
                   </div>
@@ -165,7 +165,7 @@ export function AchievementsProgress({
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] tabular-nums text-zinc-600">
+                <div className="flex justify-between text-[10px] tabular-nums text-zinc-500">
                   <span>{formatProgress(item)}</span>
                   <span>{pct}%</span>
                 </div>

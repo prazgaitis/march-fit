@@ -36,7 +36,7 @@ export function KeyboardShortcutBar() {
     navigator.platform?.includes("Mac");
 
   return (
-    <div className="flex flex-shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-900/50 px-4 py-1.5 text-[10px]">
+    <div className="hidden flex-shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-900/50 px-4 py-1.5 text-[10px] md:flex">
       <Shortcut
         keys={
           <>

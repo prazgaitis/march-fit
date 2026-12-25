@@ -185,7 +185,7 @@ export default function WrappedAdminPage() {
                   <img
                     src={previewData.avatarUrl}
                     alt=""
-                    className="h-8 w-8 rounded-full"
+                    className="h-8 w-8 rounded-full object-cover"
                   />
                 )}
                 <div>

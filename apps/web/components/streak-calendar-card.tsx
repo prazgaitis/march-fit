@@ -111,13 +111,13 @@ export function StreakCalendarCard({
                           <div
                             className={cn(
                               "relative h-11 rounded-sm flex flex-col items-center justify-center transition-colors cursor-default overflow-hidden",
-                              !hasPoints && "bg-muted/20 text-muted-foreground/40",
+                              !hasPoints && "bg-muted/20 text-muted-foreground/70",
                               hasPoints && !meetsStreak && "bg-muted/40 text-muted-foreground",
                               meetsStreak && "bg-orange-500/[0.08] text-foreground",
                               isToday && "ring-1 ring-foreground/20"
                             )}
                           >
-                            <span className="absolute top-0.5 right-1 text-[8px] leading-none opacity-50">
+                            <span className="absolute top-0.5 right-1 text-[8px] leading-none opacity-80">
                               {dayNum}
                             </span>
                             {meetsStreak ? (
@@ -125,7 +125,7 @@ export function StreakCalendarCard({
                                 <span className="text-sm font-semibold leading-none">
                                   {streak}
                                 </span>
-                                <span className="text-[8px] leading-none mt-0.5 opacity-60">
+                                <span className="text-[9px] leading-none mt-0.5 opacity-80">
                                   {pts.toFixed(0)} pts
                                 </span>
                               </>

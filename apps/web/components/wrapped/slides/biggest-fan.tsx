@@ -29,7 +29,7 @@ function PersonCard({
         <img
           src={person.avatarUrl}
           alt=""
-          className="h-14 w-14 rounded-full ring-2 ring-zinc-700"
+          className="h-14 w-14 rounded-full object-cover ring-2 ring-zinc-700"
         />
       ) : (
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-800 text-lg font-bold text-zinc-400">
@@ -46,7 +46,7 @@ export function BiggestFanSlide({ biggestFan, yourFavorite }: Props) {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Users className="h-8 w-8 text-violet-400 mb-4" />
+      <Users className="h-8 w-8 text-primary mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-8">
         Your People
       </p>
@@ -56,7 +56,7 @@ export function BiggestFanSlide({ biggestFan, yourFavorite }: Props) {
             <PersonCard
               label="Your #1 Fan"
               person={biggestFan}
-              accent="text-violet-400"
+              accent="text-primary"
             />
           </div>
         )}

@@ -58,7 +58,7 @@ export function TimeOfDaySlide({
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="w-8 text-right font-mono tabular-nums text-zinc-600">
+              <span className="w-8 text-right font-mono tabular-nums text-zinc-500">
                 {pct}%
               </span>
             </div>

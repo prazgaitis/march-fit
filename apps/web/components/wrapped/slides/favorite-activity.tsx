@@ -11,11 +11,11 @@ export function FavoriteActivitySlide({
 }: Props) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Star className="h-8 w-8 text-fuchsia-400 mb-4" />
+      <Star className="h-8 w-8 text-primary mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-6">
         Your Go-To
       </p>
-      <p className="text-3xl font-black bg-gradient-to-r from-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
+      <p className="text-3xl font-black text-primary">
         {favoriteActivity.name}
       </p>
       <p className="mt-3 text-sm text-zinc-400">

@@ -192,7 +192,7 @@ export const generateCSV = internalAction({
                   ${emailButton({ href: downloadUrl, label: "Download CSV" })}
                 </div>
 
-                <p style="color: #52525b; font-size: 12px; margin: 20px 0 0;">This download link will expire. If you need the file again, you can request a new export from the admin panel.</p>
+                <p style="color: #9BA7BE; font-size: 12px; margin: 20px 0 0;">This download link will expire. If you need the file again, you can request a new export from the admin panel.</p>
               `,
               footerText:
                 "You received this because you requested a data export on March Fitness.",

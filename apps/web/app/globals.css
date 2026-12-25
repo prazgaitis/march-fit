@@ -25,7 +25,7 @@
   --accent: #253047;
   --accent-foreground: #F7F4F0;
   --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --destructive-foreground: #192030;
   --border: rgb(247 244 240 / 0.1);
   --input: rgb(247 244 240 / 0.14);
   --ring: rgb(227 154 173 / 0.45);
@@ -48,6 +48,8 @@
 }
 
 .dark {
+  /* Dark native controls: date picker icon, select lists, scrollbars. */
+  color-scheme: dark;
   --background: #141A27;
   --foreground: #F7F4F0;
   --card: #192030;
@@ -66,7 +68,7 @@
   --accent: #253047;
   --accent-foreground: #F7F4F0;
   --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --destructive-foreground: #192030;
   --border: rgb(247 244 240 / 0.1);
   --input: rgb(247 244 240 / 0.14);
   --ring: rgb(227 154 173 / 0.45);
@@ -86,6 +88,8 @@
 }
 
 @theme inline {
+  /* Lighter than the Tailwind default (#71717a), which is too dim to read on navy. */
+  --color-zinc-500: #8b8b94;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -132,6 +136,9 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  :focus-visible {
+    outline-color: var(--primary);
   }
   body {
     @apply bg-background text-foreground;
@@ -381,11 +388,11 @@
 
   .rich-text-editor .ProseMirror a,
   .rich-text-output a {
-    @apply text-indigo-400 underline decoration-indigo-400/60 underline-offset-2 hover:decoration-indigo-400 hover:text-indigo-300;
+    @apply text-primary underline decoration-primary/60 underline-offset-2 hover:decoration-primary hover:text-primary/80;
   }
 
   .mention-token {
-    @apply rounded bg-indigo-500/20 px-2 py-1 font-medium text-indigo-300;
+    @apply rounded bg-primary/15 px-2 py-1 font-medium text-primary;
   }
 
   /* Custom button styles matching homepage */

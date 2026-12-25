@@ -193,7 +193,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
             <div style="text-align: center; margin: 28px 0;">
               ${emailButton({ href: url, label: "Reset Password" })}
             </div>
-            <p style="margin: 20px 0 0; color: #71717a; font-size: 13px;">If you didn&rsquo;t request this, you can safely ignore this email. Your password won&rsquo;t change.</p>
+            <p style="margin: 20px 0 0; color: #9BA7BE; font-size: 13px;">If you didn&rsquo;t request this, you can safely ignore this email. Your password won&rsquo;t change.</p>
           `,
           footerText:
             "You\u2019re receiving this because a password reset was requested for your March Fitness account.",
@@ -218,7 +218,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
             <div style="text-align: center; margin: 28px 0;">
               ${emailButton({ href: url, label: "Confirm Email" })}
             </div>
-            <p style="margin: 20px 0 0; color: #71717a; font-size: 13px;">This link expires in 1 hour. If you didn&rsquo;t create an account, ignore this email and don&rsquo;t open the link.</p>
+            <p style="margin: 20px 0 0; color: #9BA7BE; font-size: 13px;">This link expires in 1 hour. If you didn&rsquo;t create an account, ignore this email and don&rsquo;t open the link.</p>
           `,
           footerText:
             "You\u2019re receiving this because this address was used to create a March Fitness account.",

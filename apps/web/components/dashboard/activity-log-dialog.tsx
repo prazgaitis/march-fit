@@ -966,7 +966,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
                 {(selectedActivityType.maxPerChallenge || selectedActivityType.validWeeks) && (
                   <div className="flex flex-wrap gap-2">
                     {selectedActivityType.maxPerChallenge && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-xs text-purple-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-500/15 px-2 py-0.5 text-xs text-zinc-300">
                         <Lock className="h-3 w-3" />
                         {selectedActivityType.maxPerChallenge === 1 ? "One-time only" : `Max ${selectedActivityType.maxPerChallenge}x`}
                       </span>

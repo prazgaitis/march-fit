@@ -146,11 +146,11 @@ export const SLIDE_BUBBLE_COLORS: Record<string, BubbleColors> = {
     fifth: "240,80,30",
   },
   "favorite-activity": {
-    first: "120,80,220",   // purple
-    second: "160,60,240",
-    third: "80,40,200",
-    fourth: "180,100,255",
-    fifth: "100,60,210",
+    first: "200,100,125",  // rose
+    second: "180,80,105",
+    third: "227,154,173",
+    fourth: "150,60,85",
+    fifth: "210,120,145",
   },
   "distance-time": {
     first: "20,180,120",   // emerald
@@ -181,11 +181,11 @@ export const SLIDE_BUBBLE_COLORS: Record<string, BubbleColors> = {
     fifth: "30,190,210",
   },
   "biggest-fan": {
-    first: "120,60,220",   // violet
+    first: "200,100,125",  // rose and cyan
     second: "0,200,220",
-    third: "160,80,240",
+    third: "227,154,173",
     fourth: "40,180,200",
-    fifth: "140,70,230",
+    fifth: "210,120,145",
   },
   "mini-games": {
     first: "220,160,0",    // yellow-orange
@@ -216,17 +216,17 @@ export const SLIDE_BUBBLE_COLORS: Record<string, BubbleColors> = {
     fifth: "220,165,40",
   },
   "top-10": {
-    first: "100,80,220",   // indigo-fuchsia
-    second: "160,60,200",
-    third: "80,60,240",
-    fourth: "200,40,180",
-    fifth: "120,70,210",
+    first: "200,160,40",   // gold and rose
+    second: "180,80,105",
+    third: "220,180,60",
+    fourth: "150,60,85",
+    fifth: "210,170,50",
   },
   "thank-you": {
     first: "220,160,40",   // warm gradient
-    second: "220,60,180",
+    second: "200,100,125",
     third: "40,200,220",
-    fourth: "180,40,100",
+    fourth: "150,60,85",
     fifth: "60,140,220",
   },
 };

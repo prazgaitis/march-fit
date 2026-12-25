@@ -16,13 +16,13 @@ export default async function FlaggedActivitiesLayout({
 
   return (
     <FlaggedListProvider>
-      <div className="flex -m-3 h-[calc(100dvh-6.5rem)] overflow-hidden">
+      <div className="-m-3 flex flex-col md:flex-row h-[calc(100dvh-6.5rem)] overflow-hidden">
         {/* Left panel — activity list */}
-        <div className="w-80 flex-shrink-0 border-r border-zinc-800 overflow-y-auto">
+        <div className="h-2/5 flex-shrink-0 overflow-y-auto border-b border-zinc-800 md:h-auto md:w-80 md:border-b-0 md:border-r">
           <FlaggedActivitiesSidebar challengeId={challengeId} />
         </div>
         {/* Right panel — hint bar + detail */}
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <KeyboardShortcutBar />
           <div className="flex-1 overflow-y-auto p-4">
             {children}

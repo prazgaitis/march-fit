@@ -90,7 +90,7 @@ export function FeedbackSidebar({ challengeId }: FeedbackSidebarProps) {
       <div className="flex-shrink-0 border-b border-zinc-800 p-3 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-indigo-400" />
+            <MessageSquare className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-semibold">Feedback</h2>
             {total > 0 && (
               <span className="text-xs font-mono text-muted-foreground">
@@ -155,7 +155,7 @@ export function FeedbackSidebar({ challengeId }: FeedbackSidebarProps) {
                   onClick={() => setSelectedId(item.id)}
                   className={`flex w-full text-left gap-3 border-b border-zinc-800/50 px-3 py-2.5 transition-colors ${
                     isSelected
-                      ? "bg-zinc-800 border-l-2 border-l-indigo-500"
+                      ? "bg-zinc-800 border-l-2 border-l-primary"
                       : "hover:bg-zinc-900 border-l-2 border-l-transparent"
                   }`}
                 >
@@ -187,7 +187,7 @@ export function FeedbackSidebar({ challengeId }: FeedbackSidebarProps) {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-medium text-indigo-400 truncate">
+                      <span className="text-[10px] font-medium text-primary truncate">
                         {typeLabel[item.type]}
                       </span>
                       {item.status === "open" ? (

@@ -246,7 +246,7 @@ export function UserProfileContent({
                 </h2>
                 <p className="text-muted-foreground">@{user.username}</p>
                 {user.location && (
-                  <p className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+                  <p className="mt-1 flex items-center justify-center gap-1 text-sm text-muted-foreground sm:justify-start">
                     <MapPin className="h-3.5 w-3.5" />
                     {user.location}
                   </p>
@@ -450,7 +450,7 @@ export function UserProfileContent({
       )}
 
       {/* ── Achievements ─────────────────────────────────────────── */}
-      <div className="px-4 py-4">
+      <div className="px-4 py-4 empty:hidden">
         <AchievementsSection
           ownProgress={ownAchievementProgress}
           theirEarned={theirEarnedAchievements}
@@ -460,7 +460,7 @@ export function UserProfileContent({
       </div>
 
       {/* ── Badges ──────────────────────────────────────────────── */}
-      <div className="px-4 py-4">
+      <div className="px-4 py-4 empty:hidden">
         <BadgesSection badges={userBadges} />
       </div>
 
@@ -469,13 +469,13 @@ export function UserProfileContent({
         <div className="px-4 py-4">
           <Link
             href={`/challenges/${challengeId}/wrapped`}
-            className="group flex items-center gap-3 rounded-xl border border-fuchsia-500/20 bg-gradient-to-r from-fuchsia-500/5 via-indigo-500/5 to-cyan-500/5 px-4 py-3 transition-all hover:border-fuchsia-500/40 hover:from-fuchsia-500/10 hover:via-indigo-500/10 hover:to-cyan-500/10"
+            className="group flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 transition-colors hover:border-primary/50 hover:bg-primary/15"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500/20 to-cyan-500/20">
-              <Sparkles className="h-4 w-4 text-fuchsia-400" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15">
+              <Sparkles className="h-4 w-4 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold bg-gradient-to-r from-fuchsia-300 via-indigo-300 to-cyan-300 bg-clip-text text-transparent">
+              <p className="text-sm font-semibold text-foreground">
                 Your Wrapped
               </p>
               <p className="text-xs text-muted-foreground">
@@ -525,8 +525,8 @@ export function UserProfileContent({
               )}
             >
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-violet-500/10 p-2.5">
-                  <Mountain className="h-5 w-5 text-violet-500" />
+                <div className="rounded-full bg-gold/10 p-2.5">
+                  <Mountain className="h-5 w-5 text-gold" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">PR Day</p>
@@ -841,7 +841,7 @@ function FollowListModal({
           >
             Followers
             {tab === "followers" && (
-              <div className="absolute bottom-0 left-1/2 h-0.5 w-12 -translate-x-1/2 rounded-full bg-indigo-500" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-12 -translate-x-1/2 rounded-full bg-primary" />
             )}
           </button>
           <button
@@ -853,7 +853,7 @@ function FollowListModal({
           >
             Following
             {tab === "following" && (
-              <div className="absolute bottom-0 left-1/2 h-0.5 w-12 -translate-x-1/2 rounded-full bg-indigo-500" />
+              <div className="absolute bottom-0 left-1/2 h-0.5 w-12 -translate-x-1/2 rounded-full bg-primary" />
             )}
           </button>
         </div>
@@ -956,7 +956,7 @@ function QualifyingActivitiesList({
               {a.activityTypeName}
             </span>
             <div className="flex items-center gap-3 shrink-0 tabular-nums">
-              <span className="text-zinc-600">{a.loggedDate}</span>
+              <span className="text-zinc-500">{a.loggedDate}</span>
               <span className="text-right font-mono text-zinc-500">
                 {Math.round(a.pointsEarned)}
               </span>
@@ -998,11 +998,11 @@ function EarnedAchievementRow({
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-mono text-sm font-bold tabular-nums text-emerald-400">
+          <div className="font-mono text-sm font-bold tabular-nums text-gold">
             +{bonusPoints}
           </div>
           {earnedAt && (
-            <div className="text-[10px] text-zinc-600">
+            <div className="text-[10px] text-zinc-500">
               {format(new Date(earnedAt), "MMM d")}
             </div>
           )}
@@ -1096,7 +1096,7 @@ function AchievementsSection({
         </div>
         <div className="text-right">
           <p className="text-xs text-zinc-500">Bonus</p>
-          <p className="text-lg font-bold tabular-nums text-emerald-400">
+          <p className="text-lg font-bold tabular-nums text-gold">
             +{totalBonusEarned}
           </p>
         </div>
@@ -1154,10 +1154,10 @@ function BadgesSection({
   if (earned.length === 0) return null;
 
   return (
-    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-indigo-950/30 to-zinc-900 p-4">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
       <div className="flex items-center gap-2 mb-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20">
-          <Shield className="h-4 w-4 text-indigo-400" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/15">
+          <Shield className="h-4 w-4 text-gold" />
         </div>
         <div>
           <h3 className="text-sm font-semibold text-zinc-100">Badges</h3>
@@ -1178,10 +1178,10 @@ function BadgeTile({ badge }: { badge: UserBadgeItem }) {
 
   return (
     <div
-      className="flex flex-col items-center gap-1.5 rounded-lg bg-zinc-800/50 p-3 ring-1 ring-indigo-500/20"
+      className="flex flex-col items-center gap-1.5 rounded-lg bg-zinc-800/50 p-3 ring-1 ring-gold/20"
       title={badge.description ?? badge.name}
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500/20">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15">
         {badge.imagePublicId ? (
           <img
             src={getOptimizedMediaUrl(badge.imagePublicId, "thumbnail")}
@@ -1189,13 +1189,13 @@ function BadgeTile({ badge }: { badge: UserBadgeItem }) {
             className="h-10 w-10 rounded-full object-cover"
           />
         ) : (
-          <IconComponent className="h-5 w-5 text-indigo-400" />
+          <IconComponent className="h-5 w-5 text-gold" />
         )}
       </div>
       <span className="text-[11px] font-medium text-zinc-300 text-center max-w-[80px] leading-tight">
         {badge.name}
       </span>
-      <span className="text-[10px] text-zinc-600">
+      <span className="text-[10px] text-zinc-500">
         {format(new Date(badge.awardedAt), "MMM d")}
       </span>
     </div>
