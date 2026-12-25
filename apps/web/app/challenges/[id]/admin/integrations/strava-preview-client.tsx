@@ -390,7 +390,7 @@ export function StravaPreviewClient({
                         <div
                           className={cn(
                             "text-2xl font-bold",
-                            scoring.bonusPoints > 0 ? "text-amber-400" : "text-emerald-400"
+                            scoring.bonusPoints > 0 ? "text-gold" : "text-emerald-400"
                           )}
                         >
                           {scoring.totalPoints.toFixed(1)}
@@ -526,7 +526,7 @@ export function StravaPreviewClient({
                             Base: <span className="font-mono text-zinc-300">{scoring.basePoints.toFixed(1)}</span>
                           </span>
                           {scoring.bonusPoints > 0 && (
-                            <span className="text-amber-400">
+                            <span className="text-gold">
                               Bonuses: <span className="font-mono">+{scoring.bonusPoints}</span>
                             </span>
                           )}
@@ -538,7 +538,7 @@ export function StravaPreviewClient({
                             {scoring.triggeredBonuses.map((bonus, idx) => (
                               <div
                                 key={idx}
-                                className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-400"
+                                className="flex items-center gap-1.5 rounded-full bg-gold/10 px-2 py-1 text-xs text-gold"
                               >
                                 <Trophy className="h-3 w-3" />
                                 {bonus.description} (+{bonus.bonusPoints})

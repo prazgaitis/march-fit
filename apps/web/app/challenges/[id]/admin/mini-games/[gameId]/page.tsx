@@ -270,7 +270,7 @@ export default function MiniGameDetailPage() {
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-800">
-              <Icon className="h-5 w-5 text-amber-400" />
+              <Icon className="h-5 w-5 text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -618,7 +618,7 @@ export default function MiniGameDetailPage() {
                   <AlertDialogTrigger asChild>
                     <Button
                       size="sm"
-                      className="h-8 bg-amber-500 text-black hover:bg-amber-400"
+                      className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <Square className="mr-1 h-3 w-3" />
                       End Game
@@ -640,7 +640,7 @@ export default function MiniGameDetailPage() {
                       </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleEnd}
-                        className="bg-amber-500 text-black hover:bg-amber-400"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         End Game
                       </AlertDialogAction>

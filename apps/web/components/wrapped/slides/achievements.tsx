@@ -15,7 +15,7 @@ export function AchievementsSlide({
 }: Props) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center text-center">
-      <Award className="h-8 w-8 text-amber-400 mb-4" />
+      <Award className="h-8 w-8 text-gold mb-4" />
       <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-6">
         Unlocked
       </p>
@@ -24,9 +24,9 @@ export function AchievementsSlide({
           {achievementsEarned.map((a, i) => (
             <div
               key={i}
-              className="rounded-lg bg-amber-500/10 px-4 py-2.5 ring-1 ring-amber-500/20 text-left"
+              className="rounded-lg bg-gold/10 px-4 py-2.5 ring-1 ring-gold/20 text-left"
             >
-              <p className="text-sm font-medium text-amber-300">{a.name}</p>
+              <p className="text-sm font-medium text-gold">{a.name}</p>
               <p className="text-[11px] text-zinc-500 mt-0.5 line-clamp-1">
                 {a.description}
               </p>

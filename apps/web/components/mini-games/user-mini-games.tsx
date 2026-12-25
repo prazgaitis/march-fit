@@ -97,7 +97,7 @@ const gameTypeInfo: Record<
   pr_week: {
     label: "PR Week",
     icon: Zap,
-    color: "text-amber-400",
+    color: "text-gold",
   },
 };
 
@@ -439,7 +439,7 @@ function PrWeekResult({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <PrStat label="PR to beat" value={startingPr} valueClassName="text-amber-400" />
+        <PrStat label="PR to beat" value={startingPr} valueClassName="text-gold" />
         <PrStat
           label={activeStatus ? "Best this week" : "Best day"}
           value={weekMax}
@@ -452,7 +452,7 @@ function PrWeekResult({
           <div
             className={cn(
               "h-full rounded-full transition-[width] duration-300",
-              hitPr ? "bg-emerald-500" : progress >= 75 ? "bg-amber-500" : "bg-zinc-600",
+              hitPr ? "bg-emerald-500" : progress >= 75 ? "bg-gold" : "bg-zinc-600",
             )}
             style={{ width: `${progress}%` }}
           />

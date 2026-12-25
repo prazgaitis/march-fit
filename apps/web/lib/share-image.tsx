@@ -45,7 +45,7 @@ export async function shareImage({
           height={176}
           style={{ borderRadius: 40 }}
         />
-        {above && <div style={{ marginTop: 36, fontSize: 40, color: "#D889A2" }}>{above}</div>}
+        {above && <div style={{ marginTop: 36, fontSize: 40, color: "#E39AAD" }}>{above}</div>}
         <div
           style={{
             display: "block",

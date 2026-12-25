@@ -43,7 +43,7 @@ export function ConfirmEmail({
         <button
           type="button"
           onClick={onBack}
-          className="font-medium text-[#ECD078] underline decoration-[#ECD078]/40 underline-offset-4 transition-colors hover:decoration-[#ECD078]"
+          className="font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
         >
           Use a different email
         </button>

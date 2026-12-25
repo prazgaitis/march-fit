@@ -136,7 +136,7 @@ function BadgeOverlayElement({
       ) : (
         <BadgeIcon
           icon={badge.icon}
-          className={cn(badgeIconSizeClasses[size], 'text-amber-400')}
+          className={cn(badgeIconSizeClasses[size], 'text-gold')}
         />
       )}
     </div>
@@ -179,7 +179,7 @@ export function UserAvatar({
   );
 
   const avatarWithStory = hasStory ? (
-    <div className="rounded-full bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-amber-500 p-[2.5px]">
+    <div className="rounded-full bg-gradient-to-br from-primary to-gold p-[2.5px]">
       <div className="rounded-full bg-background p-[2px]">
         {avatarInner}
       </div>

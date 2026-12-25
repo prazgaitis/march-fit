@@ -13,7 +13,7 @@ interface Props {
 }
 
 const RANK_STYLES: Record<number, string> = {
-  1: "text-amber-400 ring-amber-500/30",
+  1: "text-gold ring-gold/30",
   2: "text-zinc-300 ring-zinc-400/30",
   3: "text-orange-400 ring-orange-500/30",
 };

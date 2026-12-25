@@ -299,7 +299,7 @@ function AchievementForm({
               className={cn(
                 "rounded px-2 py-1 text-xs transition-colors",
                 formData.selectedActivityTypeIds.includes(at._id)
-                  ? "bg-amber-500 text-black"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-zinc-800 text-zinc-400 hover:bg-zinc-700",
               )}
             >
@@ -488,7 +488,7 @@ function AchievementForm({
           size="sm"
           onClick={() => onSave({ formData, criteriaType, perTypeThresholds })}
           disabled={isSaving || !formData.name}
-          className="bg-amber-500 text-black hover:bg-amber-400"
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {isSaving ? (
             <Loader2 className="mr-1 h-3 w-3 animate-spin" />
@@ -741,14 +741,14 @@ export default function AchievementsAdminPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-100">
-          <Award className="h-5 w-5 text-amber-400" />
+          <Award className="h-5 w-5 text-gold" />
           Achievements
         </h2>
         {!isCreating && !editingId && (
           <Button
             size="sm"
             onClick={() => setIsCreating(true)}
-            className="bg-amber-500 text-black hover:bg-amber-400"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="mr-1 h-3 w-3" />
             New Achievement
@@ -839,7 +839,7 @@ export default function AchievementsAdminPage() {
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <Award className="h-4 w-4 text-amber-400" />
+                      <Award className="h-4 w-4 text-gold" />
                       <span className="font-medium text-zinc-200">
                         {achievement.name}
                       </span>
@@ -894,7 +894,7 @@ export default function AchievementsAdminPage() {
       <div className="rounded border border-zinc-800 bg-zinc-900">
         <div className="border-b border-zinc-800 px-4 py-2">
           <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            <Trophy className="mr-1.5 inline h-3.5 w-3.5 text-amber-400" />
+            <Trophy className="mr-1.5 inline h-3.5 w-3.5 text-gold" />
             Earned by Participants
             {earnedAchievements && earnedAchievements.length > 0 && (
               <span className="ml-2 text-zinc-500">
@@ -933,7 +933,7 @@ export default function AchievementsAdminPage() {
                       {ea.userName}
                     </span>
                     <span className="text-xs text-zinc-500">earned</span>
-                    <span className="text-sm text-amber-400 truncate">
+                    <span className="text-sm text-gold truncate">
                       {ea.achievementName}
                     </span>
                     <span className="text-xs text-emerald-400">

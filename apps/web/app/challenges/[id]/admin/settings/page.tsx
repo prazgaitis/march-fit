@@ -185,7 +185,7 @@ export default function SettingsAdminPage() {
           className={cn(
             "flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors",
             activeTab === "general"
-              ? "border-b-2 border-amber-500 text-amber-400"
+              ? "border-b-2 border-primary text-primary"
               : "text-zinc-400 hover:text-zinc-200"
           )}
         >
@@ -197,7 +197,7 @@ export default function SettingsAdminPage() {
           className={cn(
             "flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors",
             activeTab === "welcome"
-              ? "border-b-2 border-amber-500 text-amber-400"
+              ? "border-b-2 border-primary text-primary"
               : "text-zinc-400 hover:text-zinc-200"
           )}
         >
@@ -209,14 +209,14 @@ export default function SettingsAdminPage() {
           className={cn(
             "flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors",
             activeTab === "announcements"
-              ? "border-b-2 border-amber-500 text-amber-400"
+              ? "border-b-2 border-primary text-primary"
               : "text-zinc-400 hover:text-zinc-200"
           )}
         >
           <Megaphone className="h-3 w-3" />
           Announcements
           {challenge?.announcement && (
-            <span className="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-400">
+            <span className="ml-1 rounded bg-primary/20 px-1.5 py-0.5 text-[10px] text-primary">
               Active
             </span>
           )}
@@ -253,7 +253,7 @@ export default function SettingsAdminPage() {
                   }
                   placeholder="Describe your challenge..."
                   rows={3}
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
               <div className="space-y-2">
@@ -266,7 +266,7 @@ export default function SettingsAdminPage() {
                       visibility: e.target.value as "public" | "private",
                     }))
                   }
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="public">Public</option>
                   <option value="private">Private (invitation only)</option>
@@ -297,7 +297,7 @@ export default function SettingsAdminPage() {
                     }
                     className={cn(
                       "relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                      formData.allowGenderEdit ? "bg-amber-500" : "bg-zinc-600"
+                      formData.allowGenderEdit ? "bg-primary" : "bg-zinc-600"
                     )}
                   >
                     <span
@@ -407,7 +407,7 @@ export default function SettingsAdminPage() {
                       weekCalcMethod: e.target.value,
                     }))
                   }
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="sunday">Week starts Sunday</option>
                   <option value="monday">Week starts Monday</option>
@@ -495,7 +495,7 @@ export default function SettingsAdminPage() {
                 }
                 placeholder="Welcome to the challenge! Here's what you need to know..."
                 rows={6}
-                className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <p className="text-[10px] text-zinc-500">
                 This message will be shown to participants on the welcome screen
@@ -528,7 +528,7 @@ export default function SettingsAdminPage() {
                   }
                   placeholder="**Important:** Don't forget to log your activities today!"
                   rows={4}
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
+                  className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary font-mono"
                 />
                 <p className="text-[10px] text-zinc-500">
                   Supports Markdown formatting. This will be shown as a banner on the challenge dashboard.
@@ -565,10 +565,10 @@ export default function SettingsAdminPage() {
           {formData.announcement && (
             <div className="space-y-2">
               <Label className="text-xs text-zinc-400">Preview</Label>
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+              <div className="rounded-lg border border-primary/30 bg-primary/10 p-4">
                 <div className="flex items-start gap-3">
-                  <Megaphone className="h-5 w-5 flex-shrink-0 text-amber-400 mt-0.5" />
-                  <div className="text-sm text-amber-200 prose prose-sm prose-amber prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-a:text-amber-300 prose-a:underline prose-strong:text-amber-100">
+                  <Megaphone className="h-5 w-5 flex-shrink-0 text-primary mt-0.5" />
+                  <div className="text-sm text-foreground/90 prose prose-sm prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-a:text-primary prose-a:underline prose-strong:text-foreground">
                     <ReactMarkdown>{formData.announcement}</ReactMarkdown>
                   </div>
                 </div>
@@ -606,7 +606,7 @@ export default function SettingsAdminPage() {
           size="sm"
           onClick={handleSave}
           disabled={isSaving}
-          className="bg-amber-500 text-black hover:bg-amber-400"
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {isSaving ? (
             <Loader2 className="mr-1 h-3 w-3 animate-spin" />

@@ -62,18 +62,18 @@ export function AnnouncementBanner({ challengeId }: AnnouncementBannerProps) {
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-4">
-      <div className="relative rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+      <div className="relative rounded-lg border border-primary/30 bg-primary/10 p-4">
         <button
           onClick={handleDismiss}
           disabled={isDismissing}
-          className="absolute right-2 top-2 rounded p-1 text-amber-400/60 transition-colors hover:bg-amber-500/20 hover:text-amber-400"
+          className="absolute right-2 top-2 rounded p-1 text-primary/60 transition-colors hover:bg-primary/20 hover:text-primary"
           aria-label="Dismiss announcement"
         >
           <X className="h-4 w-4" />
         </button>
         <div className="flex items-start gap-3 pr-6">
-          <Megaphone className="h-5 w-5 flex-shrink-0 text-amber-400 mt-0.5" />
-          <div className="text-sm text-amber-200 prose prose-sm prose-amber prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-a:text-amber-300 prose-a:underline prose-strong:text-amber-100">
+          <Megaphone className="h-5 w-5 flex-shrink-0 text-primary mt-0.5" />
+          <div className="text-sm text-foreground/90 prose prose-sm prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-a:text-primary prose-a:underline prose-strong:text-foreground">
             <ReactMarkdown>{challenge.announcement}</ReactMarkdown>
           </div>
         </div>

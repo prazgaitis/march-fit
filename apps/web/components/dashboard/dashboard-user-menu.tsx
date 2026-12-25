@@ -88,7 +88,7 @@ export function DashboardUserMenu({
                 <DropdownMenuItem asChild>
                   <Link
                     href={`/challenges/${challengeId}/admin`}
-                    className="flex cursor-pointer items-center gap-2 text-[#D889A2]"
+                    className="flex cursor-pointer items-center gap-2 text-primary"
                   >
                     <Shield className="h-4 w-4" />
                     Admin Dashboard
@@ -169,7 +169,7 @@ export function DashboardUserMenu({
             <DropdownMenuItem asChild>
               <Link
                 href={`/challenges/${challengeId}/admin`}
-                className="flex cursor-pointer items-center gap-2 text-[#D889A2]"
+                className="flex cursor-pointer items-center gap-2 text-primary"
               >
                 <Shield className="h-4 w-4" />
                 Admin Dashboard

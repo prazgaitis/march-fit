@@ -201,7 +201,7 @@ export default function EmailDetailPage() {
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-800">
-              <TriggerIcon className="h-5 w-5 text-amber-400" />
+              <TriggerIcon className="h-5 w-5 text-primary" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -357,7 +357,7 @@ export default function EmailDetailPage() {
                   setEditForm((prev) => ({ ...prev, body: e.target.value }))
                 }
                 rows={8}
-                className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-200 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -374,7 +374,7 @@ export default function EmailDetailPage() {
               <Button
                 size="sm"
                 onClick={handleSave}
-                className="bg-amber-500 text-black hover:bg-amber-400"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <Save className="mr-1 h-3 w-3" />
                 Save Changes
@@ -422,7 +422,7 @@ export default function EmailDetailPage() {
               <AlertDialogTrigger asChild>
                 <Button
                   size="sm"
-                  className="h-8 bg-amber-500 text-black hover:bg-amber-400"
+                  className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                   disabled={!unsentParticipants?.length}
                 >
                   <Send className="mr-1 h-3 w-3" />
@@ -446,7 +446,7 @@ export default function EmailDetailPage() {
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleSendToAll}
-                    className="bg-amber-500 text-black hover:bg-amber-400"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     Send to All
                   </AlertDialogAction>
@@ -490,7 +490,7 @@ export default function EmailDetailPage() {
                       size="sm"
                       variant="ghost"
                       onClick={() => handleSendToUser(user.id as Id<"users">)}
-                      className="h-7 px-2 text-xs text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
+                      className="h-7 px-2 text-xs text-primary hover:bg-primary/10 hover:text-primary/80"
                     >
                       <Send className="mr-1 h-3 w-3" />
                       Send

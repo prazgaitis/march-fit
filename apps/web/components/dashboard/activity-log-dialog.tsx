@@ -811,7 +811,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
               <Button
                 onClick={handleCompletePayment}
                 disabled={submitting}
-                className="bg-amber-500 text-black hover:bg-amber-400"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {submitting ? (
                   <>
@@ -884,7 +884,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
                   {formatPoints(successState.basePoints, 2)} base + {formatPoints(successState.bonusPoints, 2)} bonus
                 </p>
                 {successState.triggeredBonuses.map((bonus, i) => (
-                  <Badge key={i} variant="secondary" className="bg-amber-500/10 text-amber-500">
+                  <Badge key={i} variant="secondary" className="bg-gold/10 text-gold">
                     {bonus}
                   </Badge>
                 ))}
@@ -1073,7 +1073,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
                         className={cn(
                           "flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors",
                           form.selectedBonuses.includes(bonus.name)
-                            ? "border-amber-500 bg-amber-500/10"
+                            ? "border-primary bg-primary/10"
                             : "border-zinc-700 hover:border-zinc-500"
                         )}
                       >
@@ -1088,11 +1088,11 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
                                 : prev.selectedBonuses.filter((b) => b !== bonus.name),
                             }));
                           }}
-                          className="h-4 w-4 text-amber-500"
+                          className="h-4 w-4 text-primary"
                         />
                         <div className="flex-1">
                           <span className="font-medium">{bonus.name}</span>
-                          <span className="ml-2 text-sm text-amber-400">
+                          <span className="ml-2 text-sm text-gold">
                             +{bonus.bonusPoints} pts
                           </span>
                           {bonus.description && (
@@ -1128,7 +1128,7 @@ export function ActivityLogDialog({ challengeId, challengeStartDate, trigger }: 
                     ) => (
                       <span
                         key={i}
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-500"
+                        className="inline-flex items-center gap-1 rounded-full bg-gold/10 px-2 py-0.5 text-xs text-gold"
                       >
                         <Zap className="h-3 w-3" />
                         {bonus.description} (+{bonus.bonusPoints})

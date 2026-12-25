@@ -107,7 +107,7 @@ export function PaymentRequiredBanner({ challengeId }: PaymentRequiredBannerProp
         <Button
           onClick={handleCompletePayment}
           disabled={isRedirecting}
-          className="w-full bg-amber-400 text-black hover:bg-amber-300 sm:w-auto"
+          className="w-full bg-primary text-primary-foreground hover:bg-primary/90 sm:w-auto"
         >
           {isRedirecting ? (
             <>

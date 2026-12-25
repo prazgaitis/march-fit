@@ -227,7 +227,7 @@ export default function AdminAlgorithmicFeedPage() {
                 id="view-as"
                 value={monitoring.feed.viewer.id}
                 onChange={(event) => updateViewAs(event.target.value)}
-                className="h-7 rounded border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                className="h-7 rounded border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-primary/60 focus:outline-none"
               >
                 {monitoring.viewAsCandidates.map(
                   (candidate: {
@@ -340,7 +340,7 @@ export default function AdminAlgorithmicFeedPage() {
                         <span className="text-zinc-700">0</span>
                       )}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono font-semibold text-amber-300">
+                    <td className="px-2 py-2 text-right font-mono font-semibold text-primary">
                       {row.sim.displayScore.toFixed(1)}
                     </td>
                   </tr>

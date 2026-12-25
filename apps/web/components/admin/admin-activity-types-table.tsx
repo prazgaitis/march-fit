@@ -441,7 +441,7 @@ export function AdminActivityTypesTable({
               type="submit"
               size="sm"
               disabled={isPending || !createName}
-              className="h-8 bg-amber-500 text-xs text-black hover:bg-amber-400"
+              className="h-8 bg-primary text-xs text-primary-foreground hover:bg-primary/90"
             >
               {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "Create"}
             </Button>
@@ -507,7 +507,7 @@ export function AdminActivityTypesTable({
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           {isEditing ? (
-                            <ChevronDown className="h-3 w-3 text-amber-400" />
+                            <ChevronDown className="h-3 w-3 text-primary" />
                           ) : (
                             <ChevronRight className="h-3 w-3 text-zinc-600" />
                           )}
@@ -545,7 +545,7 @@ export function AdminActivityTypesTable({
                       </td>
                       <td className="px-3 py-2 text-center">
                         {thresholds.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+                          <span className="inline-flex items-center gap-1 rounded bg-gold/10 px-1.5 py-0.5 text-[10px] text-gold">
                             <Zap className="h-2.5 w-2.5" />
                             {thresholds.length}
                           </span>
@@ -564,7 +564,7 @@ export function AdminActivityTypesTable({
                             "text-[10px] font-medium uppercase tracking-wider",
                             isEditing
                               ? "text-zinc-500 hover:text-zinc-400"
-                              : "text-amber-500 hover:text-amber-400"
+                              : "text-primary hover:text-primary/80"
                           )}
                         >
                           {isEditing ? "Close" : "Edit"}
@@ -704,13 +704,13 @@ export function AdminActivityTypesTable({
                             <div className="mt-3 border-t border-zinc-800 pt-3">
                               <div className="mb-2 flex items-center justify-between">
                                 <span className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-                                  <Zap className="h-3 w-3 text-amber-400" />
+                                  <Zap className="h-3 w-3 text-gold" />
                                   Bonus Thresholds
                                 </span>
                                 <button
                                   type="button"
                                   onClick={addThreshold}
-                                  className="flex items-center gap-1 text-[10px] text-amber-500 hover:text-amber-400"
+                                  className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80"
                                 >
                                   <Plus className="h-3 w-3" />
                                   Add threshold
@@ -847,7 +847,7 @@ export function AdminActivityTypesTable({
                                   type="submit"
                                   size="sm"
                                   disabled={isPending}
-                                  className="h-7 bg-amber-500 text-xs text-black hover:bg-amber-400"
+                                  className="h-7 bg-primary text-xs text-primary-foreground hover:bg-primary/90"
                                 >
                                   {isPending ? (
                                     <Loader2 className="h-3 w-3 animate-spin" />

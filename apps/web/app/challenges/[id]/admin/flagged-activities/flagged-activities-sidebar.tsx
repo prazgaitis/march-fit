@@ -128,7 +128,7 @@ export function FlaggedActivitiesSidebar({
                   href={`/challenges/${challengeId}/admin/flagged-activities/${item.activity.id}`}
                   className={`flex gap-3 border-b border-zinc-800/50 px-3 py-2.5 transition-colors ${
                     isSelected
-                      ? "bg-zinc-800 border-l-2 border-l-amber-500"
+                      ? "bg-zinc-800 border-l-2 border-l-primary"
                       : "hover:bg-zinc-900 border-l-2 border-l-transparent"
                   }`}
                 >

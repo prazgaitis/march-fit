@@ -143,7 +143,7 @@ export function LedgerContent({
           <SummaryMetric
             label="Activity Bonus"
             points={totalActivityBonusPoints}
-            className={totalActivityBonusPoints >= 0 ? "text-amber-400" : "text-red-400"}
+            className={totalActivityBonusPoints >= 0 ? "text-gold" : "text-red-400"}
           />
           <SummaryMetric label="Activity Total" points={totalActivityPoints} />
           <SummaryMetric
@@ -155,7 +155,7 @@ export function LedgerContent({
           <SummaryMetric
             label="Grand Total"
             points={totalPoints}
-            icon={<Trophy className="mr-1 inline h-3.5 w-3.5 text-yellow-400" />}
+            icon={<Trophy className="mr-1 inline h-3.5 w-3.5 text-gold" />}
           />
         </div>
       </div>
@@ -530,7 +530,7 @@ function LedgerRow({
           {a.activityTypeName}
         </td>
         {numCell(2, base, a.isNegative ? "text-red-400" : undefined)}
-        {numCell(3, bonus, "text-amber-400")}
+        {numCell(3, bonus, "text-gold")}
         {numCell(4, a.pointsEarned, a.isNegative ? "text-red-400" : undefined)}
         <td className={cn(CELL)} />
         <td className={cn(CELL)} />
@@ -567,7 +567,7 @@ function LedgerRow({
           Day total
         </td>
         {numCell(2, d.activityBasePoints)}
-        {numCell(3, d.activityBonusPoints, "text-amber-400")}
+        {numCell(3, d.activityBonusPoints, "text-gold")}
         {numCell(4, d.activityPoints)}
         {numCell(5, d.streakBonus, "text-orange-400")}
         {numCell(6, d.dayTotal)}
@@ -586,7 +586,7 @@ function LedgerRow({
       <td data-row={rowIdx} data-col={2} className={cn(NUM_CELL, "cursor-cell", selStyle(2))}>
         {fmt(row.base)}
       </td>
-      <td data-row={rowIdx} data-col={3} className={cn(NUM_CELL, "cursor-cell text-amber-400", selStyle(3))}>
+      <td data-row={rowIdx} data-col={3} className={cn(NUM_CELL, "cursor-cell text-gold", selStyle(3))}>
         {fmt(row.bonus)}
       </td>
       <td data-row={rowIdx} data-col={4} className={cn(NUM_CELL, "cursor-cell", selStyle(4))}>

@@ -21,7 +21,7 @@ export function StreakSlide({ currentStreak }: Props) {
         day{currentStreak !== 1 ? "s" : ""} straight
       </p>
       {currentStreak >= 29 && (
-        <p className="mt-6 text-sm font-semibold text-amber-400">
+        <p className="mt-6 text-sm font-semibold text-gold">
           Full challenge streak!
         </p>
       )}

@@ -60,7 +60,7 @@ export function StoriesRow({
               onClick={() => onStoryPress(myStoryIndex)}
               className="flex shrink-0 flex-col items-center gap-1.5"
             >
-              <div className="rounded-full bg-gradient-to-br from-[#D889A2] to-[#ECD078] p-[2.5px]">
+              <div className="rounded-full bg-gradient-to-br from-primary to-gold p-[2.5px]">
                 <div className="rounded-full bg-[#141A27] p-[2px]">
                   <Avatar className="h-16 w-16">
                     <AvatarImage
@@ -100,7 +100,7 @@ export function StoriesRow({
                         </AvatarFallback>
                       </Avatar>
                     </div>
-                    <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#ECD078] text-[#192030] ring-2 ring-[#141A27]">
+                    <div className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-[#141A27]">
                       <Plus className="h-3 w-3" strokeWidth={2.5} />
                     </div>
                   </div>
@@ -122,7 +122,7 @@ export function StoriesRow({
               onClick={() => onStoryPress(originalIndex)}
               className="flex shrink-0 flex-col items-center gap-1.5"
             >
-              <div className="rounded-full bg-gradient-to-br from-[#D889A2] to-[#ECD078] p-[2.5px]">
+              <div className="rounded-full bg-gradient-to-br from-primary to-gold p-[2.5px]">
                 <div className="rounded-full bg-[#141A27] p-[2px]">
                   <Avatar className="h-16 w-16">
                     <AvatarImage

@@ -5,6 +5,7 @@ export type StatCardColor =
   | "emerald"
   | "blue"
   | "amber"
+  | "gold"
   | "purple"
   | "cyan"
   | "zinc"
@@ -30,6 +31,7 @@ const colorClasses: Record<StatCardColor, { text: string; bg: string }> = {
   emerald: { text: "text-emerald-400", bg: "bg-emerald-400/10" },
   blue: { text: "text-blue-400", bg: "bg-blue-400/10" },
   amber: { text: "text-amber-400", bg: "bg-amber-400/10" },
+  gold: { text: "text-gold", bg: "bg-gold/10" },
   purple: { text: "text-purple-400", bg: "bg-purple-400/10" },
   cyan: { text: "text-cyan-400", bg: "bg-cyan-400/10" },
   zinc: { text: "text-zinc-400", bg: "bg-zinc-400/10" },

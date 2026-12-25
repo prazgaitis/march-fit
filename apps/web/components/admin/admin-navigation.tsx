@@ -50,13 +50,13 @@ export function AdminNavigation({ groups }: AdminNavigationProps) {
                 className={cn(
                   "relative px-2.5 py-2 text-xs font-medium transition-colors",
                   isActive
-                    ? "text-amber-400"
+                    ? "text-primary"
                     : "text-zinc-500 hover:text-zinc-300"
                 )}
               >
                 {item.label}
                 {isActive && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-400" />
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </Link>
             );

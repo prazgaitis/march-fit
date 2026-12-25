@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 
 const PLACEMENT_ICONS = [Crown, Medal, Medal] as const;
 const PLACEMENT_COLORS = [
-  "text-amber-400",
+  "text-gold",
   "text-zinc-300",
   "text-amber-700",
 ] as const;
@@ -167,7 +167,7 @@ export default function CategoryLeadersPage() {
                 </span>
               )}
             {preview.alreadyApplied && (
-              <span className="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-400">
+              <span className="flex items-center gap-1 rounded-full border border-gold/30 bg-gold/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gold">
                 <CheckCircle2 className="h-3 w-3" />
                 Applied
               </span>
@@ -390,7 +390,7 @@ export default function CategoryLeadersPage() {
               "gap-2",
               preview.alreadyApplied
                 ? "bg-zinc-800 text-zinc-500"
-                : "bg-amber-600 text-white hover:bg-amber-500"
+                : "bg-primary text-primary-foreground hover:bg-primary/90"
             )}
           >
             {applying ? (

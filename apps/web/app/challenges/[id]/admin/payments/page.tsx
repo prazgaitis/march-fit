@@ -238,7 +238,7 @@ export default function PaymentsAdminPage() {
           className={cn(
             "flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors",
             activeTab === "config"
-              ? "border-b-2 border-amber-500 text-amber-400"
+              ? "border-b-2 border-primary text-primary"
               : "text-zinc-400 hover:text-zinc-200"
           )}
         >
@@ -250,7 +250,7 @@ export default function PaymentsAdminPage() {
           className={cn(
             "flex items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors",
             activeTab === "history"
-              ? "border-b-2 border-amber-500 text-amber-400"
+              ? "border-b-2 border-primary text-primary"
               : "text-zinc-400 hover:text-zinc-200"
           )}
         >
@@ -571,7 +571,7 @@ export default function PaymentsAdminPage() {
               size="sm"
               onClick={handleSave}
               disabled={isSaving}
-              className="bg-amber-500 text-black hover:bg-amber-400"
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isSaving && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
               Save Configuration

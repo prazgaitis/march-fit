@@ -30,7 +30,7 @@ export function BrandMark({
     <Link
       href="/"
       className={cn(
-        "group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ECD078]",
+        "group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
         className,
       )}
     >

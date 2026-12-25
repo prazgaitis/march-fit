@@ -54,21 +54,21 @@ export function ChallengeSidebar({ challengeId, currentUserId, challengeStartDat
 
         {/* Streak & Rank — hero stats */}
         <div className="mb-3 grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-[#ECD078]/20 bg-[#ECD078]/[0.08] p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-[#ECD078]/85">
+          <div className="rounded-xl border border-gold/20 bg-gold/[0.08] p-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-gold/85">
               <Flame className="h-3.5 w-3.5" />
               Streak
             </div>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#ECD078]">
+            <p className="mt-1 font-mono text-2xl font-bold text-gold">
               {stats.userStreak}
             </p>
           </div>
-          <div className="rounded-xl border border-[#D889A2]/20 bg-[#D889A2]/[0.08] p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-[#D889A2]/85">
+          <div className="rounded-xl border border-gold/20 bg-gold/[0.08] p-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-gold/85">
               <Trophy className="h-3.5 w-3.5" />
               Rank
             </div>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#D889A2]">
+            <p className="mt-1 font-mono text-2xl font-bold text-gold">
               {stats.userRank ? `#${stats.userRank}` : '—'}
             </p>
           </div>

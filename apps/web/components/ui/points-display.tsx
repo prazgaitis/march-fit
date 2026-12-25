@@ -8,7 +8,6 @@ interface PointsDisplayProps {
   size?: "sm" | "base" | "lg" | "xl";
   showSign?: boolean;
   showLabel?: boolean;
-  hasBonuses?: boolean;
   className?: string;
 }
 
@@ -26,7 +25,6 @@ export function PointsDisplay({
   size = "base",
   showSign = true,
   showLabel = true,
-  hasBonuses = false,
   className,
 }: PointsDisplayProps) {
   const negative = isNegative ?? points < 0;
@@ -38,11 +36,7 @@ export function PointsDisplay({
       className={cn(
         "font-semibold",
         sizeClasses[size],
-        negative
-          ? "text-red-500"
-          : hasBonuses
-            ? "text-amber-500"
-            : "text-primary",
+        negative ? "text-red-500" : "text-gold",
         className,
       )}
     >

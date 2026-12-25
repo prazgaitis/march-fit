@@ -33,9 +33,9 @@ export function PointsCalculator({ activities }: { activities: CalculatorActivit
                 setAmount(activity.start);
               }}
               className={cn(
-                "h-9 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ECD078]",
+                "h-9 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 active
-                  ? "border-[#ECD078] bg-[#ECD078] text-[#192030]"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-[#F7F4F0]/10 bg-[#F7F4F0]/[0.03] text-[#9BA7BE] hover:border-[#F7F4F0]/22 hover:text-[#F7F4F0]",
               )}
             >
@@ -65,19 +65,19 @@ export function PointsCalculator({ activities }: { activities: CalculatorActivit
             value={amount}
             aria-valuetext={amountLabel}
             onChange={(event) => setAmount(Number(event.target.value))}
-            className="mt-3 h-10 w-full cursor-pointer accent-[#ECD078]"
+            className="mt-3 h-10 w-full cursor-pointer accent-primary"
           />
         </div>
 
-        <div className="rounded-xl border border-[#ECD078]/20 bg-[#ECD078]/[0.08] px-4 py-3.5 text-right">
-          <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#ECD078]/80">
+        <div className="rounded-xl border border-gold/20 bg-gold/[0.08] px-4 py-3.5 text-right">
+          <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-gold/80">
             Estimated score
           </div>
           <div className="mt-1 flex items-baseline justify-end gap-1.5">
-            <span className="font-mono text-3xl font-bold text-[#ECD078] tabular-nums">
+            <span className="font-mono text-3xl font-bold text-gold tabular-nums">
               {points}
             </span>
-            <span className="font-mono text-xs text-[#ECD078]/75">pts</span>
+            <span className="font-mono text-xs text-gold/75">pts</span>
           </div>
           <p className="sr-only" aria-live="polite">
             {points} points for {amountLabel}.

@@ -30,12 +30,12 @@ export function PrWeekCard({
   const pointsToGo = Math.max(0, initialPr - currentWeekMax + 1);
 
   return (
-    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-amber-950/30 to-zinc-900 p-4">
+    <div className="rounded-lg border border-zinc-800 bg-gradient-to-br from-gold/10 to-zinc-900 p-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20">
-            <Zap className="h-4 w-4 text-amber-400" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20">
+            <Zap className="h-4 w-4 text-gold" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-100">{gameName}</h3>
@@ -62,7 +62,7 @@ export function PrWeekCard({
         {hitPr ? (
           <div className="rounded-lg bg-emerald-500/10 p-4 ring-1 ring-emerald-500/30">
             <div className="flex items-center justify-center gap-2">
-              <Trophy className="h-6 w-6 text-amber-400" />
+              <Trophy className="h-6 w-6 text-gold" />
               <span className="text-lg font-bold text-emerald-400">
                 New PR Achieved!
               </span>
@@ -76,7 +76,7 @@ export function PrWeekCard({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-zinc-500">Your PR to Beat</p>
-                <p className="text-2xl font-bold text-amber-400">{initialPr}</p>
+                <p className="text-2xl font-bold text-gold">{initialPr}</p>
                 <p className="text-xs text-zinc-500">points in a day</p>
               </div>
               <TrendingUp className="h-8 w-8 text-zinc-700" />
@@ -96,7 +96,7 @@ export function PrWeekCard({
                     progress >= 100
                       ? "bg-emerald-500"
                       : progress >= 75
-                        ? "bg-amber-500"
+                        ? "bg-gold"
                         : "bg-zinc-600"
                   )}
                   style={{ width: `${Math.min(progress, 100)}%` }}

@@ -117,7 +117,7 @@ export default function EmailSendsPage() {
               className={cn(
                 "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
                 statusFilter === key
-                  ? "border-amber-500/50 bg-amber-500/10 text-amber-400"
+                  ? "border-primary/50 bg-primary/10 text-primary"
                   : "border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300",
               )}
             >
@@ -135,7 +135,7 @@ export default function EmailSendsPage() {
             placeholder="Search by user or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-7 w-56 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-amber-500/50 focus:outline-none"
+            className="h-7 w-56 rounded border border-zinc-800 bg-zinc-900 pl-7 pr-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-primary/50 focus:outline-none"
           />
         </div>
       </div>

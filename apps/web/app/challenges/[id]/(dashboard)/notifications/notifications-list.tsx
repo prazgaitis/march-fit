@@ -47,7 +47,7 @@ function getNotificationIcon(type: string) {
       return <UserPlus className="h-4 w-4 text-green-500" />;
     case "achievement":
     case "streak":
-      return <Trophy className="h-4 w-4 text-amber-500" />;
+      return <Trophy className="h-4 w-4 text-gold" />;
     case "forum_mention":
     case "forum_reply":
     case "forum_new_post":
@@ -71,7 +71,7 @@ function getNotificationIcon(type: string) {
     case "strava_update":
       return <Activity className="h-4 w-4 text-orange-500" />;
     case "poke":
-      return <Pointer className="h-4 w-4 rotate-90 text-amber-400" />;
+      return <Pointer className="h-4 w-4 rotate-90 text-primary" />;
     default:
       return <Bell className="h-4 w-4 text-zinc-400" />;
   }

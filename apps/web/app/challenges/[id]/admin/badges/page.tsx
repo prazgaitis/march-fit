@@ -336,7 +336,7 @@ function BadgeRow({
             <p className="text-xs text-zinc-500">{badge.description}</p>
           )}
           {badge.achievementName && (
-            <p className="text-[10px] text-amber-500/80">
+            <p className="text-[10px] text-gold/80">
               Auto: {badge.achievementName}
             </p>
           )}

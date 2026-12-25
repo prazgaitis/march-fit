@@ -198,7 +198,7 @@ export function JoinPanel({
               Already have an account?{" "}
               <Link
                 href={authHref("/sign-in", returnPath)}
-                className="font-medium text-[#ECD078] underline decoration-[#ECD078]/40 underline-offset-4 hover:decoration-[#ECD078]"
+                className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
               >
                 Sign in
               </Link>

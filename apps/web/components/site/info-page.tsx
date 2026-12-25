@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site/site-header";
 export const supportEmail = "support@march.fit";
 
 const linkClass =
-  "text-[#ECD078] underline decoration-[#ECD078]/40 underline-offset-4 hover:decoration-[#ECD078]";
+  "text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary";
 
 export function InfoLink({ href, children }: { href: string; children: ReactNode }) {
   return (

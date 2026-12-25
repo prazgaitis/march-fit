@@ -362,7 +362,7 @@ export function FlaggedActivityDetailContent({
         {triggeredBonuses && triggeredBonuses.length > 0 && (
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
             {triggeredBonuses.map((bonus, i) => (
-              <span key={i} className="text-amber-500">
+              <span key={i} className="text-gold">
                 +{bonus.bonusPoints}{" "}
                 {bonus.description
                   .replace(/ bonus$/i, "")

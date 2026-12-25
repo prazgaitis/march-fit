@@ -105,7 +105,7 @@ export default function AdminForumPage({ params }: AdminForumPageProps) {
                 <td className="max-w-xs px-3 py-2">
                   <div className="flex items-center gap-1.5">
                     {item.post.isPinned && (
-                      <Pin className="h-3 w-3 flex-shrink-0 text-amber-400" />
+                      <Pin className="h-3 w-3 flex-shrink-0 text-gold" />
                     )}
                     <Link
                       href={`/challenges/${id}/forum/${item.post._id}`}
@@ -144,7 +144,7 @@ export default function AdminForumPage({ params }: AdminForumPageProps) {
                         onClick={() => handlePin(item.post._id)}
                         className={`rounded p-1 transition-colors ${
                           item.post.isPinned
-                            ? "text-amber-400 hover:text-amber-300"
+                            ? "text-gold hover:text-gold/80"
                             : "text-zinc-500 hover:text-zinc-300"
                         }`}
                         title={item.post.isPinned ? "Unpin" : "Pin"}
