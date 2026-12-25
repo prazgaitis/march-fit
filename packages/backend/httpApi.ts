@@ -522,7 +522,7 @@ async function handleListParticipants(
   return jsonResponse({
     participants: isAdmin
       ? participants
-      : participants.map(({ paymentStatus: _, ...shown }: any) => shown),
+      : participants.map(({ paymentStatus: _, refund: __, ...shown }: any) => shown),
   });
 }
 

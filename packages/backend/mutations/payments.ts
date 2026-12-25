@@ -434,6 +434,40 @@ export const handlePaymentFailure = internalMutation({
 });
 
 /**
+ * Internal mutation to record a refund (called by webhook). Only the payment
+ * changes: the member stays, and admins decide whether to remove them.
+ */
+export const handleRefund = internalMutation({
+  args: {
+    challengeId: v.id("challenges"),
+    stripePaymentIntentId: v.string(),
+    amountInCents: v.number(),
+    refundedAmountInCents: v.number(), // Total refunded so far, not just this refund
+  },
+  handler: async (ctx, args): Promise<{ success: boolean }> => {
+    const payments = await ctx.db
+      .query("paymentRecords")
+      .withIndex("stripePaymentIntentId", (q) =>
+        q.eq("stripePaymentIntentId", args.stripePaymentIntentId),
+      )
+      .collect();
+    const payment = payments.find((p) => p.challengeId === args.challengeId);
+    if (!payment) return { success: false };
+
+    // Events can repeat or arrive out of order, so an older total never wins.
+    if (args.refundedAmountInCents > (payment.refundedAmountInCents ?? 0)) {
+      await ctx.db.patch(payment._id, {
+        // Older payments were saved at the minimum price, not the amount paid.
+        amountInCents: args.amountInCents,
+        refundedAmountInCents: args.refundedAmountInCents,
+        updatedAt: Date.now(),
+      });
+    }
+    return { success: true };
+  },
+});
+
+/**
  * Internal mutation: mark a checkout session as verified/completed.
  * Called by the verifyCheckoutSession action.
  */

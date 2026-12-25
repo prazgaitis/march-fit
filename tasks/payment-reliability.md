@@ -21,4 +21,4 @@ stored the minimum price rather than the amount paid. All 212 completed March
 
 Existing challenges without a webhook secret still confirm payments through the
 confirmation page. The rule applies the next time their settings are saved.
-Refunds still have to be reflected by hand until the policy is decided.
+Refunds are covered in `stripe-refunds.md`.

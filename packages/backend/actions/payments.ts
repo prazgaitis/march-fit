@@ -217,6 +217,12 @@ export const createCheckoutSession = action({
       };
     }
 
+    const metadata = {
+      challengeId: args.challengeId,
+      userId,
+      ...(args.inviteCode ? { inviteCode: args.inviteCode } : {}),
+    };
+
     // Create Checkout Session
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -225,11 +231,9 @@ export const createCheckoutSession = action({
       success_url: `${args.successUrl}?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: args.cancelUrl,
       customer_email: identity.email,
-      metadata: {
-        challengeId: args.challengeId,
-        userId,
-        ...(args.inviteCode ? { inviteCode: args.inviteCode } : {}),
-      },
+      metadata,
+      // Copied to the charge, so a later refund says which challenge it's for.
+      payment_intent_data: { metadata },
     });
 
     // Create DB records (payment record + update participation)

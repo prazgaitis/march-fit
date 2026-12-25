@@ -23,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { refundLabel } from "@/lib/refund-label";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -201,6 +202,11 @@ export default function PaymentsAdminPage() {
           <div className="mt-1 text-lg font-semibold text-emerald-400">
             {paymentStats ? formatPrice(paymentStats.totalRevenueInCents, paymentStats.currency) : "$0.00"}
           </div>
+          {!!paymentStats?.totalRefundedInCents && (
+            <div className="text-[10px] text-zinc-500">
+              After {formatPrice(paymentStats.totalRefundedInCents, paymentStats.currency)} refunded
+            </div>
+          )}
         </div>
         <div className="rounded border border-zinc-800 bg-zinc-900 p-3">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
@@ -489,7 +495,7 @@ export default function PaymentsAdminPage() {
                 </div>
                 <p className="mb-3 text-[10px] text-zinc-500">
                   In Stripe, send the checkout.session completed, expired, async_payment_succeeded
-                  and async_payment_failed events to{" "}
+                  and async_payment_failed events, plus charge.refunded, to{" "}
                   <span className="font-mono text-zinc-400">
                     {process.env.NEXT_PUBLIC_CONVEX_SITE_URL ?? "<Convex site URL>"}/stripe/webhook
                   </span>
@@ -620,13 +626,15 @@ export default function PaymentsAdminPage() {
                         className={cn(
                           "rounded px-1.5 py-0.5 text-[10px] font-medium",
                           payment.status === "completed" &&
-                            "bg-emerald-500/20 text-emerald-400",
+                            (payment.refundedAmountInCents
+                              ? "bg-zinc-500/20 text-zinc-300"
+                              : "bg-emerald-500/20 text-emerald-400"),
                           payment.status === "pending" &&
                             "bg-amber-500/20 text-amber-400",
                           payment.status === "failed" && "bg-red-500/20 text-red-400"
                         )}
                       >
-                        {payment.status}
+                        {refundLabel(payment) ?? payment.status}
                       </span>
                     </div>
                     <div className="text-[10px] text-zinc-600">

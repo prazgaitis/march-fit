@@ -27,6 +27,20 @@ export const getConfigForWebhook = internalQuery({
   },
 });
 
+/** Which challenge a payment was for. */
+export const getChallengeIdForPayment = internalQuery({
+  args: { stripePaymentIntentId: v.string() },
+  handler: async (ctx, args) => {
+    const payment = await ctx.db
+      .query("paymentRecords")
+      .withIndex("stripePaymentIntentId", (q) =>
+        q.eq("stripePaymentIntentId", args.stripePaymentIntentId),
+      )
+      .first();
+    return payment?.challengeId ?? null;
+  },
+});
+
 /**
  * Internal query to get payment config with secret keys for testing connection
  */

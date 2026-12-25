@@ -16,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { refundLabel } from "@/lib/refund-label";
 import { cn } from "@/lib/utils";
 
 type SortField = "name" | "points" | "streak";
@@ -260,7 +261,11 @@ export default function AdminParticipantsPage() {
                   </span>
                 </div>
                 <div className="col-span-2">
-                  {requiresPayment ? (
+                  {participant.refund ? (
+                    <span className="inline-flex items-center rounded-full border border-zinc-500/30 bg-zinc-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-300">
+                      {refundLabel(participant.refund)}
+                    </span>
+                  ) : requiresPayment ? (
                     <span
                       className={cn(
                         "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",

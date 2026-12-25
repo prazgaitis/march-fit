@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "@repo/backend/_generated/api";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import { encryptKey } from "../../../../packages/backend/lib/stripe";
+import { refundLabel } from "@/lib/refund-label";
 import {
   createTestChallenge,
   createTestContext,
@@ -57,6 +58,14 @@ describe("Stripe webhook", () => {
       method: "POST", body, headers: { "stripe-signature": `t=${time},v1=${signature}` },
     });
   };
+  const refund = (
+    refunded: number,
+    { charge = {}, ...options }: { charge?: object; secret?: string; livemode?: boolean } = {},
+  ) =>
+    send("charge.refunded", {
+      ...options,
+      session: { id: "ch_1", object: "charge", amount: 5000, amount_refunded: refunded, ...charge },
+    });
   const state = () =>
     t.run(async (ctx) => ({
       members: await ctx.db.query("userChallenges").collect(),
@@ -149,6 +158,120 @@ describe("Stripe webhook", () => {
     await createTestParticipation(t, userId as string, challengeId as string);
     await startCheckout();
     expect((await state()).members).toMatchObject([{ paymentStatus: "paid" }]);
+  });
+
+  describe("refunds", () => {
+    const asOwner = () => t.withIdentity({ subject: "owner", email: "owner@example.com" });
+    const pay = async () => {
+      await configure();
+      await startCheckout();
+      await send("checkout.session.completed");
+    };
+
+    it("a full refund is recorded and the member stays in, still paid", async () => {
+      await pay();
+      const [before] = (await state()).members;
+      expect((await refund(5000)).status).toBe(200);
+      const { members, payments } = await state();
+      expect(members).toEqual([before]);
+      expect(payments).toMatchObject([{ status: "completed", refundedAmountInCents: 5000 }]);
+
+      const stats = await asOwner().query(api.queries.paymentConfig.getPaymentStats, { challengeId });
+      expect(stats).toMatchObject({ totalRevenueInCents: 0, totalRefundedInCents: 5000 });
+      const people = await asOwner().query(api.queries.challenges.getParticipants, { challengeId });
+      expect(people).toMatchObject([
+        { paymentStatus: "paid", refund: { amountInCents: 5000, refundedAmountInCents: 5000 } },
+      ]);
+      expect(refundLabel(people[0].refund!)).toBe("Refunded $50");
+      const checkout = await t.query(internal.queries.paymentConfigInternal.getCheckoutData, {
+        email: "member@example.com", challengeId,
+      });
+      expect(checkout.error).toContain("Already paid");
+    });
+
+    it("keeps the latest total across partial, repeated and late events", async () => {
+      await pay();
+      await refund(1000);
+      const [first] = (await state()).payments;
+      expect(refundLabel(first)).toBe("Partly refunded $10");
+      await refund(3000);
+      await refund(3000);
+      await refund(1000);
+      expect((await state()).payments).toMatchObject([{ refundedAmountInCents: 3000 }]);
+      const stats = await asOwner().query(api.queries.paymentConfig.getPaymentStats, { challengeId });
+      expect(stats?.totalRevenueInCents).toBe(2000);
+    });
+
+    it("a repeated payment event doesn't undo a refund", async () => {
+      await pay();
+      await refund(5000);
+      await send("checkout.session.completed");
+      expect((await state()).payments).toMatchObject([{ refundedAmountInCents: 5000 }]);
+    });
+
+    it("asks for a retry when the refund arrives before the payment", async () => {
+      await configure();
+      await startCheckout();
+      expect((await refund(5000)).status).toBe(500);
+      await send("checkout.session.completed");
+      expect((await refund(5000)).status).toBe(200);
+      expect((await state()).payments).toMatchObject([{ refundedAmountInCents: 5000 }]);
+    });
+
+    it("matches older payments by their saved reference and corrects the amount", async () => {
+      await configure();
+      await createTestPaymentRecord(t, userId as string, challengeId as string, {
+        status: "completed", stripePaymentIntentId: "pi_1", amountInCents: 3000,
+      });
+      expect((await refund(3000, { charge: { metadata: {} } })).status).toBe(200);
+      expect((await state()).payments).toMatchObject([
+        { amountInCents: 5000, refundedAmountInCents: 3000 },
+      ]);
+    });
+
+    it("ignores refunds that aren't for a challenge", async () => {
+      await pay();
+      const charge = { metadata: {}, payment_intent: "pi_other" };
+      expect((await refund(5000, { charge })).status).toBe(200);
+      expect((await refund(5000, { charge: { ...charge, payment_intent: null } })).status).toBe(200);
+      expect((await state()).payments[0].refundedAmountInCents).toBeUndefined();
+    });
+
+    it.each([{}, { charge: { metadata: {} } }])("rejects a forged refund", async (event) => {
+      await pay();
+      expect((await refund(5000, { ...event, secret: "whsec_wrong" })).status).toBe(400);
+      expect((await state()).payments[0].refundedAmountInCents).toBeUndefined();
+    });
+
+    it("one challenge's secret can't refund another challenge's payment", async () => {
+      await pay();
+      const other = await createTestChallenge(t, userId as string);
+      await createTestPaymentConfig(t, other as string, {
+        testMode: false, stripeWebhookSecret: encryptKey("whsec_other"),
+      });
+      const secret = "whsec_other";
+      const claimed = { metadata: { challengeId: other } };
+      expect((await refund(5000, { secret, charge: claimed })).status).toBe(500);
+      expect((await refund(5000, { secret })).status).toBe(400);
+      expect((await refund(5000, { secret, charge: { metadata: {} } })).status).toBe(400);
+      expect((await state()).payments[0].refundedAmountInCents).toBeUndefined();
+    });
+
+    it("a checkout without a challenge can't borrow one from a saved payment", async () => {
+      await pay();
+      const other = await createTestChallenge(t, userId as string);
+      await createTestPaymentRecord(t, userId as string, other as string, {
+        stripeCheckoutSessionId: "cs_other",
+      });
+      await send("checkout.session.completed", { session: { id: "cs_other", metadata: {} } });
+      expect((await state()).payments[1].status).toBe("pending");
+    });
+
+    it("ignores test refunds in live mode", async () => {
+      await pay();
+      expect((await refund(5000, { secret: TEST, livemode: false })).status).toBe(200);
+      expect((await state()).payments[0].refundedAmountInCents).toBeUndefined();
+    });
   });
 
   it("only admins can read payments and settings", async () => {

@@ -176,14 +176,16 @@ export const getPaymentStats = query({
     const pending = payments.filter((p) => p.status === "pending");
     const failed = payments.filter((p) => p.status === "failed");
 
-    const totalRevenue = completed.reduce((sum, p) => sum + p.amountInCents, 0);
+    const totalRefunded = completed.reduce((sum, p) => sum + (p.refundedAmountInCents ?? 0), 0);
+    const totalRevenue = completed.reduce((sum, p) => sum + p.amountInCents, 0) - totalRefunded;
 
     return {
       totalPayments: payments.length,
       completedCount: completed.length,
       pendingCount: pending.length,
       failedCount: failed.length,
-      totalRevenueInCents: totalRevenue,
+      totalRevenueInCents: totalRevenue, // After refunds
+      totalRefundedInCents: totalRefunded,
       currency: payments[0]?.currency || "usd",
     };
   },
