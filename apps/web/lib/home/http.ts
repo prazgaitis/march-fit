@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatDateOnlyFromUtcMs } from "@/lib/date-only";
 
 import { formatMetricValue } from "@/lib/activity-metric";
+import { activityStats, activityTitle } from "@/lib/activity-summary";
 import {
   getOptimizedMediaUrl,
   getOptimizedVideoPlaybackUrl,
@@ -148,6 +149,8 @@ async function loadAccount(
         likes,
         comments,
         likedByUser,
+        reposts,
+        repostedByUser,
       }) => {
         const media = isMediaOptimizationEnabled(viewer.email)
           ? resolveMediaIds(activity).flatMap((id) => {
@@ -171,6 +174,12 @@ async function loadAccount(
             activity.metrics,
             activityType?.scoringConfig,
           ),
+          ...activityTitle(activity, activityType),
+          stats: activityStats(activity, activityType).slice(0, 2),
+          source: activity.source,
+          localTime: activity.localTime,
+          reposts,
+          repostedByUser,
           bonus: !!activity.triggeredBonuses?.length,
           likes,
           comments,

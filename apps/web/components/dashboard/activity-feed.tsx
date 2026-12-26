@@ -9,8 +9,12 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { formatMetricValue } from "@/lib/activity-metric";
-import { formatTimeAgo } from "@/lib/date-only";
+import {
+  activityStats,
+  activityTitle,
+  activityWhen,
+} from "@/lib/activity-summary";
+import { formatDateOnlyFromLocalDate } from "@/lib/date-only";
 import {
   ArrowUp,
   Check,
@@ -89,7 +93,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { PointsDisplay } from "@/components/ui/points-display";
+import { ActivityHeading, ActivityStats } from "@/components/activity/activity-post";
 import { MediaGallery } from "@/components/media-gallery";
 import { resolveMediaIds } from "@/lib/media-optimizer";
 import { FollowButton } from "@/components/follow-button";
@@ -174,6 +178,8 @@ export interface ActivityFeedItem {
     pointsEarned: number;
     loggedDate: number; // Convex returns number
     createdAt: number; // Convex returns number
+    localTime?: string;
+    source?: string;
     metrics?: Record<string, unknown>;
     triggeredBonuses?: BonusThreshold[];
   };
@@ -922,43 +928,6 @@ function InfiniteScrollSentinel({
   );
 }
 
-function ActivityStats({ item }: { item: ActivityFeedItem }) {
-  const metricDisplay = formatMetricValue(
-    item.activity.metrics,
-    item.activityType?.scoringConfig,
-  );
-
-  const hasBonuses =
-    item.activity.triggeredBonuses && item.activity.triggeredBonuses.length > 0;
-  const bonusTotal = hasBonuses
-    ? item.activity.triggeredBonuses!.reduce((sum, b) => sum + b.bonusPoints, 0)
-    : 0;
-  return (
-    <div className="flex items-center gap-3 text-sm">
-      {metricDisplay && (
-        <span className="font-mono font-semibold text-foreground">
-          {metricDisplay}
-        </span>
-      )}
-      {metricDisplay && <span className="text-zinc-500">/</span>}
-      <PointsDisplay
-        points={item.activity.pointsEarned}
-        isNegative={item.activityType?.isNegative}
-        decimals={2}
-        size="sm"
-        showSign={false}
-        className="font-mono font-medium"
-      />
-      {hasBonuses &&
-        item.activity.triggeredBonuses!.map((bonus, i) => (
-          <span key={i} className="text-xs text-gold">
-            +{bonus.bonusPoints} {bonus.description.replace(/ bonus$/i, "").toLowerCase()}
-          </span>
-        ))}
-    </div>
-  );
-}
-
 /**
  * Wrapper that subscribes to a single activity by ID via useQuery.
  * Each card is independently reactive — likes, comments, etc. update instantly.
@@ -990,6 +959,8 @@ const ReactiveActivityCard = memo(function ReactiveActivityCard({
       pointsEarned: data.activity.pointsEarned,
       loggedDate: data.activity.loggedDate,
       createdAt: data.activity.createdAt,
+      localTime: data.activity.localTime,
+      source: data.activity.source,
       metrics: data.activity.metrics as Record<string, unknown> | undefined,
       triggeredBonuses: data.activity.triggeredBonuses as BonusThreshold[] | undefined,
     },
@@ -1182,69 +1153,13 @@ export const ActivityCard = memo(function ActivityCard({
     }
   };
 
-  const actionBar = (
-    <div
-      className="flex items-center gap-6 sm:gap-4 text-muted-foreground"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <button
-        onClick={handleToggleLike}
-        className={cn(
-          "flex items-center gap-1.5 text-sm transition-colors py-2",
-          effectiveLiked
-            ? "text-red-500"
-            : "hover:text-red-500",
-        )}
-      >
-        <Heart
-          className={cn(
-            "h-5 w-5 sm:h-[18px] sm:w-[18px]",
-            effectiveLiked && "fill-current",
-          )}
-        />
-        {showEngagementCounts && effectiveLikeCount > 0 && (
-          <span>{effectiveLikeCount}</span>
-        )}
-      </button>
-      <button
-        onClick={() => setShowComments((prev) => !prev)}
-        className={cn(
-          "flex items-center gap-1.5 text-sm transition-colors py-2",
-          showComments ? "text-foreground" : "hover:text-foreground",
-        )}
-      >
-        <MessageCircle className="h-5 w-5 sm:h-[18px] sm:w-[18px]" />
-        {showEngagementCounts && item.comments > 0 && (
-          <span>{item.comments}</span>
-        )}
-      </button>
-      <button
-        disabled={isReposting}
-        onClick={handleToggleRepost}
-        className={cn(
-          "flex items-center gap-1.5 text-sm transition-colors py-2",
-          item.repostedByUser
-            ? "text-emerald-500"
-            : "hover:text-emerald-500",
-        )}
-      >
-        <Repeat2
-          className="h-5 w-5 sm:h-[18px] sm:w-[18px]"
-        />
-        {showEngagementCounts && item.reposts > 0 && (
-          <span>{item.reposts}</span>
-        )}
-      </button>
-      <button
-        onClick={handleShare}
-        className="flex items-center gap-1.5 text-sm transition-colors hover:text-foreground py-2"
-      >
-        <Share2 className="h-5 w-5 sm:h-[18px] sm:w-[18px]" />
-      </button>
+  // The menu and its dialog render elsewhere on the page, but their clicks still bubble to the card.
+  const moreMenu = (
+    <div onClick={(e) => e.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="ml-auto flex items-center transition-colors hover:text-foreground">
-            <MoreHorizontal className="h-[18px] w-[18px]" />
+          <button className="flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground">
+            <MoreHorizontal className="h-5 w-5" />
             <span className="sr-only">More options</span>
           </button>
         </DropdownMenuTrigger>
@@ -1363,6 +1278,63 @@ export const ActivityCard = memo(function ActivityCard({
     </div>
   );
 
+  const actionBar = (
+    <div
+      className="grid grid-cols-4 border-t border-border text-muted-foreground"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        onClick={handleToggleLike}
+        aria-label={effectiveLiked ? "Unlike" : "Like"}
+        className={cn(
+          "flex h-12 items-center justify-center transition-colors",
+          effectiveLiked
+            ? "text-primary"
+            : "hover:text-primary",
+        )}
+      >
+        <Heart
+          className={cn(
+            "h-[22px] w-[22px]",
+            effectiveLiked && "fill-current",
+          )}
+        />
+      </button>
+      <button
+        onClick={() => setShowComments((prev) => !prev)}
+        aria-label="Comment"
+        className={cn(
+          "flex h-12 items-center justify-center transition-colors",
+          showComments ? "text-foreground" : "hover:text-foreground",
+        )}
+      >
+        <MessageCircle className="h-[22px] w-[22px]" />
+      </button>
+      <button
+        disabled={isReposting}
+        onClick={handleToggleRepost}
+        aria-label={item.repostedByUser ? "Undo repost" : "Repost"}
+        className={cn(
+          "flex h-12 items-center justify-center transition-colors",
+          item.repostedByUser
+            ? "text-primary"
+            : "hover:text-primary",
+        )}
+      >
+        <Repeat2
+          className="h-[22px] w-[22px]"
+        />
+      </button>
+      <button
+        onClick={handleShare}
+        aria-label="Share"
+        className="flex h-12 items-center justify-center transition-colors hover:text-foreground"
+      >
+        <Share2 className="h-[22px] w-[22px]" />
+      </button>
+    </div>
+  );
+
   const commentsSection = (
     <div onClick={(e) => e.stopPropagation()}>
       <InlineComments
@@ -1382,50 +1354,33 @@ export const ActivityCard = memo(function ActivityCard({
         <UserChallengeDisplay
           user={item.user}
           challengeId={challengeId}
-          size="sm"
+          size="md"
           layout="inline"
-          show={{ name: true, username: true }}
-          suffix={
-            <>
-              <span className="text-xs text-muted-foreground" aria-hidden="true">·</span>
-              <span className="text-xs text-muted-foreground shrink-0">
-                {formatTimeAgo(item.activity.createdAt)}
-              </span>
-            </>
-          }
+          show={{ name: true, username: false }}
         >
-          <span className="text-xs text-muted-foreground">
-            {item.activityType?.name ?? "Activity"}
+          <span className="text-xs text-muted-foreground" suppressHydrationWarning>
+            {activityWhen(item.activity, formatDateOnlyFromLocalDate(new Date()))}
           </span>
         </UserChallengeDisplay>
       </div>
       {!isOwnPost && (
         <FollowButton userId={item.user.id} isFollowing={isFollowing} />
       )}
+      {moreMenu}
     </div>
   );
 
   const resolvedMediaIds = resolveMediaIds(item);
   const hasMedia = item.mediaUrls.length > 0 || resolvedMediaIds.length > 0;
 
-  const bodyContent = item.activity.notes ? (
-    hasMedia ? (
-      <div className="text-sm leading-snug">
-        <span className="font-semibold text-foreground">
-          {item.user.username}
-        </span>{" "}
-        <RichTextViewer
-          content={item.activity.notes}
-          className="inline text-sm text-muted-foreground [&_p]:inline"
-        />
-      </div>
-    ) : (
+  const { title, subtitle, notesAreTitle } = activityTitle(item.activity, item.activityType);
+  const notes =
+    item.activity.notes && !notesAreTitle ? (
       <RichTextViewer
         content={item.activity.notes}
-        className="text-sm text-muted-foreground"
+        className="text-sm text-foreground/80"
       />
-    )
-  ) : null;
+    ) : null;
 
   const mediaContent = hasMedia ? (
     <MediaGallery
@@ -1454,15 +1409,34 @@ export const ActivityCard = memo(function ActivityCard({
       style={{ contentVisibility: "auto", containIntrinsicSize: "auto 200px" }}
       onClick={handleCardClick}
     >
-      <div className="px-4 pt-3 pb-1" onClick={(e) => e.stopPropagation()}>{headerContent}</div>
-      {!hasMedia && <div className="space-y-2 px-4">{bodyContent}</div>}
-      {mediaContent && <div className="mt-2">{mediaContent}</div>}
-      <div className="px-4 pt-1"><ActivityStats item={item} /></div>
-      <div className="px-4 py-1">{actionBar}</div>
-      {likesDisplay && <div className="px-4">{likesDisplay}</div>}
-      {hasMedia && bodyContent && <div className="px-4">{bodyContent}</div>}
-      <div className="px-4 pb-3">{commentsSection}</div>
-      <div className="border-b border-zinc-800" />
+      <div className="pl-4 pr-2 pt-3">{headerContent}</div>
+      <div className="space-y-3 px-4 pb-4 pt-2.5">
+        <div className="space-y-1">
+          <ActivityHeading title={title} subtitle={subtitle} />
+          {notes}
+        </div>
+        <ActivityStats
+          stats={activityStats(item.activity, item.activityType).slice(0, 2)}
+          points={item.activity.pointsEarned}
+          isNegative={item.activityType?.isNegative}
+        />
+      </div>
+      {mediaContent}
+      {(likesDisplay || (showEngagementCounts && item.comments > 0)) && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+          {likesDisplay ?? <span />}
+          {showEngagementCounts && item.comments > 0 && (
+            <span className="shrink-0 text-muted-foreground">
+              {item.comments} {item.comments === 1 ? "comment" : "comments"}
+            </span>
+          )}
+        </div>
+      )}
+      {actionBar}
+      {(item.comments > 0 || showComments) && (
+        <div className="px-4 pb-3">{commentsSection}</div>
+      )}
+      <div className="h-2 bg-black/25" />
     </article>
   );
 });

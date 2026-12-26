@@ -3,7 +3,9 @@ import { api, internal } from "@repo/backend";
 import {
   createTestContext,
   createTestUser,
-  createTestChallenge, asSiteAdmin
+  createTestChallenge,
+  createTestParticipation,
+  asSiteAdmin,
 } from "../helpers/convex";
 
 // --- Strava activity fixtures ---
@@ -432,9 +434,63 @@ describe("Strava Webhook: createFromStrava", () => {
     expect((externalData!.externalData as any).id).toBe(12345678);
     expect((externalData!.externalData as any).name).toBe("Morning Run");
 
-    const hydrated = await (await asSiteAdmin(t)).query(api.queries.activities.getById, { activityId: activityId! });
-    expect(hydrated).not.toBeNull();
-    expect((hydrated!.activity.externalData as any).id).toBe(12345678);
+    const shown = await (await asSiteAdmin(t)).query(api.queries.activities.getById, { activityId: activityId! });
+    expect(shown).not.toBeNull();
+    expect(shown!.activity).not.toHaveProperty("externalData");
+  });
+
+  it("shows a route and start point to nobody but the person who recorded it", async () => {
+    const { userId, challengeId } = await setupChallengeWithRunning(t);
+    const memberId = await createTestUser(t, { email: "member@example.com", username: "member" });
+    await createTestParticipation(t, memberId, challengeId);
+    const importRun = (overrides: Record<string, unknown> = {}) =>
+      t.mutation(internal.mutations.stravaWebhook.createFromStrava, {
+        userId,
+        challengeId,
+        stravaActivity: makeStravaActivity({
+          start_latlng: [38.5, -120.2],
+          map: { id: "a1", summary_polyline: "_p~iF~ps|U_ulLnnqC", polyline: "x".repeat(50) },
+          ...overrides,
+        }),
+      });
+    const activityId = (await importRun())!;
+
+    const saved = await getActivityExternalData(t, activityId);
+    expect((saved!.externalData as any).map).toEqual({ summary_polyline: "_p~iF~ps|U_ulLnnqC" });
+
+    const owner = await t.run((ctx) => ctx.db.get(userId as any) as any);
+    const viewers = {
+      owner: t.withIdentity({ subject: "owner", email: (owner as any).email }),
+      member: t.withIdentity({ subject: "member", email: "member@example.com" }),
+      admin: await asSiteAdmin(t),
+    };
+    const seen = async (viewer: keyof typeof viewers) =>
+      await viewers[viewer].query(api.queries.activities.getById, { activityId });
+
+    expect((await seen("owner"))!.route).toBe("_p~iF~ps|U_ulLnnqC");
+    for (const viewer of ["member", "admin"] as const) {
+      const row = await seen(viewer);
+      expect(row!.route).toBeNull();
+      expect(JSON.stringify(row)).not.toMatch(/polyline|-120\.2|_p~iF/);
+    }
+    const feed = await viewers.member.query(api.queries.activities.getChallengeFeed, {
+      challengeId,
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(feed.page).toHaveLength(1);
+    expect(JSON.stringify(feed)).not.toMatch(/polyline|-120\.2|_p~iF/);
+
+    // Removing the workout forgets where it went, and importing it again brings it back.
+    await t.mutation(internal.mutations.stravaWebhook.deleteFromStrava, { externalId: "12345678" });
+    const removed = await getActivityExternalData(t, activityId);
+    expect(removed!.externalData).not.toHaveProperty("map");
+    expect((removed!.externalData as any).name).toBe("Morning Run");
+    await importRun();
+    expect((await seen("owner"))!.route).toBe("_p~iF~ps|U_ulLnnqC");
+
+    // An indoor workout, or one whose map was hidden later, has no route.
+    await importRun({ map: { summary_polyline: "" } });
+    expect((await seen("owner"))!.route).toBeNull();
   });
 
   it("should award media bonus for activities with photos", async () => {

@@ -73,12 +73,18 @@ export async function patchActivity(
   }
   await aggregateReplaceActivity(ctx, previous, updated);
 
-  if (externalData !== undefined) {
+  if (externalData !== undefined || patch.deletedAt !== undefined) {
     const existing = await ctx.db
       .query("activityExternalData")
       .withIndex("activityId", (q: any) => q.eq("activityId", activityId))
       .first();
-    if (existing) {
+    if (externalData === undefined) {
+      // A deleted workout keeps its row, but not where the person went.
+      if (existing?.externalData?.map) {
+        const { map: _map, ...rest } = existing.externalData;
+        await ctx.db.patch(existing._id, { externalData: rest });
+      }
+    } else if (existing) {
       await ctx.db.patch(existing._id, { externalData });
     } else {
       await ctx.db.insert("activityExternalData", {

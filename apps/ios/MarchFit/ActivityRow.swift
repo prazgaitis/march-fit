@@ -136,25 +136,16 @@ struct ActivityRow: View {
     let post: Feed.Post
     let challengeID: String
     let account: String
-    @EnvironmentObject var social: Social
-    @State private var showingDetail = false
+    var linksToProfile = true
+    let openMention: (String) -> Void
+    let open: (ActivityLink) -> Void
+    @State private var thread = false
 
-    private func openOrLike(_ double: Bool) {
-        if !double { showingDetail = true; return }
-        let current = social.reactions[post.id] ?? Social.Reaction(liked: post.likedByUser == true, count: post.likes ?? 0)
-        if !current.liked { social.like(post.id, challenge: challengeID, current: current) }
-    }
+    private func openActivity() { open(ActivityLink(id: post.id)) }
 
     private var doubleTapLike: DoubleTapLike {
         DoubleTapLike(id: post.id, challenge: challengeID, likes: post.likes ?? 0, liked: post.likedByUser == true)
     }
-
-    private var detail: URL {
-        API.site.appending(path: "challenges/\(challengeID)/activities/\(post.id)")
-    }
-
-    var linksToProfile = true
-    let openMention: (String) -> Void
 
     private func noteText(_ notes: String) -> some View {
         let parts = post.noteParts ?? []
@@ -177,87 +168,61 @@ struct ActivityRow: View {
             })
     }
 
-    private var timestamp: String {
-        guard let ms = post.createdAt else { return post.day }
-        return shortTimestamp(ms)
+    private var author: some View {
+        ActivityAuthor(name: post.author, avatar: post.avatar,
+                       when: activityWhen(day: post.day, time: post.localTime, source: post.source))
     }
 
-    private var author: some View {
-        HStack(spacing: 10) {
-            MemberAvatar(name: post.author, url: post.avatar)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(post.author).fontWeight(.semibold).layoutPriority(1)
-                    if let username = post.username {
-                        Text("@\(username)").foregroundStyle(Color.marchMuted)
-                    }
-                    Text("· \(timestamp)").font(.caption).foregroundStyle(Color.marchMuted).fixedSize()
-                }.lineLimit(1)
-                Text(post.sport).font(.footnote).foregroundStyle(Color.marchMuted)
+    @ViewBuilder private var media: some View {
+        if let media = post.media, media.count > 1 {
+            MediaCarousel(items: media.map { .init(url: $0.url, video: $0.videoUrl) }, open: openActivity)
+                .modifier(doubleTapLike)
+        } else if let video = post.videoUrl {
+            WorkoutVideoCard(url: video, posterURL: post.photo).modifier(doubleTapLike).padding(.horizontal, 16)
+        } else if let photo = post.photo {
+            AsyncImage(url: photo) { phase in
+                if let image = phase.image { image.resizable().scaledToFit() }
             }
+            .onTapGesture(perform: openActivity)
+            .modifier(doubleTapLike)
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                if linksToProfile, let id = post.userId {
-                    NavigationLink(value: id) { author }.buttonStyle(.plain)
-                } else {
-                    author
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 10) {
+                    if linksToProfile, let id = post.userId {
+                        NavigationLink(value: id) { author }.buttonStyle(.plain)
+                    } else {
+                        author
+                    }
+                    Spacer(minLength: 0)
+                    if linksToProfile, let target = post.userId, target != account {
+                        FollowButton(target: target, challenge: challengeID).labelStyle(.iconOnly)
+                            .font(.system(size: 23)).frame(height: 40).contentShape(Rectangle().inset(by: -8))
+                    }
                 }
-                Spacer(minLength: 0)
-                if linksToProfile, let target = post.userId, target != account {
-                    FollowButton(target: target, challenge: challengeID).labelStyle(.iconOnly)
-                        .font(.system(size: 23)).frame(height: 40).contentShape(Rectangle().inset(by: -8))
+                ActivityHeading(title: post.title ?? post.sport, subtitle: post.subtitle)
+                if let notes = post.notes, !notes.isEmpty, post.notesAreTitle != true {
+                    noteText(notes).font(.subheadline).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
+                ActivityStatGrid(stats: post.stats ?? [], points: post.points)
+            }.padding(.horizontal, 16)
+            VStack(spacing: 0) {
+                media
+                ActivityActions(id: post.id, challenge: challengeID, likes: post.likes ?? 0, comments: post.comments ?? 0,
+                                liked: post.likedByUser == true, reposts: post.reposts ?? 0,
+                                reposted: post.repostedByUser == true, thread: $thread)
             }
-            if let media = post.media, media.count > 1 {
-                MediaCarousel(items: media.map { .init(url: $0.url, video: $0.videoUrl) }) { showingDetail = true }
-                    .modifier(doubleTapLike)
-                    .padding(.horizontal, -16)
-            } else if let video = post.videoUrl {
-                WorkoutVideoCard(url: video, posterURL: post.photo).modifier(doubleTapLike)
-            } else if let photo = post.photo {
-                AsyncImage(url: photo) { phase in
-                    if let image = phase.image { image.resizable().scaledToFit() }
-                }.padding(.horizontal, -16)
-                    .onTapGesture { openOrLike(false) }
-                    .modifier(doubleTapLike)
-            }
-            if let notes = post.notes, !notes.isEmpty {
-                noteText(notes).foregroundStyle(.primary.opacity(0.8)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 10) {
-                if let metric = post.metric {
-                    Text(metric).fontWeight(.semibold)
-                    Text("/").foregroundStyle(Color.marchMuted)
-                }
-                Text("\(post.points.formatted(.number.precision(.fractionLength(2)))) pts")
-                    .foregroundStyle(post.points < 0 ? Color.red : .marchBonus)
-            }.font(.system(.subheadline, design: .monospaced, weight: .medium))
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { openOrLike(true) }
-                .onTapGesture { openOrLike(false) }
-            HStack(spacing: 18) {
-                Reactions(id: post.id, challenge: challengeID, likes: post.likes ?? 0, comments: post.comments ?? 0, liked: post.likedByUser == true)
-                    .padding(.leading, -2) // the heart's own side bearing
-                Spacer()
-                ShareLink(item: detail) { Image(systemName: "square.and.arrow.up").font(.system(size: 20)).frame(height: 44).contentShape(Rectangle().inset(by: -7)) }
-                    .foregroundStyle(Color.marchMuted)
-                Button("Activity details", systemImage: "ellipsis") { showingDetail = true }.labelStyle(.iconOnly)
-                    .font(.system(size: 20)).frame(height: 44).contentShape(Rectangle().inset(by: -7))
-            // The buttons keep full-height tap targets without the empty space around them.
-            }.padding(.vertical, -9).foregroundStyle(Color.marchMuted).font(.subheadline).labelStyle(.titleAndIcon)
-        }.font(.subheadline).padding(.horizontal, 16).padding(.vertical, 15)
-            .sheet(isPresented: $showingDetail) {
-                NavigationStack {
-                    WorkoutDetail(api: SocialAPI(challenge: challengeID), id: post.id)
-                        .toolbar { Button("Done") { showingDetail = false } }
-                }
-            }
-        Divider()
+        }
+        .padding(.top, 15)
+        // The whole post opens the activity. Its links, buttons and media handle their own taps first.
+        .contentShape(Rectangle())
+        .onTapGesture(perform: openActivity)
+        .accessibilityAction(named: "Open activity", openActivity)
+        Color.black.opacity(0.22).frame(height: 8)
     }
 }
 

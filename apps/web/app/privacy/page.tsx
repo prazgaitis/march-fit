@@ -44,8 +44,9 @@ export default function PrivacyPage() {
       <InfoSection title="Strava">
         <p>
           If you connect Strava, we receive the activities you record there, including their name,
-          photos, distance, speed, elevation, heart rate, and where they started if Strava shares it. Disconnect at
-          any time in Settings.
+          photos, distance, speed, elevation, heart rate, and where they started and the route if Strava
+          shares them. Only you can see your start point and route. Disconnect at any time in
+          Settings.
         </p>
       </InfoSection>
 

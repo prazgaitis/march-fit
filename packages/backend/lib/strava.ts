@@ -33,6 +33,7 @@ export interface StravaActivity {
   flagged: boolean;
   // Location data from detailed activity response
   start_latlng?: [number, number] | null;
+  map?: { summary_polyline?: string | null } | null;
   location_city?: string | null;
   location_state?: string | null;
   location_country?: string | null;
@@ -143,7 +144,18 @@ function sanitizeStravaExternalData(
       sanitized[key] = raw[key];
     }
   }
+  // The simplified route is enough to draw a map; the full one can be very large.
+  const route = encodedRoute(raw);
+  if (route) sanitized.map = { summary_polyline: route };
   return sanitized;
+}
+
+/** The route in a stored or incoming provider payload, as an encoded polyline. */
+export function encodedRoute(
+  externalData: { map?: { summary_polyline?: unknown } | null } | null | undefined,
+): string | null {
+  const route = externalData?.map?.summary_polyline;
+  return typeof route === "string" && route ? route : null;
 }
 
 export function mapStravaActivity(

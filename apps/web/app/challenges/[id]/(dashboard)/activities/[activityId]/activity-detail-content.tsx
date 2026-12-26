@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   formatDateOnlyFromUtcMs,
-  formatDateShortFromDateOnly,
+  formatDateOnlyFromLocalDate,
   formatTimeAgo,
 } from "@/lib/date-only";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
@@ -22,6 +22,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  Repeat2,
   Share2,
   Shield,
   Trash2,
@@ -113,7 +114,18 @@ import {
 } from "@/lib/rich-text-utils";
 import { cn } from "@/lib/utils";
 import { formatPoints } from "@/lib/points";
-import { PointsDisplay } from "@/components/ui/points-display";
+import {
+  ActivityHeading,
+  ActivityStats,
+  PointsBreakdown,
+} from "@/components/activity/activity-post";
+import { RouteMap } from "@/components/activity/route-map";
+import {
+  activityStats,
+  activityTitle,
+  activityWhen,
+  pointsBreakdown,
+} from "@/lib/activity-summary";
 import { MediaGallery } from "@/components/media-gallery";
 import { LikesDisplay } from "@/components/likes-display";
 import { ActivityShareDialog } from "@/components/activity-share-dialog";
@@ -217,6 +229,8 @@ export function ActivityDetailContent({
   const highlightCommentId = searchParams.get("commentId");
 
   const toggleLike = useMutation(api.mutations.likes.toggle);
+  const toggleRepost = useMutation(api.mutations.reposts.toggle);
+  const [isReposting, setIsReposting] = useState(false);
   const flagActivity = useMutation(api.mutations.activities.flagActivity);
   const deleteActivity = useMutation(api.mutations.activities.remove);
   const editActivityMutation = useMutation(
@@ -300,6 +314,18 @@ export function ActivityDetailContent({
       // Revert on error
       setOptimisticLiked(wasLiked);
       setOptimisticLikeCount(prevCount);
+    }
+  };
+
+  const handleToggleRepost = async () => {
+    setIsReposting(true);
+    try {
+      await toggleRepost({ activityId: activityId as Id<"activities"> });
+    } catch (error) {
+      console.error("Failed to toggle repost", error);
+      toast.error("Couldn't update repost. Please try again.");
+    } finally {
+      setIsReposting(false);
     }
   };
 
@@ -647,152 +673,34 @@ export function ActivityDetailContent({
     isOwner,
   } = activityData;
 
-  const metrics = activity.metrics as Record<string, unknown> | undefined;
-
   // Derive effective like state (optimistic or server)
   const effectiveLiked = optimisticLiked ?? likedByUser;
   const effectiveLikeCount = optimisticLikeCount ?? likes;
 
   const resolvedMediaIds = resolveMediaIds({ optimizedMediaIds, cloudinaryPublicIds });
-  const hasMedia = (mediaUrls ?? []).length > 0 || resolvedMediaIds.length > 0;
+
+  const { title, subtitle, notesAreTitle } = activityTitle(activity, activityType);
+  const breakdown = pointsBreakdown(activity, activityType);
+  const actionClass =
+    "flex h-12 items-center justify-center transition-colors hover:text-foreground";
 
   return (
     <div className="mx-auto max-w-2xl overflow-hidden">
-      {/* Nav header */}
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-1 px-2 py-1.5">
         <Button variant="ghost" size="icon" asChild>
-          <Link href={`/challenges/${challengeId}/dashboard`}>
+          <Link href={`/challenges/${challengeId}/dashboard`} aria-label="Back to the feed">
             <ArrowLeft className="h-5 w-5" />
           </Link>
         </Button>
-        <p className="text-sm text-muted-foreground">
-          <Link
-            href={`/challenges/${challengeId}/dashboard`}
-            className="hover:underline"
-          >
-            {challenge.name}
-          </Link>
-        </p>
-      </div>
-
-      {/* User header */}
-      <div className="px-4 pb-2">
-        <UserChallengeDisplay
-          user={user}
-          challengeId={challengeId}
-          size="sm"
-          layout="inline"
-          show={{ name: true, username: true }}
-          suffix={
-            <>
-              <span className="text-xs text-muted-foreground" aria-hidden="true">·</span>
-              <span className="text-xs text-muted-foreground shrink-0">
-                {formatTimeAgo(activity.createdAt)}
-              </span>
-            </>
-          }
+        <Link
+          href={`/challenges/${challengeId}/dashboard`}
+          className="truncate text-sm text-muted-foreground hover:underline"
         >
-          <span className="text-xs text-muted-foreground">
-            {activityType.name}
-            {activityType.isNegative && (
-              <Badge variant="destructive" className="ml-2 text-[10px] px-1.5 py-0">Penalty</Badge>
-            )}
-          </span>
-        </UserChallengeDisplay>
-      </div>
-
-      {/* Notes (no media) */}
-      {!hasMedia && activity.notes && (
-        <div className="px-4 pb-2">
-          <RichTextViewer content={activity.notes} className="text-sm" />
-        </div>
-      )}
-
-      {/* Media */}
-      <MediaGallery urls={mediaUrls ?? []} optimizedMediaIds={resolvedMediaIds} variant="detail" />
-
-      {/* Stats */}
-      <div className="space-y-2 px-4 pt-2">
-        {/* Points + date row */}
-        <div className="flex items-center gap-3 text-sm">
-          <PointsDisplay
-            points={activity.pointsEarned}
-            isNegative={activityType.isNegative}
-            decimals={2}
-            size="sm"
-            showSign={true}
-            showLabel={true}
-            className="font-mono font-semibold"
-          />
-          <span className="text-xs text-muted-foreground">
-            {formatDateShortFromDateOnly(
-              formatDateOnlyFromUtcMs(activity.loggedDate),
-            )}
-          </span>
-          {activity.source !== "manual" && (
-            <span className="text-xs text-muted-foreground">
-              via <span className="capitalize">{activity.source}</span>
-            </span>
-          )}
-        </div>
-        {/* Bonus breakdown */}
-        {activity.triggeredBonuses && (activity.triggeredBonuses as { bonusPoints: number; description: string }[]).length > 0 && (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-            {(activity.triggeredBonuses as { bonusPoints: number; description: string }[]).map((bonus, i) => (
-              <span key={i} className="text-gold">
-                +{bonus.bonusPoints} {bonus.description.replace(/ bonus$/i, "").toLowerCase()}
-              </span>
-            ))}
-          </div>
-        )}
-        {/* Metrics grid */}
-        {metrics && Object.keys(metrics).length > 0 && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {Object.entries(metrics).map(([key, value]) => {
-              if (typeof value !== "number" && typeof value !== "string") return null;
-              return (
-                <span key={key} className="text-muted-foreground">
-                  <span className="font-mono font-medium text-foreground">
-                    {typeof value === "number"
-                      ? value.toLocaleString()
-                      : String(value)}
-                  </span>{" "}
-                  <span className="capitalize">{key.replace(/_/g, " ")}</span>
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Action bar — icon style matching the feed */}
-      <div className="flex items-center gap-4 px-4 py-2 text-muted-foreground">
-        <button
-          onClick={handleToggleLike}
-          className={cn(
-            "flex items-center gap-1.5 text-sm transition-colors",
-            effectiveLiked ? "text-red-500" : "hover:text-red-500",
-          )}
-        >
-          <Heart className={cn("h-5 w-5", effectiveLiked && "fill-current")} />
-          {effectiveLikeCount > 0 && <span>{effectiveLikeCount}</span>}
-        </button>
-        <a
-          href="#comments"
-          className="flex items-center gap-1.5 text-sm transition-colors hover:text-foreground"
-        >
-          <MessageCircle className="h-5 w-5" />
-          {comments > 0 && <span>{comments}</span>}
-        </a>
-        <button
-          onClick={() => setShowShareDialog(true)}
-          className="flex items-center gap-1.5 text-sm transition-colors hover:text-foreground"
-        >
-          <Share2 className="h-5 w-5" />
-        </button>
+          {challenge.name}
+        </Link>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-auto flex items-center transition-colors hover:text-foreground">
+            <button className="ml-auto flex h-10 w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground">
               <MoreHorizontal className="h-5 w-5" />
               <span className="sr-only">More options</span>
             </button>
@@ -833,30 +741,92 @@ export function ActivityDetailContent({
         </DropdownMenu>
       </div>
 
-      {/* Likes display */}
-      {effectiveLikeCount > 0 && (
-        <div className="px-4">
-          <LikesDisplay
-            activityId={activityId}
-            challengeId={challengeId}
-            likes={effectiveLikeCount}
-            likedByUser={effectiveLiked}
-            recentLikers={recentLikers ?? []}
-            currentUserId={currentUserId}
+      <div className="space-y-3 px-4 pb-4">
+        <UserChallengeDisplay
+          user={user}
+          challengeId={challengeId}
+          size="md"
+          layout="inline"
+          show={{ name: true, username: false }}
+        >
+          <span className="text-xs text-muted-foreground" suppressHydrationWarning>
+            {activityWhen(activity, formatDateOnlyFromLocalDate(new Date()))}
+          </span>
+        </UserChallengeDisplay>
+        <div className="space-y-1.5">
+          <ActivityHeading
+            size="page"
+            title={title}
+            subtitle={subtitle}
+            badge={
+              activityType.isNegative && (
+                <Badge variant="destructive" className="ml-2 align-middle">Penalty</Badge>
+              )
+            }
           />
+          {activity.notes && !notesAreTitle && (
+            <RichTextViewer content={activity.notes} className="text-sm text-foreground/80" />
+          )}
+        </div>
+        <ActivityStats
+          stats={activityStats(activity, activityType)}
+          points={activity.pointsEarned}
+          isNegative={activityType.isNegative}
+        />
+      </div>
+
+      {activityData.route && <RouteMap route={activityData.route} />}
+      <MediaGallery urls={mediaUrls ?? []} optimizedMediaIds={resolvedMediaIds} variant="detail" />
+
+      {(effectiveLikeCount > 0 || comments > 0) && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+          {effectiveLikeCount > 0 ? (
+            <LikesDisplay
+              activityId={activityId}
+              challengeId={challengeId}
+              likes={effectiveLikeCount}
+              likedByUser={effectiveLiked}
+              recentLikers={recentLikers ?? []}
+              currentUserId={currentUserId}
+            />
+          ) : (
+            <span />
+          )}
+          {comments > 0 && (
+            <span className="shrink-0 text-muted-foreground">
+              {comments} {comments === 1 ? "comment" : "comments"}
+            </span>
+          )}
         </div>
       )}
 
-      {/* Caption (IG-style: username + notes, below media) */}
-      {hasMedia && activity.notes && (
-        <div className="px-4 pt-1 text-sm leading-snug">
-          <span className="font-semibold text-foreground">
-            {user.username}
-          </span>{" "}
-          <RichTextViewer
-            content={activity.notes}
-            className="inline text-sm text-muted-foreground [&_p]:inline"
-          />
+      <div className="grid grid-cols-4 border-y border-border text-muted-foreground">
+        <button
+          onClick={handleToggleLike}
+          aria-label={effectiveLiked ? "Unlike" : "Like"}
+          className={cn(actionClass, effectiveLiked && "text-primary hover:text-primary")}
+        >
+          <Heart className={cn("h-[22px] w-[22px]", effectiveLiked && "fill-current")} />
+        </button>
+        <a href="#comments" aria-label="Comments" className={actionClass}>
+          <MessageCircle className="h-[22px] w-[22px]" />
+        </a>
+        <button
+          disabled={isReposting}
+          onClick={handleToggleRepost}
+          aria-label={activityData.repostedByUser ? "Undo repost" : "Repost"}
+          className={cn(actionClass, activityData.repostedByUser && "text-primary hover:text-primary")}
+        >
+          <Repeat2 className="h-[22px] w-[22px]" />
+        </button>
+        <button onClick={() => setShowShareDialog(true)} aria-label="Share" className={actionClass}>
+          <Share2 className="h-[22px] w-[22px]" />
+        </button>
+      </div>
+
+      {breakdown.length > 0 && (
+        <div className="px-4 pt-4">
+          <PointsBreakdown lines={breakdown} total={activity.pointsEarned} />
         </div>
       )}
 

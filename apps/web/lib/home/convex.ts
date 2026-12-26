@@ -15,6 +15,8 @@ type FeedItem = {
   likes: number;
   comments: number;
   likedByUser: boolean;
+  reposts?: number;
+  repostedByUser?: boolean;
 };
 
 export const homeData = {

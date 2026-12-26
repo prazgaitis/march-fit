@@ -9,6 +9,12 @@ import {
 } from "@/lib/server-auth";
 import { homeData } from "@/lib/home/convex";
 import { mobileJson } from "@/lib/home/http";
+import {
+  activityStats,
+  activityTitle,
+  pointsBreakdown,
+} from "@/lib/activity-summary";
+import { decodePolyline } from "@/lib/polyline";
 import { activityNoteFields } from "@/lib/rich-text-utils";
 import {
   getOptimizedMediaUrl,
@@ -261,6 +267,12 @@ export async function POST(request: Request) {
           archived: !live,
           ...activityNoteFields(act.notes),
           source: act.source,
+          ...activityTitle(act, row.activityType),
+          stats: activityStats(act, row.activityType),
+          breakdown: pointsBreakdown(act, row.activityType),
+          localTime: act.localTime,
+          // Null unless the viewer owns the workout.
+          route: row.route ? decodePolyline(row.route) : null,
           points: act.pointsEarned,
           bonuses,
           owner: row.isOwner,

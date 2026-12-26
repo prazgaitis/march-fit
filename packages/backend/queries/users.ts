@@ -2,7 +2,7 @@ import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { coerceDateOnlyToString, formatDateOnlyFromUtcMs } from "../lib/dateOnly";
-import { notDeleted, withoutAdminNotes, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
+import { notDeleted, publicActivity, isUserLoggedActivity, isPrEligibleKind } from "../lib/activityFilters";
 import { ageDecade } from "../lib/heartRate";
 import { getCurrentUser } from "../lib/ids";
 import { maxHeartRateFor } from "../lib/importedWorkout";
@@ -174,7 +174,7 @@ export const getProfile = query({
             : [];
 
         return {
-          ...withoutAdminNotes(activity),
+          ...publicActivity(activity),
           activityTypeName:
             activityTypeMap.get(activity.activityTypeId)?.name ?? "Unknown",
           isNegative:
@@ -453,7 +453,7 @@ export const getActivities = query({
         ]);
 
         return {
-          activity: withoutAdminNotes(activity),
+          activity: publicActivity(activity),
           activityType: activityType
             ? { id: activityType._id, name: activityType.name }
             : null,

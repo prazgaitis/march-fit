@@ -25,6 +25,7 @@
 		AEB105A3CE6F62C2288ADB3C /* RibbonMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78DAB9DF796D556410B7164 /* RibbonMotion.swift */; };
 		AEDDB583602CB785CB5445E6 /* Participants.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E2839006F87EFD55E82883 /* Participants.swift */; };
 		B41A250F31E2B5EAEC712082 /* ForumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9FA3876DFECCC73A2B428C /* ForumView.swift */; };
+		BF48E20E42F254348CB72268 /* ActivityPost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0971AB1D47DE6572F14DB60C /* ActivityPost.swift */; };
 		CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1944AE6837ED6BF114869F7D /* ActivityRow.swift */; };
 		D3C26F6BAC419792D436D415 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30DB21D8E2DDCA1A6520E9D9 /* Push.swift */; };
 		E47217D073E572336E1DEA03 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18163ECFD5AF77D7B679F8A2 /* Account.swift */; };
@@ -37,6 +38,7 @@
 
 /* Begin PBXFileReference section */
 		0014281C332FD70274AA1D8A /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
+		0971AB1D47DE6572F14DB60C /* ActivityPost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityPost.swift; sourceTree = "<group>"; };
 		18163ECFD5AF77D7B679F8A2 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		1944AE6837ED6BF114869F7D /* ActivityRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRow.swift; sourceTree = "<group>"; };
 		1F8AEBB1AE2298DAB748A2EE /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
@@ -82,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				18163ECFD5AF77D7B679F8A2 /* Account.swift */,
+				0971AB1D47DE6572F14DB60C /* ActivityPost.swift */,
 				1944AE6837ED6BF114869F7D /* ActivityRow.swift */,
 				1F8AEBB1AE2298DAB748A2EE /* API.swift */,
 				C31800E206EEC50768B8F844 /* Assets.xcassets */,
@@ -217,6 +220,7 @@
 			files = (
 				FBBA36C22DC5364426BBA431 /* API.swift in Sources */,
 				E47217D073E572336E1DEA03 /* Account.swift in Sources */,
+				BF48E20E42F254348CB72268 /* ActivityPost.swift in Sources */,
 				CF166FC3CACCE29CD140B14E /* ActivityRow.swift in Sources */,
 				F3F4499893E7B058548C6E62 /* ChallengeEvents.swift in Sources */,
 				1B430EBA503F5DE124060939 /* ChallengeEventsModel.swift in Sources */,

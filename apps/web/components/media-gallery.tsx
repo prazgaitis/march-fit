@@ -284,8 +284,9 @@ function MediaGrid({
             key={index}
             type="button"
             className={cn(
-              "relative overflow-hidden rounded-lg bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "relative overflow-hidden bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               items.length === 1 && "aspect-video",
+              items.length > 1 && "rounded-lg",
               items.length === 2 && "aspect-square",
               items.length === 3 && index === 0 && "row-span-2",
               items.length >= 4 && "aspect-square",

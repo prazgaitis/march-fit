@@ -2,7 +2,7 @@ import { query, type QueryCtx } from "../_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { getCurrentUser } from "../lib/ids";
-import { notDeleted, withoutAdminNotes } from "../lib/activityFilters";
+import { notDeleted, publicActivity } from "../lib/activityFilters";
 import { hasAnyMedia } from "../lib/activityMedia";
 import {
   FOLLOWING_BOOST,
@@ -409,7 +409,7 @@ export const getAlgorithmicFeed = query({
           : 0;
 
         return {
-          activity: withoutAdminNotes(activity),
+          activity: publicActivity(activity),
           user: {
             id: user._id,
             username: user.username,

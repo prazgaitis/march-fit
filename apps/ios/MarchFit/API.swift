@@ -13,6 +13,8 @@ enum FeedFilter: String, CaseIterable {
     }
 }
 
+struct ActivityStat: Decodable, Hashable { let label, value: String }
+
 struct Feed: Decodable {
     struct Member: Decodable, Identifiable {
         let id, username, name: String
@@ -41,6 +43,11 @@ struct Feed: Decodable {
         let createdAt: Double?
         let likes, comments: Int?
         let likedByUser, bonus: Bool?
+        /// Older servers leave these out.
+        let title, subtitle, source, localTime: String?
+        let notesAreTitle, repostedByUser: Bool?
+        let stats: [ActivityStat]?
+        let reposts: Int?
     }
     let account: String
     struct Story: Decodable, Identifiable {
