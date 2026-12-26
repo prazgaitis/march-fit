@@ -1436,7 +1436,7 @@ export const ActivityCard = memo(function ActivityCard({
       {(item.comments > 0 || showComments) && (
         <div className="px-4 pb-3">{commentsSection}</div>
       )}
-      <div className="h-2 bg-black/25" />
+      <div className="h-2 bg-foreground/[0.07] dark:bg-black/25" />
     </article>
   );
 });

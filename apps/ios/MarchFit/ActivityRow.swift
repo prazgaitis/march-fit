@@ -222,7 +222,7 @@ struct ActivityRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: openActivity)
         .accessibilityAction(named: "Open activity", openActivity)
-        Color.black.opacity(0.22).frame(height: 8)
+        Color.marchGap.frame(height: 8)
     }
 }
 
