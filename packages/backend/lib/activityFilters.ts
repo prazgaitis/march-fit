@@ -4,14 +4,16 @@ export const notDeleted = (q: any) => q.eq(q.field("deletedAt"), undefined);
 
 export const isDeleted = (q: any) => q.neq(q.field("deletedAt"), undefined);
 
-/** An activity as other members see it, without the admins' notes about it. */
-export function withoutAdminNotes(activity: Doc<"activities">) {
+/** An activity as other members see it: no admin notes, provider data or start location. */
+export function publicActivity(activity: Doc<"activities">) {
   const {
     adminComment: _comment,
     flaggedReason: _reason,
     resolutionNotes: _notes,
     resolvedById: _by,
     deletedReason: _deleted,
+    externalData: _external,
+    startLatlng: _start,
     ...shown
   } = activity;
   return shown;

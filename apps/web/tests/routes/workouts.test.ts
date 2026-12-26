@@ -151,6 +151,25 @@ test("returns detail with mixed image/video media, repost state, tags, and edita
   expect(json.media[2].posterUrl).toContain("/thumbnails/thumbnail.jpg");
 });
 
+test("returns the title, numbers and points, and a route only when there is one", async () => {
+  query.mockResolvedValueOnce(sampleDetailRow({ route: "_p~iF~ps|U_ulLnnqC" }));
+  expect(await (await send("detail", { activityId: "act-1" })).json()).toMatchObject({
+    title: "Run",
+    notesAreTitle: false,
+    stats: [{ label: "Distance", value: "5 mi" }],
+    breakdown: [
+      { label: "Workout", points: 24 },
+      { label: "Media bonus", points: 1 },
+    ],
+    route: [[38.5, -120.2], [40.7, -120.95]],
+  });
+});
+
+test("sends no route when the backend withholds it", async () => {
+  query.mockResolvedValueOnce(sampleDetailRow({ isOwner: false, route: null }));
+  expect((await (await send("detail", { activityId: "act-1" })).json()).route).toBeNull();
+});
+
 test("mints Cloudflare direct upload URLs for both images and videos", async () => {
   const res = await send("upload", { kind: "video" });
   expect(res.status).toBe(200);

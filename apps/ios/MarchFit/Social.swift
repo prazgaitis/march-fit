@@ -29,6 +29,7 @@ struct SocialAPI {
     @Published var pending = Set<String>()
     @Published var poked = Set<String>()
     @Published var reactions = [String: Reaction]()
+    @Published var reposts = [String: Reaction]()
     @Published var counts = [String: Int]()
     @Published var error: String?
     struct Reaction: Decodable { var liked: Bool; var count: Int }
@@ -53,6 +54,23 @@ struct SocialAPI {
             } catch {
                 reactions[id] = current
                 self.error = "Couldn’t save like. Refresh and try again."
+            }
+        }
+    }
+
+    func repost(_ id: String, challenge: String, current: Reaction) {
+        let key = "repost \(id)"
+        guard pending.insert(key).inserted else { return }
+        reposts[id] = Reaction(liked: !current.liked, count: max(0, current.count + (current.liked ? -1 : 1)))
+        Task {
+            defer { pending.remove(key) }
+            do {
+                struct Result: Decodable { let reposted: Bool; let reposts: Int }
+                let result: Result = try await WorkoutAPI(challenge: challenge).call("repost", ["activityId": id])
+                reposts[id] = Reaction(liked: result.reposted, count: result.reposts)
+            } catch {
+                reposts[id] = current
+                self.error = "Couldn’t update repost. Please try again."
             }
         }
     }

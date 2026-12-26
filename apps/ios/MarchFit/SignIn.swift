@@ -12,6 +12,12 @@ extension Color {
             ? UIColor(red: 0.114, green: 0.149, blue: 0.227, alpha: 1) // #1D263A
             : UIColor.white
     })
+    /// The strip between feed posts.
+    static let marchGap = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.063, green: 0.082, blue: 0.122, alpha: 1) // #10151F
+            : UIColor(red: 0.925, green: 0.906, blue: 0.878, alpha: 1) // #ECE7E0
+    })
     static let marchInk = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.969, green: 0.957, blue: 0.941, alpha: 1) // #F7F4F0

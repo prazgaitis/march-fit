@@ -1913,7 +1913,7 @@ describe('Activities Logic', () => {
   });
 
   describe('read queries', () => {
-    it('hydrates externalData on getById from companion table', async () => {
+    it('keeps the companion table out of getById', async () => {
       const userId = await createTestUser(t, { email: 'read-hydrate@example.com' });
       const challengeId = await createTestChallenge(t, userId);
 
@@ -1958,8 +1958,8 @@ describe('Activities Logic', () => {
       });
 
       expect(result).not.toBeNull();
-      expect((result!.activity.externalData as any).id).toBe(987654);
-      expect((result!.activity.externalData as any).name).toBe('Hydrated Run');
+      expect(result!.activity).not.toHaveProperty('externalData');
+      expect(JSON.stringify(result)).not.toContain('Hydrated Run');
     });
 
     it('returns challenge feed entries when companion external data exists', async () => {

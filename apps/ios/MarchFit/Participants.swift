@@ -209,6 +209,7 @@ struct MemberProfile: View {
     let feed: Feed
     let userID: String
     @State private var mentionID: String?
+    @State private var opened: ActivityLink?
     @State private var pokes = 0
     @State private var profile: Feed?
     @State private var posts: [Feed.Post] = []
@@ -283,7 +284,7 @@ struct MemberProfile: View {
                     heading("Activity history")
                     Divider()
                     if posts.isEmpty { Text("No activities yet").foregroundStyle(Color.marchMuted).padding() }
-                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, account: feed.account, linksToProfile: false) { mentionID = $0 } }
+                    ForEach(posts) { post in ActivityRow(post: post, challengeID: challenge.id, account: feed.account, linksToProfile: false) { mentionID = $0 } open: { opened = $0 } }
                     if cursor != nil && !failure && !loading {
                         Button("Older activities") { Task { await load(more: true) } }.padding()
                     }
@@ -291,6 +292,8 @@ struct MemberProfile: View {
                 if loading { ProgressView().padding() }
                 if failure { Button("Couldn’t load profile. Retry") { Task { await load() } }.padding() }
             }
+        }.navigationDestination(item: $opened) { link in
+            WorkoutDetail(api: SocialAPI(challenge: feed.challenge?.id ?? ""), id: link.id)
         }.navigationDestination(item: $mentionID) { id in
             MemberProfile(feed: feed, userID: id)
         }.marchCanvas().navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)

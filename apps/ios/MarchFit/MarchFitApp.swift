@@ -208,6 +208,7 @@ struct Home: View {
     @EnvironmentObject private var health: Health
     @Environment(\.scenePhase) private var phase
     @State private var mentionID: String?
+    @State private var opened: ActivityLink?
     @State private var feed: Feed?
     @State private var email = ""
     @State private var password = ""
@@ -244,6 +245,9 @@ struct Home: View {
                             timeline(feed)
                                 .background(Color.marchGround.ignoresSafeArea())
                                 .navigationDestination(item: $mentionID) { id in profile(id, in: feed) }
+                                .navigationDestination(item: $opened) { link in
+                                    WorkoutDetail(api: SocialAPI(challenge: feed.challenge?.id ?? ""), id: link.id)
+                                }
                                 .toolbar(.hidden, for: .navigationBar)
                                 .onDisappear { chrome.reset() }
                                 .navigationTitle(feed.challenge?.name ?? "March Fit")
@@ -483,7 +487,7 @@ struct Home: View {
                 ContentUnavailableView(key == .following ? "No activities from people you follow" : "No activities yet", systemImage: "figure.run")
             }
             ForEach(page.posts ?? []) { post in
-                ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 }
+                ActivityRow(post: post, challengeID: challengeID, account: context.account) { mentionID = $0 } open: { opened = $0 }
             }
             if let cursor = page.cursor {
                 Button("Older activities") { tabs.request(key, context: context, cursor: cursor) }
@@ -666,7 +670,7 @@ struct Home: View {
             if page.challenge != nil && feed?.challenge == nil { tab = 0 }
             feed = page
             if let challenge = page.challenge {
-                social.reactions = [:]
+                social.reactions = [:]; social.reposts = [:]
                 social.counts = [:]
                 await social.load(challenge.id)
             }
@@ -782,7 +786,7 @@ struct Home: View {
         busy = true
         tab = 0
         tabs.reset()
-        social.poked = []; social.follows = []; social.reactions = [:]; social.counts = [:]
+        social.poked = []; social.follows = []; social.reactions = [:]; social.reposts = [:]; social.counts = [:]
         await push.signOutCleanup()
         health.disable()
         GIDSignIn.sharedInstance.signOut()

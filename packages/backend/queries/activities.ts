@@ -4,7 +4,7 @@ import { internalQuery, query } from "../_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getCurrentUser } from "../lib/ids";
-import { notDeleted, withoutAdminNotes } from "../lib/activityFilters";
+import { notDeleted, publicActivity } from "../lib/activityFilters";
 import { hasAnyMedia } from "../lib/activityMedia";
 import { calculateFinalActivityScore } from "../lib/scoring";
 import { dateOnlyToUtcMs, normalizeDateOnlyInput } from "../lib/dateOnly";
@@ -13,6 +13,7 @@ import { canViewActivity, canViewChallenge, emptyPage } from "../lib/challengeAc
 import type { ObjectType } from "convex/values";
 import type { QueryCtx } from "../_generated/server";
 import { countActivityComments } from "../lib/comments";
+import { encodedRoute } from "../lib/strava";
 
 /**
  * Get a single activity by ID with all related data
@@ -146,13 +147,10 @@ async function readById(
       )
     : false;
 
-  const shown = withoutAdminNotes(activity);
-  const hydratedActivity = externalDataRecord
-    ? { ...shown, externalData: externalDataRecord.externalData }
-    : shown;
-
   return {
-    activity: hydratedActivity,
+    activity: publicActivity(activity),
+    /** Encoded polyline. A route can show where someone lives, so only its owner gets it. */
+    route: isOwner ? encodedRoute(externalDataRecord?.externalData) : null,
     user: {
       id: user._id,
       username: user.username,
@@ -396,7 +394,7 @@ async function readChallengeFeed(
           : [];
 
       return {
-        activity: withoutAdminNotes(activity),
+        activity: publicActivity(activity),
         user: user
           ? {
               id: user._id,
