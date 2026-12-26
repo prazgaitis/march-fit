@@ -115,6 +115,57 @@ struct RibbonCelebration: View {
     }
 }
 
+/// The app version. Five taps open every motion the mark has.
+struct VersionRow: View {
+    @State private var showing = false
+
+    var body: some View {
+        LabeledContent("Version", value: "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))")
+            .contentShape(Rectangle())
+            .onTapGesture(count: 5) { showing = true }
+            .fullScreenCover(isPresented: $showing) { RibbonGallery() }
+    }
+
+    private func info(_ key: String) -> String { Bundle.main.infoDictionary?[key] as? String ?? "" }
+}
+
+/// Every motion, one at a time. Tap for the next.
+private struct RibbonGallery: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = 0
+
+    var body: some View {
+        let motions = RibbonMotion.allCases, index = step % motions.count
+        RibbonCelebration(motion: motions[index], title: title(motions[index]), detail: "\(index + 1) of \(motions.count)")
+            // A new identity restarts the motion and its haptics.
+            .id(step)
+            .contentShape(Rectangle())
+            .onTapGesture { step += 1 }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Shows the next animation")
+            .overlay(alignment: .topTrailing) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.body.bold()).foregroundStyle(Color.marchInk)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Close")
+                .padding(8)
+            }
+    }
+
+    private func title(_ motion: RibbonMotion) -> String {
+        switch motion {
+        case .slap: return "Slap"
+        case .bump: return "Fist bump"
+        case .highFive: return "High five"
+        case .handshake: return "Handshake"
+        case .miss: return "Missed high five"
+        case .stride: return "Walk"
+        }
+    }
+}
+
 /// Ink Navy + Dusty Rose in light mode, Rose Berry + Buttercream in dark.
 private struct RibbonColors {
     struct Side { let top, main, low, shade: Color }
