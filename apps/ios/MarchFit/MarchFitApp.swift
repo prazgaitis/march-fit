@@ -549,7 +549,7 @@ struct Home: View {
                     NavigationLink("Blocked people") { BlockedPeople() }
                     PrivacyButton()
                     Link("Support", destination: API.site.appending(path: "support"))
-                    LabeledContent("Version", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+                    VersionRow()
                 }
                 Section {
                     Button("Sign out", role: .destructive) { Task { await logout() } }.disabled(busy)
