@@ -5,7 +5,7 @@
  * instead of relying on Better Auth session identity. The HTTP API layer
  * authenticates via API key and passes the resolved userId here.
  */
-import { internalMutation } from "../_generated/server";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { isChallengeAdmin } from "../lib/challengeAdmin";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
@@ -402,6 +402,13 @@ export const updateChallengeForUser = internalMutation({
   },
 });
 
+async function requireAdminActor(ctx: MutationCtx, userId: Id<"users">, challengeId: Id<"challenges">) {
+  const actor = await ctx.db.get(userId);
+  if (!actor || !(await isChallengeAdmin(ctx, actor, challengeId))) {
+    throw new Error("Not authorized - challenge admin required");
+  }
+}
+
 /**
  * Resolve a flagged activity on behalf of an admin (API key authenticated).
  */
@@ -415,6 +422,7 @@ export const resolveFlagForUser = internalMutation({
   handler: async (ctx, args) => {
     const activity = await ctx.db.get(args.activityId);
     if (!activity || activity.deletedAt) throw new Error("Activity not found");
+    await requireAdminActor(ctx, args.userId, activity.challengeId);
 
     const now = Date.now();
     await patchActivity(ctx, args.activityId, {
@@ -452,6 +460,7 @@ export const addAdminCommentForUser = internalMutation({
   handler: async (ctx, args) => {
     const activity = await ctx.db.get(args.activityId);
     if (!activity || activity.deletedAt) throw new Error("Activity not found");
+    await requireAdminActor(ctx, args.userId, activity.challengeId);
 
     const now = Date.now();
 
@@ -922,6 +931,7 @@ export const adminEditActivityForUser = internalMutation({
     try {
       const activity = await ctx.db.get(args.activityId);
       if (!activity || activity.deletedAt) throw new Error("Activity not found");
+      await requireAdminActor(ctx, args.userId, activity.challengeId);
       resolvedChallengeId = String(activity.challengeId);
       resolvedTargetUserId = String(activity.userId);
       const challenge = await ctx.db.get(activity.challengeId);

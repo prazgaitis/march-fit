@@ -268,6 +268,25 @@ describe("challenge admin checks", () => {
     expect(await status("inactive")).toBe(403);
   });
 
+  describe.each([
+    ["resolveFlagForUser", { status: "resolved" }],
+    ["addAdminCommentForUser", { comment: "Hi", visibility: "internal" }],
+    ["adminEditActivityForUser", { notes: "Edited" }],
+  ] as const)("the HTTP API's %s", (name, extra) => {
+    const run = (who: Name) =>
+      w.t.mutation(internal.mutations.apiMutations[name] as any, {
+        userId: w.ids[who],
+        activityId: w.activityId,
+        ...extra,
+      });
+    it.each(["creator", "active", "site"] as const)("allows %s", async (who) => {
+      await expect(run(who)).resolves.toEqual({ success: true });
+    });
+    it.each(["inactive", "member"] as const)("refuses %s", async (who) => {
+      await expect(run(who)).rejects.toThrow("challenge admin required");
+    });
+  });
+
   describe("notification recipients", () => {
     const recipients = (type: string) =>
       w.t.run(async (ctx) =>
