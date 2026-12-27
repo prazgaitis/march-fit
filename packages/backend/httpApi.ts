@@ -4,6 +4,7 @@
  * RESTful API authenticated via API keys (Bearer token).
  * Designed for CLI and MCP server consumption.
  */
+import { scoringConfigProblem } from "./lib/scoring";
 import { httpAction } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
@@ -812,7 +813,8 @@ async function handleAddAdminComment(
         userId: auth.user._id,
         activityId,
         comment,
-        visibility: visibility ?? "internal",
+        // "public" is the name agents were given for this before.
+        visibility: visibility === "public" ? "participant" : (visibility ?? "internal"),
       }
     );
     return jsonResponse({ success: true });
@@ -923,7 +925,7 @@ async function handleAdminEditActivity(
   if (body instanceof Response) return body;
 
   try {
-    await ctx.runMutation(
+    const result = await ctx.runMutation(
       internal.mutations.apiMutations.adminEditActivityForUser,
       {
         ...body,
@@ -931,7 +933,7 @@ async function handleAdminEditActivity(
         activityId,
       }
     );
-    return jsonResponse({ success: true });
+    return jsonResponse(result);
   } catch (err: any) {
     return errorResponse(err.message || "Failed to edit activity", 400);
   }
@@ -1279,6 +1281,9 @@ async function handleCreateActivityType(
     );
   }
 
+  const problem = scoringConfigProblem(scoringConfig);
+  if (problem) return errorResponse(problem, 400);
+
   try {
     const activityTypeId = await ctx.runMutation(
       internal.mutations.apiMutations.createActivityTypeForUser,
@@ -1332,6 +1337,9 @@ async function handleUpdateActivityType(
 
   const body = await parseJsonBody(request);
   if (body instanceof Response) return body;
+
+  const problem = body.scoringConfig !== undefined && scoringConfigProblem(body.scoringConfig);
+  if (problem) return errorResponse(problem, 400);
 
   try {
     await ctx.runMutation(

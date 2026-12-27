@@ -617,3 +617,16 @@ export function extractActivityMetricValue(
   if (!unit) return 0;
   return getMetricValueForUnit(unit, metrics) ?? 0;
 }
+
+/** Explains a scoring config that could only ever give zero points, or returns undefined if it's usable. */
+export function scoringConfigProblem(config: unknown): string | undefined {
+  const { type, unit, variants, basePoints, fixedPoints, points } = (config ?? {}) as Record<string, unknown>;
+  if (type === "tiered" || type === "variable" || (variants && typeof variants === "object")) return undefined;
+  const usable =
+    type === "completion"
+      ? typeof (fixedPoints ?? points) === "number"
+      : typeof unit === "string" || typeof basePoints === "number";
+  return usable
+    ? undefined
+    : 'This scoringConfig would always give 0 points. Use {"type":"unit_based","unit":"miles","pointsPerUnit":5} or {"type":"completion","fixedPoints":10}.';
+}

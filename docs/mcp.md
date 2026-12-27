@@ -37,7 +37,7 @@ claude mcp add --transport http march-fit https://www.march.fit/api/mcp \
 | `list_participants` | Participants with roles and scores |
 | `log_activity` | Create activity in a challenge |
 | `get_activity` | Get single activity details |
-| `delete_activity` | Delete own activity |
+| `delete_activity` | Delete own activity (admins: any in their challenge) |
 
 ### Admin Tools
 

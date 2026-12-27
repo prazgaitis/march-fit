@@ -143,19 +143,28 @@ async function loadFlaggedActivities(ctx: QueryCtx, args: ObjectType<typeof list
   const limit = args.limit ?? 50;
   const offset = args.offset ?? 0;
 
-  // Get flagged activities for this challenge using compound index
-  let activities = await ctx.db
-    .query("activities")
-    .withIndex("challengeFlagged", (q) =>
-      q.eq("challengeId", args.challengeId).eq("flagged", true),
-    )
-    .filter(notDeleted)
-    .collect();
-
-  // Filter by status if provided
-  if (args.status) {
-    activities = activities.filter((a) => a.resolutionStatus === args.status);
-  }
+  // Resolving clears `flagged`, so resolved ones are found by when they were flagged.
+  const flagged =
+    args.status === "resolved"
+      ? []
+      : await ctx.db
+          .query("activities")
+          .withIndex("challengeFlagged", (q) =>
+            q.eq("challengeId", args.challengeId).eq("flagged", true),
+          )
+          .filter(notDeleted)
+          .collect();
+  const resolved =
+    args.status === "pending"
+      ? []
+      : await ctx.db
+          .query("activities")
+          .withIndex("challengeFlaggedAt", (q) =>
+            q.eq("challengeId", args.challengeId).gt("flaggedAt", 0),
+          )
+          .filter((q) => q.and(notDeleted(q), q.eq(q.field("flagged"), false)))
+          .collect();
+  let activities = [...flagged, ...resolved];
 
   // Filter by participant if provided
   if (args.participantId) {
@@ -201,6 +210,9 @@ async function loadFlaggedActivities(ctx: QueryCtx, args: ObjectType<typeof list
           flaggedReason: activity.flaggedReason,
           flaggedAt: activity.flaggedAt,
           resolutionStatus: activity.resolutionStatus,
+          resolutionNotes: activity.resolutionNotes,
+          resolvedAt: activity.resolvedAt,
+          adminComment: activity.adminComment,
           pointsEarned: activity.pointsEarned,
           loggedDate: activity.loggedDate,
           notes: activity.notes,

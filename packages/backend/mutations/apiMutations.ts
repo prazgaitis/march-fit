@@ -27,6 +27,8 @@ import { notDeleted } from "../lib/activityFilters";
 import { reportLatencyIfExceeded } from "../lib/latencyMonitoring";
 import { applyParticipationScoreDeltaAndRecomputeStreak } from "../lib/participationScoring";
 import { insertActivity, patchActivity } from "../lib/activityWrites";
+import { softDeleteActivityWithLifecycle } from "../lib/activityLifecycle";
+import { applyAdminEdit } from "../lib/adminEdit";
 import { applyCategoryPointsDelta } from "../lib/categoryPoints";
 import { applyWeeklyCategoryPointsDeltaFromDate } from "../lib/weeklyCategoryPoints";
 import { notifyFeedbackAdmins } from "../lib/feedbackNotifications";
@@ -222,42 +224,31 @@ export const removeActivityForUser = internalMutation({
     if (!activity) throw new Error("Activity not found");
     if (activity.deletedAt) return { deleted: true };
 
-      const challenge = await ctx.db.get(activity.challengeId);
-      if (!challenge) throw new Error("Challenge not found");
       resolvedChallengeId = String(activity.challengeId);
       resolvedTargetUserId = String(activity.userId);
 
-    const canDelete =
-      actor.role === "admin" ||
-      challenge.creatorId === actor._id ||
-      activity.userId === actor._id;
-    if (!canDelete) {
-      throw new Error("Not authorized to delete activity");
-    }
+      const isOwner = activity.userId === actor._id;
+      if (!isOwner && !(await isChallengeAdmin(ctx, actor, activity.challengeId))) {
+        throw new Error("Not authorized to delete activity");
+      }
 
-    const now = Date.now();
-    await patchActivity(ctx, args.activityId, {
-      deletedAt: now,
-      deletedById: actor._id,
-      deletedReason: "manual",
-      updatedAt: now,
-    });
-
-    const deletedApiActivityType = await ctx.db.get(activity.activityTypeId);
-    const deletedApiMetric = deletedApiActivityType
-      ? extractActivityMetricValue(deletedApiActivityType, (activity.metrics ?? {}) as Record<string, unknown>)
-      : 0;
-    await applyParticipationScoreDeltaAndRecomputeStreak(ctx, {
-      userId: activity.userId,
-      challengeId: activity.challengeId,
-      pointsDelta: -activity.pointsEarned,
-      streakMinPoints: challenge.streakMinPoints,
-      now,
-      categoryId: deletedApiActivityType?.categoryId,
-      metricDelta: -deletedApiMetric,
-      loggedDate: activity.loggedDate,
-      challengeStartDate: challenge.startDate,
-    });
+      const now = Date.now();
+      const deletedReason = isOwner ? "manual" : "admin_delete";
+      await softDeleteActivityWithLifecycle(ctx, {
+        activityId: args.activityId,
+        deletedById: actor._id,
+        deletedReason,
+        now,
+      });
+      if (!isOwner) {
+        await ctx.db.insert("activityFlagHistory", {
+          activityId: args.activityId,
+          actorId: actor._id,
+          actionType: "edit",
+          payload: { action: "deleted", reason: deletedReason },
+          createdAt: now,
+        });
+      }
 
       return { deleted: true };
     } finally {
@@ -344,7 +335,7 @@ export const updateChallengeForUser = internalMutation({
     weekCalcMethod: v.optional(v.string()),
     welcomeVideoUrl: v.optional(v.string()),
     welcomeMessage: v.optional(v.string()),
-    announcement: v.optional(v.string()),
+    announcement: v.optional(v.union(v.string(), v.null())), // null clears it
     visibility: v.optional(v.union(v.literal("public"), v.literal("private"))),
     allowGenderEdit: v.optional(v.boolean()),
   },
@@ -391,8 +382,8 @@ export const updateChallengeForUser = internalMutation({
     if (updates.allowGenderEdit !== undefined) updateData.allowGenderEdit = updates.allowGenderEdit;
 
     if (updates.announcement !== undefined) {
-      updateData.announcement = updates.announcement;
-      if (updates.announcement !== current.announcement) {
+      updateData.announcement = updates.announcement || undefined;
+      if (updateData.announcement !== current.announcement) {
         updateData.announcementUpdatedAt = now;
       }
     }
@@ -934,165 +925,9 @@ export const adminEditActivityForUser = internalMutation({
       await requireAdminActor(ctx, args.userId, activity.challengeId);
       resolvedChallengeId = String(activity.challengeId);
       resolvedTargetUserId = String(activity.userId);
-      const challenge = await ctx.db.get(activity.challengeId);
-      if (!challenge) throw new Error("Challenge not found");
 
-    const now = Date.now();
-    const updates: Record<string, unknown> = { updatedAt: now };
-    const changes: Record<string, unknown> = {};
-    let pointsDiff = 0;
-    let shouldRecomputeStreak = false;
-
-    if (args.activityTypeId !== undefined) {
-      const newType = await ctx.db.get(args.activityTypeId);
-      if (!newType || newType.challengeId !== activity.challengeId) {
-        throw new Error("Activity type not found or does not belong to this challenge");
-      }
-      updates.activityTypeId = args.activityTypeId;
-      changes.activityTypeId = { from: activity.activityTypeId, to: args.activityTypeId };
-      shouldRecomputeStreak = true;
-    }
-
-    if (args.pointsEarned !== undefined) {
-      pointsDiff = args.pointsEarned - activity.pointsEarned;
-      updates.pointsEarned = args.pointsEarned;
-      changes.pointsEarned = { from: activity.pointsEarned, to: args.pointsEarned };
-      shouldRecomputeStreak = true;
-    }
-
-    if (args.notes !== undefined) {
-      // null means "clear the field" — convert to undefined so Convex unsets the optional field
-      updates.notes = args.notes === null ? undefined : args.notes;
-      changes.notes = { from: activity.notes, to: args.notes };
-    }
-
-    if (args.loggedDate !== undefined) {
-      updates.loggedDate = dateOnlyToUtcMs(normalizeDateOnlyInput(args.loggedDate));
-      changes.loggedDate = { from: activity.loggedDate, to: updates.loggedDate };
-      shouldRecomputeStreak = true;
-    }
-
-    if (args.metrics !== undefined) {
-      updates.metrics = args.metrics;
-      changes.metrics = { from: activity.metrics, to: args.metrics };
-      shouldRecomputeStreak = true;
-    }
-
-    await patchActivity(ctx, args.activityId, updates);
-
-    if (shouldRecomputeStreak || pointsDiff !== 0) {
-      const apiTypeChanged =
-        args.activityTypeId !== undefined &&
-        args.activityTypeId !== activity.activityTypeId;
-
-      const newApiLoggedDate = (updates.loggedDate as number | undefined) ?? activity.loggedDate;
-      const apiDateChanged = newApiLoggedDate !== activity.loggedDate;
-      const apiWeeklyNeedsSwap = apiTypeChanged || apiDateChanged;
-
-      const oldApiMetrics = (activity.metrics ?? {}) as Record<string, unknown>;
-      const newApiMetrics = (updates.metrics ?? activity.metrics ?? {}) as Record<string, unknown>;
-
-      if (apiTypeChanged) {
-        const oldApiActivityType = await ctx.db.get(activity.activityTypeId);
-        const oldApiMetricVal = oldApiActivityType
-          ? extractActivityMetricValue(oldApiActivityType, oldApiMetrics)
-          : 0;
-        await applyCategoryPointsDelta(ctx, {
-          userId: activity.userId,
-          challengeId: activity.challengeId,
-          categoryId: oldApiActivityType?.categoryId,
-          pointsDelta: -activity.pointsEarned,
-          metricDelta: -oldApiMetricVal,
-          now,
-        });
-      }
-      if (apiWeeklyNeedsSwap) {
-        const oldCatId = apiTypeChanged
-          ? (await ctx.db.get(activity.activityTypeId))?.categoryId
-          : (await ctx.db.get(activity.activityTypeId))?.categoryId;
-        const oldTypeForMetric = await ctx.db.get(activity.activityTypeId);
-        const oldApiMetricVal = oldTypeForMetric
-          ? extractActivityMetricValue(oldTypeForMetric, oldApiMetrics)
-          : 0;
-        await applyWeeklyCategoryPointsDeltaFromDate(ctx, {
-          userId: activity.userId,
-          challengeId: activity.challengeId,
-          categoryId: oldCatId,
-          loggedDate: activity.loggedDate,
-          challengeStartDate: challenge.startDate,
-          pointsDelta: -activity.pointsEarned,
-          metricDelta: -oldApiMetricVal,
-          now,
-        });
-      }
-
-      const effectiveApiTypeId = args.activityTypeId ?? activity.activityTypeId;
-      const effectiveApiActivityType = await ctx.db.get(effectiveApiTypeId);
-      const newApiPointsEarned = args.pointsEarned ?? activity.pointsEarned;
-
-      const newApiMetricVal = effectiveApiActivityType
-        ? extractActivityMetricValue(effectiveApiActivityType, newApiMetrics)
-        : 0;
-      const oldApiMetricValSameType = effectiveApiActivityType
-        ? extractActivityMetricValue(effectiveApiActivityType, oldApiMetrics)
-        : 0;
-      const apiMetricDeltaCommon = apiTypeChanged
-        ? undefined
-        : newApiMetricVal - oldApiMetricValSameType;
-
-      await applyParticipationScoreDeltaAndRecomputeStreak(ctx, {
-        userId: activity.userId,
-        challengeId: activity.challengeId,
-        pointsDelta: pointsDiff,
-        streakMinPoints: challenge.streakMinPoints,
-        now,
-        categoryId: apiTypeChanged ? undefined : effectiveApiActivityType?.categoryId,
-        metricDelta: apiMetricDeltaCommon,
-        loggedDate: apiWeeklyNeedsSwap ? undefined : newApiLoggedDate,
-        challengeStartDate: apiWeeklyNeedsSwap ? undefined : challenge.startDate,
-      });
-
-      if (apiTypeChanged) {
-        await applyCategoryPointsDelta(ctx, {
-          userId: activity.userId,
-          challengeId: activity.challengeId,
-          categoryId: effectiveApiActivityType?.categoryId,
-          pointsDelta: newApiPointsEarned,
-          metricDelta: newApiMetricVal,
-          now,
-        });
-      }
-      if (apiWeeklyNeedsSwap) {
-        await applyWeeklyCategoryPointsDeltaFromDate(ctx, {
-          userId: activity.userId,
-          challengeId: activity.challengeId,
-          categoryId: effectiveApiActivityType?.categoryId,
-          loggedDate: newApiLoggedDate,
-          challengeStartDate: challenge.startDate,
-          pointsDelta: newApiPointsEarned,
-          metricDelta: newApiMetricVal,
-          now,
-        });
-      }
-    }
-
-    await ctx.db.insert("activityFlagHistory", {
-      activityId: args.activityId,
-      actorId: args.userId,
-      actionType: "edit",
-      payload: changes,
-      createdAt: now,
-    });
-
-    await ctx.db.insert("notifications", {
-      userId: activity.userId,
-      actorId: args.userId,
-      type: "admin_edit",
-      data: { activityId: args.activityId, changes },
-      createdAt: now,
-    });
-
-      return { success: true };
+      const { activityId: _, userId: actorId, ...edit } = args;
+      return await applyAdminEdit(ctx, { activity, actorId, edit, rescoreIfNeeded: true });
     } finally {
       reportLatencyIfExceeded({
         operation: "mutations.apiMutations.adminEditActivityForUser",
