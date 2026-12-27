@@ -281,7 +281,7 @@ describe("challenge admin checks", () => {
         ...extra,
       });
     it.each(["creator", "active", "site"] as const)("allows %s", async (who) => {
-      await expect(run(who)).resolves.toEqual({ success: true });
+      await expect(run(who)).resolves.toMatchObject({ success: true });
     });
     it.each(["inactive", "member"] as const)("refuses %s", async (who) => {
       await expect(run(who)).rejects.toThrow("challenge admin required");

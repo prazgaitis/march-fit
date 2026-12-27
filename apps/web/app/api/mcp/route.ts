@@ -126,6 +126,9 @@ function requireApiToken(): string {
   return token;
 }
 
+const SCORING_CONFIG_HELP =
+  'How points are worked out. Per unit: {"type":"unit_based","unit":"miles","pointsPerUnit":5}, optionally with "basePoints" and "maxUnits". Fixed: {"type":"completion","fixedPoints":10}. Set by an admin each time: {"type":"variable"}. Call list_activity_types to see configs already in use.';
+
 const mcpHandler = createMcpHandler(
   (server) => {
     server.registerTool(
@@ -374,7 +377,6 @@ const mcpHandler = createMcpHandler(
           name: z.string().optional(),
           startDate: z.string().optional(),
           endDate: z.string().optional(),
-          durationDays: z.number().int().optional(),
           streakMinPoints: z.number().optional(),
           announcement: z.string().nullable().optional(),
           allowGenderEdit: z.boolean().optional().describe("Allow participants to edit their gender in challenge settings."),
@@ -407,7 +409,7 @@ const mcpHandler = createMcpHandler(
         const data = await apiRequest(
           token,
           `/challenges/${challengeId}/announcement`,
-          { method: "POST", body: { announcement } }
+          { method: "PUT", body: { announcement } }
         );
         return asTextResult(data);
       }
@@ -418,7 +420,7 @@ const mcpHandler = createMcpHandler(
       {
         title: "List Flagged Activities",
         description:
-          "List flagged activities for a challenge. Requires challenge admin role.",
+          "List flagged activities for a challenge, newest first. Resolved ones include the decision and any admin comment. Requires challenge admin role.",
         inputSchema: {
           challengeId: z.string().min(1),
           status: z
@@ -492,9 +494,11 @@ const mcpHandler = createMcpHandler(
           activityId: z.string().min(1),
           comment: z.string().min(1),
           visibility: z
-            .enum(["internal", "public"])
+            .enum(["internal", "participant"])
             .optional()
-            .describe("Defaults to internal."),
+            .describe(
+              "internal (default): only admins see it. participant: the member sees it and gets a notification."
+            ),
         },
       },
       async ({ activityId, comment, visibility }) => {
@@ -584,7 +588,7 @@ const mcpHandler = createMcpHandler(
           scoringConfig: z
             .record(z.string(), z.unknown())
             .describe(
-              'Scoring configuration object (e.g. {"type":"fixed","points":10} or {"type":"per_unit","metric":"miles","pointsPerUnit":5})'
+              SCORING_CONFIG_HELP
             ),
           contributesToStreak: z.boolean(),
           isNegative: z.boolean(),
@@ -623,7 +627,7 @@ const mcpHandler = createMcpHandler(
           activityTypeId: z.string().min(1),
           name: z.string().optional(),
           description: z.string().optional(),
-          scoringConfig: z.record(z.string(), z.unknown()).optional(),
+          scoringConfig: z.record(z.string(), z.unknown()).optional().describe(SCORING_CONFIG_HELP),
           contributesToStreak: z.boolean().optional(),
           isNegative: z.boolean().optional(),
           bonusThresholds: z
@@ -865,12 +869,16 @@ const mcpHandler = createMcpHandler(
       {
         title: "Admin Edit Activity",
         description:
-          "Edit any activity as an admin (e.g. correct points or notes). Requires challenge admin role.",
+          "Edit any member's activity. Changing the type or metrics recalculates the points unless you also set pointsEarned. The member gets a notification. Returns the resulting points. Requires challenge admin role.",
         inputSchema: {
           activityId: z.string().min(1),
-          notes: z.string().optional(),
-          metrics: z.record(z.string(), z.unknown()).optional(),
-          loggedDate: z.string().optional(),
+          pointsEarned: z.number().optional().describe("Sets the total points by hand."),
+          notes: z.string().nullable().optional().describe("Replaces the member's own notes. null clears them."),
+          metrics: z
+            .record(z.string(), z.unknown())
+            .optional()
+            .describe('Replaces all metrics, so include the ones to keep, e.g. {"minutes": 30}.'),
+          loggedDate: z.string().optional().describe("YYYY-MM-DD"),
           activityTypeId: z.string().optional(),
         },
       },

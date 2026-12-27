@@ -139,7 +139,7 @@ Once connected, your AI assistant has access to these tools:
 | `list_participants` | See who's in a challenge |
 | `log_activity` | Log a new activity |
 | `get_activity` | Get details for a specific activity |
-| `delete_activity` | Delete one of your own activities |
+| `delete_activity` | Delete your own activity, or any activity in a challenge you run |
 
 ### For Challenge Admins
 

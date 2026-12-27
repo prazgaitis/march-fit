@@ -100,7 +100,7 @@ The AI will call `create_activity_type` with:
 ```json
 {
   "name": "Meditation",
-  "scoringConfig": { "type": "fixed", "points": 5 },
+  "scoringConfig": { "type": "completion", "fixedPoints": 5 },
   "contributesToStreak": true,
   "isNegative": false
 }
@@ -113,7 +113,7 @@ The AI will call `create_activity_type` with:
 ```json
 {
   "name": "Running",
-  "scoringConfig": { "type": "per_unit", "metric": "miles", "pointsPerUnit": 3 },
+  "scoringConfig": { "type": "unit_based", "unit": "miles", "pointsPerUnit": 3 },
   "contributesToStreak": true,
   "isNegative": false,
   "bonusThresholds": [
@@ -129,7 +129,7 @@ The AI will call `create_activity_type` with:
 ```json
 {
   "name": "PR Week Bonus",
-  "scoringConfig": { "type": "fixed", "points": 15 },
+  "scoringConfig": { "type": "completion", "fixedPoints": 15 },
   "contributesToStreak": false,
   "isNegative": false,
   "validWeeks": [2],
@@ -157,7 +157,7 @@ As an admin, you can edit any participant's activity. Common scenarios:
 **Correcting points:**
 > "Change the points on activity [id] to 25"
 
-**Changing the activity type:**
+**Changing the activity type** (points are recalculated unless you set them):
 > "Change that activity's type from 'Walking' to 'Hiking'"
 
 **Fixing a logged date:**

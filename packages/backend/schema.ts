@@ -240,6 +240,7 @@ export default defineSchema({
     .index("externalUnique", ["userId", "challengeId", "externalId"])
     .index("by_user_challenge_date", ["userId", "challengeId", "loggedDate"])
     .index("challengeFlagged", ["challengeId", "flagged"])
+    .index("challengeFlaggedAt", ["challengeId", "flaggedAt"])
     .index("sourceExternalId", ["source", "externalId"])
     .index("challengeFeedScore", ["challengeId", "feedScore"])
     .index("challengeFeedRank", ["challengeId", "feedRank"]),
