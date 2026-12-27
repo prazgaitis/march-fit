@@ -27,6 +27,7 @@ import { notDeleted } from "../lib/activityFilters";
 import { reportLatencyIfExceeded } from "../lib/latencyMonitoring";
 import { applyParticipationScoreDeltaAndRecomputeStreak } from "../lib/participationScoring";
 import { insertActivity, patchActivity } from "../lib/activityWrites";
+import { addFlagComment, setFlagResolution } from "../lib/flagReview";
 import { softDeleteActivityWithLifecycle } from "../lib/activityLifecycle";
 import { applyAdminEdit } from "../lib/adminEdit";
 import { applyCategoryPointsDelta } from "../lib/categoryPoints";
@@ -415,24 +416,8 @@ export const resolveFlagForUser = internalMutation({
     if (!activity || activity.deletedAt) throw new Error("Activity not found");
     await requireAdminActor(ctx, args.userId, activity.challengeId);
 
-    const now = Date.now();
-    await patchActivity(ctx, args.activityId, {
-      resolutionStatus: args.status,
-      resolutionNotes: args.notes,
-      resolvedAt: args.status === "resolved" ? now : undefined,
-      resolvedById: args.status === "resolved" ? args.userId : undefined,
-      flagged: args.status !== "resolved",
-      updatedAt: now,
-    });
-
-    await ctx.db.insert("activityFlagHistory", {
-      activityId: args.activityId,
-      actorId: args.userId,
-      actionType: "resolution",
-      payload: { status: args.status, notes: args.notes ?? null },
-      createdAt: now,
-    });
-
+    const { userId: actorId, status, notes } = args;
+    await setFlagResolution(ctx, { activity, actorId, status, notes });
     return { success: true };
   },
 });
@@ -453,44 +438,8 @@ export const addAdminCommentForUser = internalMutation({
     if (!activity || activity.deletedAt) throw new Error("Activity not found");
     await requireAdminActor(ctx, args.userId, activity.challengeId);
 
-    const now = Date.now();
-
-    // Insert into generalized comments table
-    await ctx.db.insert("comments", {
-      parentType: "flagged_activity",
-      activityId: args.activityId,
-      userId: args.userId,
-      content: args.comment,
-      visibility: args.visibility,
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    // Keep legacy field for backward compat
-    await patchActivity(ctx, args.activityId, {
-      adminComment: args.comment,
-      adminCommentVisibility: args.visibility,
-      updatedAt: now,
-    });
-
-    await ctx.db.insert("activityFlagHistory", {
-      activityId: args.activityId,
-      actorId: args.userId,
-      actionType: "comment",
-      payload: { comment: args.comment, visibility: args.visibility },
-      createdAt: now,
-    });
-
-    if (args.visibility === "participant") {
-      await insertNotification(ctx, {
-        userId: activity.userId,
-        actorId: args.userId,
-        type: "admin_comment",
-        data: { activityId: args.activityId, comment: args.comment },
-        createdAt: now,
-      });
-    }
-
+    const { userId: actorId, comment, visibility } = args;
+    await addFlagComment(ctx, { activity, actorId, comment, visibility });
     return { success: true };
   },
 });
@@ -936,6 +885,51 @@ export const adminEditActivityForUser = internalMutation({
         userId: resolvedTargetUserId,
       });
     }
+  },
+});
+
+/**
+ * Everything an admin decided about an activity, saved together: the correction,
+ * the message to the member, a private note, and whether the review is finished.
+ */
+export const decideFlagForUser = internalMutation({
+  args: {
+    userId: v.id("users"),
+    activityId: v.id("activities"),
+    activityTypeId: v.optional(v.id("activityTypes")),
+    pointsEarned: v.optional(v.number()),
+    loggedDate: v.optional(v.string()),
+    metrics: v.optional(v.any()),
+    message: v.optional(v.string()),
+    internalNotes: v.optional(v.string()),
+    waitForReply: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const activity = await ctx.db.get(args.activityId);
+    if (!activity || activity.deletedAt) throw new Error("Activity not found");
+    const actorId = args.userId;
+    await requireAdminActor(ctx, actorId, activity.challengeId);
+
+    const { activityTypeId, pointsEarned, loggedDate, metrics } = args;
+    const edit = { activityTypeId, pointsEarned, loggedDate, metrics };
+    if (Object.values(edit).some((value) => value !== undefined)) {
+      await applyAdminEdit(ctx, { activity, actorId, edit, rescoreIfNeeded: true });
+    }
+    const comment = args.message?.trim();
+    if (comment) await addFlagComment(ctx, { activity, actorId, comment, visibility: "participant" });
+
+    // An activity found by its score has no flag yet. Keep it with the other decisions.
+    if (!activity.flaggedAt) {
+      await patchActivity(ctx, activity._id, { flaggedAt: Date.now(), flaggedReason: "Found by score" });
+    }
+    await setFlagResolution(ctx, {
+      activity,
+      actorId,
+      status: args.waitForReply ? "pending" : "resolved",
+      notes: args.internalNotes,
+    });
+    const saved = await ctx.db.get(activity._id);
+    return { success: true, pointsEarned: saved?.pointsEarned, status: saved?.resolutionStatus };
   },
 });
 

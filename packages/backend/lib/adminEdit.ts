@@ -72,6 +72,7 @@ export async function applyAdminEdit(
     edit.loggedDate === undefined
       ? activity.loggedDate
       : dateOnlyToUtcMs(normalizeDateOnlyInput(edit.loggedDate));
+  if (Number.isNaN(loggedDate)) throw new Error("The date must be YYYY-MM-DD");
   const typeChanged = newType?._id !== oldType?._id;
 
   const updates: Parameters<typeof patchActivity>[2] = { updatedAt: now };

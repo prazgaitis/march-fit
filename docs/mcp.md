@@ -47,7 +47,9 @@ claude mcp add --transport http march-fit https://www.march.fit/api/mcp \
 | `set_announcement` | Set/clear announcement banner |
 | `update_participant_role` | Change participant role |
 | `list_flagged_activities` | List flagged activities |
-| `get_flagged_activity` | Flagged activity details + history |
+| `get_flagged_activity` | Review an activity: evidence, rule, sus score, photos and similar past decisions |
+| `decide_flagged_activity` | Correct, message the member and close a review in one step |
+| `list_unusual_activities` | Recent activities worth checking that nobody flagged |
 | `resolve_flagged_activity` | Resolve or re-open a flag |
 | `add_admin_comment` | Comment on a flagged activity |
 | `admin_edit_activity` | Edit any activity |

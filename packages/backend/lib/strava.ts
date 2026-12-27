@@ -132,7 +132,7 @@ const STRAVA_KEEP_FIELDS = [
   "photo_count", "total_photo_count",
   "photos",
   "private", "flagged",
-  "trainer", "commute",
+  "trainer", "commute", "manual",
 ] as const;
 
 function sanitizeStravaExternalData(

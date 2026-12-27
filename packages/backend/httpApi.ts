@@ -747,7 +747,53 @@ async function handleGetFlaggedDetail(
     return errorResponse("Not authorized - challenge admin required", 403);
   }
 
-  return jsonResponse(detail);
+  const evidence = await ctx.runQuery(internal.queries.flagReview.getEvidenceInternal, { activityId });
+  return jsonResponse({ ...detail, ...evidence });
+}
+
+async function handleListUnusual(
+  ctx: HttpCtx,
+  request: Request,
+  params: Record<string, string>
+): Promise<Response> {
+  const auth = await authenticateApiKey(ctx, request);
+  if (auth instanceof Response) return auth;
+
+  const challengeId = params.id as Id<"challenges">;
+  if (!(await checkChallengeAdmin(ctx, auth.user._id, challengeId, auth.user))) {
+    return errorResponse("Not authorized - challenge admin required", 403);
+  }
+  const query = new URL(request.url).searchParams;
+  const number = (name: string) => Number(query.get(name)) || undefined;
+  const items = await ctx.runQuery(internal.queries.flagReview.listUnusualInternal, {
+    challengeId,
+    days: number("days"),
+    minScore: number("minScore"),
+  });
+  return jsonResponse({ items });
+}
+
+async function handleDecideFlag(
+  ctx: HttpCtx,
+  request: Request,
+  params: Record<string, string>
+): Promise<Response> {
+  const auth = await authenticateApiKey(ctx, request);
+  if (auth instanceof Response) return auth;
+
+  const body = await parseJsonBody(request);
+  if (body instanceof Response) return body;
+
+  try {
+    const result = await ctx.runMutation(internal.mutations.apiMutations.decideFlagForUser, {
+      ...body,
+      userId: auth.user._id,
+      activityId: params.activityId as Id<"activities">,
+    });
+    return jsonResponse(result);
+  } catch (err: any) {
+    return errorResponse(err.message || "Failed to save the decision", 400);
+  }
 }
 
 async function handleResolveFlagged(
@@ -1999,6 +2045,11 @@ const routes: RouteEntry[] = [
     pattern: "/api/v1/challenges/:id/flagged",
     handler: handleListFlagged,
   },
+  {
+    method: "GET",
+    pattern: "/api/v1/challenges/:id/unusual",
+    handler: handleListUnusual,
+  },
 
   // Payment config (admin)
   {
@@ -2065,6 +2116,11 @@ const routes: RouteEntry[] = [
     method: "POST",
     pattern: "/api/v1/flagged/:activityId/resolve",
     handler: handleResolveFlagged,
+  },
+  {
+    method: "POST",
+    pattern: "/api/v1/flagged/:activityId/decide",
+    handler: handleDecideFlag,
   },
   {
     method: "POST",

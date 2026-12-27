@@ -9,6 +9,7 @@ import {
   formatTimeAgo,
 } from "@/lib/date-only";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
+import { SusScoreLine } from "@/components/admin/sus-score-line";
 import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import {
@@ -1539,6 +1540,7 @@ function AdminEditSection({
     challengeId: challengeId as Id<"challenges">,
   });
   const editActivity = useMutation(api.mutations.admin.adminEditActivity);
+  const sus = useQuery(api.queries.flagReview.getSusScore, { activityId: activityId as Id<"activities"> });
 
   const handleSave = async () => {
     setSaving(true);
@@ -1593,6 +1595,7 @@ function AdminEditSection({
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           )}
         </div>
+        {sus && <SusScoreLine {...sus} />}
       </CardHeader>
       {open && (
         <CardContent className="space-y-4">

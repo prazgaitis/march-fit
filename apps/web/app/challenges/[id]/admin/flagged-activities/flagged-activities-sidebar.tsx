@@ -5,7 +5,7 @@ import { api } from "@repo/backend";
 import type { Id } from "@repo/backend/_generated/dataModel";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, Loader2, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,10 @@ type FlaggedActivityItem = {
     id: string;
     name: string;
   } | null;
+  sus?: { score: number; reasons: string[] };
 };
+
+const FILTERS = { pending: "Pending", unusual: "Unusual", resolved: "Resolved", all: "All" };
 
 interface FlaggedActivitiesSidebarProps {
   challengeId: string;
@@ -43,18 +46,34 @@ export function FlaggedActivitiesSidebar({
   const params = useParams();
   const selectedActivityId = params.activityId as string | undefined;
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "resolved">("pending");
+  const [statusFilter, setStatusFilter] = useState<keyof typeof FILTERS>("pending");
 
-  const result = useQuery(api.queries.admin.listFlaggedActivities, {
-    challengeId: challengeId as Id<"challenges">,
-    status: statusFilter === "all" ? undefined : statusFilter,
-    search: search || undefined,
-    limit: 100,
-    offset: 0,
-  });
+  const showUnusual = statusFilter === "unusual";
+  const flagged = useQuery(
+    api.queries.admin.listFlaggedActivities,
+    showUnusual
+      ? "skip"
+      : {
+          challengeId: challengeId as Id<"challenges">,
+          status: statusFilter === "all" ? undefined : statusFilter,
+          search: search || undefined,
+          limit: 100,
+          offset: 0,
+        },
+  );
+  const unusual = useQuery(
+    api.queries.flagReview.listUnusual,
+    showUnusual ? { challengeId: challengeId as Id<"challenges"> } : "skip",
+  );
 
-  const items = result?.items as FlaggedActivityItem[] | undefined;
-  const total = result?.total ?? 0;
+  const items = useMemo(() => {
+    if (!showUnusual) return flagged?.items as FlaggedActivityItem[] | undefined;
+    const term = search.toLowerCase();
+    return (unusual as FlaggedActivityItem[] | undefined)?.filter((item) =>
+      (item.participant.name ?? "").toLowerCase().includes(term),
+    );
+  }, [showUnusual, flagged, unusual, search]);
+  const total = (showUnusual ? items?.length : flagged?.total) ?? 0;
 
   // Sync visible items to context so the detail panel can navigate them
   const { setItems } = useFlaggedList();
@@ -91,18 +110,18 @@ export function FlaggedActivitiesSidebar({
 
         {/* Status filter tabs */}
         <div className="flex gap-1">
-          {(["pending", "resolved", "all"] as const).map((status) => (
+          {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((status) => (
             <button
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={`flex-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
+              className={`flex-1 rounded px-1 py-1 text-xs font-medium transition-colors ${
                 statusFilter === status
                   ? "bg-zinc-700 text-zinc-100"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
               }`}
             >
-              {status === "pending" ? "Pending" : status === "resolved" ? "Resolved" : "All"}
+              {FILTERS[status]}
             </button>
           ))}
         </div>
@@ -116,7 +135,7 @@ export function FlaggedActivitiesSidebar({
           </div>
         ) : items.length === 0 ? (
           <div className="px-3 py-10 text-center text-xs text-muted-foreground">
-            No flagged activities found.
+            {showUnusual ? "Nothing unusual in the last 7 days." : "No flagged activities found."}
           </div>
         ) : (
           <div>
@@ -166,7 +185,9 @@ export function FlaggedActivitiesSidebar({
                           {item.activityType.name}
                         </span>
                       )}
-                      {item.activity.resolutionStatus === "pending" ? (
+                      {item.sus ? (
+                        <span className="font-mono text-[10px] text-amber-500">Sus {item.sus.score}</span>
+                      ) : item.activity.resolutionStatus === "pending" ? (
                         <Badge variant="destructive" className="text-[9px] px-1 py-0 h-3.5 leading-none">
                           Pending
                         </Badge>
@@ -176,9 +197,9 @@ export function FlaggedActivitiesSidebar({
                         </Badge>
                       )}
                     </div>
-                    {item.activity.flaggedReason && (
+                    {(item.sus || item.activity.flaggedReason) && (
                       <p className="mt-0.5 text-[10px] text-muted-foreground line-clamp-1">
-                        {item.activity.flaggedReason}
+                        {item.sus?.reasons.join(", ") ?? item.activity.flaggedReason}
                       </p>
                     )}
                   </div>
