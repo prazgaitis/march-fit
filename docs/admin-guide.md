@@ -14,6 +14,8 @@ As a challenge admin, you can perform most administration tasks through natural 
 |----------------------|-------------|
 | See pending flags | "Show me flagged activities for my challenge" |
 | Get flag details | "Show me the details on that flagged activity" |
+| Get a suggested decision | "Review the pending flags and suggest a decision and message for each" |
+| Find unusual activities | "Anything unusual this week that nobody flagged?" |
 | Resolve a flag | "Resolve that flag — the activity looks legitimate" |
 | Re-open a flag | "Re-open that flag, I need to investigate more" |
 | Add an internal note | "Add an admin note: 'Checked Strava — times match'" |
@@ -69,7 +71,7 @@ The AI will call `list_flagged_activities` and show you a summary of each flag i
 
 > "Show me the full details on the first flagged activity"
 
-This returns the complete activity record, flag history, any prior admin comments, and the participant's info.
+This returns the activity, its scoring rule, heart rate, photos, comments, the member's other activities that day and how similar cases were decided. The assistant suggests a decision and a message. Nothing changes and the member hears nothing until you approve it.
 
 **3. Take action**
 
@@ -210,7 +212,9 @@ After creating the challenge, you'll want to add activity types:
 | `set_announcement` | admin | Set/clear announcement banner |
 | `update_participant_role` | admin | Change participant role |
 | `list_flagged_activities` | admin | List flagged activities |
-| `get_flagged_activity` | admin | Flagged activity details + history |
+| `get_flagged_activity` | admin | Review an activity: evidence, rule, sus score, photos and similar past decisions |
+| `decide_flagged_activity` | admin | Correct, message the member and close a review in one step |
+| `list_unusual_activities` | admin | Recent activities worth checking that nobody flagged |
 | `resolve_flagged_activity` | admin | Resolve or re-open a flag |
 | `add_admin_comment` | admin | Comment on a flagged activity |
 | `admin_edit_activity` | admin | Edit any activity's details |

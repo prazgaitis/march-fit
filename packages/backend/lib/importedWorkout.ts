@@ -101,7 +101,7 @@ const SPORT_TYPE_MAPPING: Record<string, string[]> = {
   Strength: ["Workout"],
 };
 
-const isHighType = (type: { name: string }) => /^hi(gh)?[\s-]+intensity/i.test(type.name);
+export const isHighType = (type: { name: string }) => /^hi(gh)?[\s-]+intensity/i.test(type.name);
 const isLowType = (type: { name: string }) => /^low?[\s-]+intensity/i.test(type.name);
 
 interface ImportedSport {

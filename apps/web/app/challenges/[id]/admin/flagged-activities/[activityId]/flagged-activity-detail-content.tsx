@@ -34,6 +34,7 @@ import {
   FlaggedActivityActions,
   type FlaggedActivityActionsHandle,
 } from "@/components/admin/flagged-activity-actions";
+import { SusScoreLine } from "@/components/admin/sus-score-line";
 import { FlaggedActivityComments } from "./flagged-activity-comments";
 import { useFlaggedList } from "../flagged-list-context";
 
@@ -64,6 +65,10 @@ export function FlaggedActivityDetailContent({
   const router = useRouter();
 
   const detail = useQuery(api.queries.admin.getFlaggedActivityDetail, {
+    activityId: activityId as Id<"activities">,
+  });
+
+  const sus = useQuery(api.queries.flagReview.getSusScore, {
     activityId: activityId as Id<"activities">,
   });
 
@@ -195,9 +200,9 @@ export function FlaggedActivityDetailContent({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-xs font-semibold text-destructive">
-                Flagged
+                {activity.flaggedAt ? "Flagged" : "Not flagged"}
               </p>
-              <Badge
+              {(activity.flaggedAt || activity.resolvedAt) && <Badge
                 variant={
                   activity.resolutionStatus === "resolved"
                     ? "default"
@@ -208,7 +213,7 @@ export function FlaggedActivityDetailContent({
                 {activity.resolutionStatus === "pending"
                   ? "Pending"
                   : "Resolved"}
-              </Badge>
+              </Badge>}
               {activity.flaggedAt && (
                 <span className="text-[10px] text-muted-foreground">
                   {formatDistanceToNow(new Date(activity.flaggedAt), {
@@ -227,8 +232,9 @@ export function FlaggedActivityDetailContent({
               </Button>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground whitespace-pre-wrap">
-              {activity.flaggedReason ?? "No reason provided"}
+              {activity.flaggedReason ?? (activity.flaggedAt ? "No reason provided" : "Nobody has flagged this activity.")}
             </p>
+            {sus && <SusScoreLine {...sus} />}
             {/* Flagger chips */}
             {flaggers.length > 0 && (
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

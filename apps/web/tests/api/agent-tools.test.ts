@@ -95,7 +95,7 @@ async function setup() {
   };
   const activity = async () => (await t.run((ctx) => ctx.db.get(activityId)))!;
   const total = async () => (await t.run((ctx) => ctx.db.get(participation)))!.totalPoints;
-  return { t, call, challengeId, activityId, low, member, activity, total };
+  return { t, call, challengeId, activityId, high, low, member, activity, total };
 }
 
 describe("agent tools", () => {
@@ -167,6 +167,129 @@ describe("agent tools", () => {
     expect([await totalOf("pending"), await totalOf("resolved"), await totalOf()]).toEqual([0, 1, 1]);
     const { items } = await w.call("list_flagged_activities", { challengeId, status: "resolved" });
     expect(items[0].activity).toMatchObject({ flaggedReason: "Too much", resolutionNotes: "Looks right" });
+  });
+
+  const log = (over: Record<string, unknown> = {}) =>
+    w.t.run((ctx) =>
+      insertTestActivity(ctx as never, {
+        userId: w.member,
+        challengeId: w.challengeId,
+        activityTypeId: w.high,
+        loggedDate: Date.UTC(2024, 0, 6),
+        metrics: { minutes: 100 },
+        pointsEarned: 90,
+        source: "manual",
+        flagged: false,
+        adminCommentVisibility: "internal",
+        resolutionStatus: "pending",
+        createdAt: Date.UTC(2024, 0, 6),
+        updatedAt: 1,
+        ...over,
+      }),
+    );
+  const notified = async () => (await w.t.run((ctx) => ctx.db.query("notifications").collect())).map((n) => n.type);
+
+  it("gives the evidence, the rule and similar past decisions", async () => {
+    const past = await log({ flaggedAt: 2, flaggedReason: "No heart rate" });
+    await w.call("decide_flagged_activity", {
+      activityId: past,
+      activityTypeId: w.low,
+      message: "Please add heart rate",
+      internalNotes: "No heart rate",
+    });
+    const sameDay = await log({ loggedDate: Date.UTC(2024, 0, 5), metrics: { minutes: 10 }, pointsEarned: 9 });
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(w.activityId, { optimizedMediaIds: ["cfi:photo1"] });
+      await ctx.db.insert("comments", {
+        parentType: "activity",
+        activityId: w.activityId,
+        userId: w.member,
+        content: "It was a race",
+        createdAt: 1,
+        updatedAt: 1,
+      });
+      await ctx.db.insert("heartRateSettings", { userId: w.member, maxHeartRate: 180, updatedAt: 1 });
+    });
+
+    const review = await w.call("get_flagged_activity", { activityId: w.activityId });
+    expect(review).toMatchObject({
+      rule: { name: "High", scoringConfig: { pointsPerUnit: 0.9 } },
+      challengeWeek: expect.any(Number),
+      heartRate: { memberMax: 180 },
+      comments: [{ byMember: true, content: "It was a race" }],
+      sameDay: [{ activityId: sameDay, pointsEarned: 9 }],
+      pastDecisions: [
+        {
+          activityId: past,
+          flagReason: "No heart rate",
+          comments: ["Please add heart rate"],
+          resolutionNotes: "No heart rate",
+          changes: [{ activityType: { from: "High", to: "Low" } }],
+        },
+      ],
+    });
+    expect(review.photos).toHaveLength(1);
+    expect(review.photos[0]).toContain("photo1");
+  });
+
+  it("saves a whole decision at once", async () => {
+    const result = await w.call("decide_flagged_activity", {
+      activityId: w.activityId,
+      activityTypeId: w.low,
+      message: "Moved to low intensity",
+      internalNotes: "Average was 120",
+    });
+    expect(result).toMatchObject({ status: "resolved" });
+    expect(result.pointsEarned).toBeCloseTo(60);
+    expect(await w.total()).toBeCloseTo(60);
+    expect(await w.activity()).toMatchObject({
+      flagged: false,
+      adminComment: "Moved to low intensity",
+      resolutionNotes: "Average was 120",
+    });
+    expect(await notified()).toEqual(["admin_edit", "admin_comment"]);
+  });
+
+  it("approves without telling the member, or waits for a reply", async () => {
+    await w.call("decide_flagged_activity", { activityId: w.activityId });
+    expect(await w.activity()).toMatchObject({ flagged: false, pointsEarned: 90, resolutionStatus: "resolved" });
+    expect(await notified()).toEqual([]);
+    await w.call("decide_flagged_activity", { activityId: w.activityId, message: "Any proof?", waitForReply: true });
+    expect(await w.activity()).toMatchObject({ flagged: true, resolutionStatus: "pending" });
+  });
+
+  it("saves nothing when part of a decision fails", async () => {
+    await expect(
+      w.call("decide_flagged_activity", { activityId: w.activityId, loggedDate: "soon", message: "Moved" }),
+    ).rejects.toThrow();
+    expect(await w.activity()).toMatchObject({ flagged: true, pointsEarned: 90 });
+    expect(await notified()).toEqual([]);
+  });
+
+  it("lists unusual activities until they are flagged or reviewed", async () => {
+    const unusual = async () => {
+      const { items } = await w.call("list_unusual_activities", { challengeId: w.challengeId });
+      return items.map((item: { activity: { id: string } }) => item.activity.id);
+    };
+    const id = await log({ metrics: { minutes: 150 }, pointsEarned: 135 });
+    await log({ metrics: { minutes: 20 }, pointsEarned: 18, loggedDate: Date.UTC(2024, 0, 7) });
+    // The flagged one from setup is already in the queue.
+    expect(await unusual()).toEqual([id]);
+    await w.call("decide_flagged_activity", { activityId: id });
+    expect(await unusual()).toEqual([]);
+    expect((await w.call("list_flagged_activities", { challengeId: w.challengeId, status: "resolved" })).total).toBe(1);
+  });
+
+  it("keeps scores and decisions from members", async () => {
+    const { api } = await import("@repo/backend");
+    const asMember = w.t.withIdentity({ subject: "member", email: "member@example.com" });
+    const { challengeId, activityId } = w;
+    await log({ metrics: { minutes: 150 }, pointsEarned: 135 });
+    expect(await asMember.query(api.queries.flagReview.getSusScore, { activityId })).toBeNull();
+    expect(await asMember.query(api.queries.flagReview.listUnusual, { challengeId })).toEqual([]);
+    const asAdmin = w.t.withIdentity({ subject: "admin", email: "admin@example.com" });
+    expect((await asAdmin.query(api.queries.flagReview.getSusScore, { activityId }))?.score).toBeGreaterThan(0);
+    expect(await asAdmin.query(api.queries.flagReview.listUnusual, { challengeId })).toHaveLength(1);
   });
 
   it("deletes a member's activity", async () => {
