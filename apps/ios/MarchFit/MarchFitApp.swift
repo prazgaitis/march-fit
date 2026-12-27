@@ -528,7 +528,7 @@ struct Home: View {
                     }
                     if enabled {
                         if !paused {
-                            Button("Sync now") { Task { await health.allowHeartRate(); await refresh() } }.disabled(busy)
+                            Button("Sync now") { Task { await health.allowHeartRate(); await refresh(forceHealth: true) } }.disabled(busy)
                         }
                         Button("Stop Apple Health sync", role: .destructive) { health.disable() }.disabled(busy)
                     }
@@ -653,7 +653,7 @@ struct Home: View {
         }.marchCanvas().navigationTitle(challenge.name)
     }
 
-    @MainActor private func refresh(afterLogin: Bool = false, syncHealth: Bool = true) async {
+    @MainActor private func refresh(afterLogin: Bool = false, syncHealth: Bool = true, forceHealth: Bool = false) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
@@ -680,7 +680,7 @@ struct Home: View {
                 // Browsing an archive never turns it into an active import target.
                 if snapshot.archive != nil { snapshot.challenge = nil }
                 Task { @MainActor in
-                    guard await health.sync(snapshot), feed?.account == snapshot.account,
+                    guard await health.sync(snapshot, force: forceHealth), feed?.account == snapshot.account,
                           feed?.challenge?.id == page.challenge?.id, tabs.selected == requested,
                           feed?.cursor == snapshot.cursor else { return }
                     await refresh(syncHealth: false)

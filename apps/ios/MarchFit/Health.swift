@@ -8,6 +8,7 @@ final class Health: ObservableObject {
     private let heartRate = HKQuantityType(.heartRate)
     private var syncing = false
     private var pending: Feed?
+    private var check = HealthCheck()
     private var observer: HKObserverQuery?
     @Published private(set) var account = UserDefaults.standard.string(forKey: "syncAccount")
     @Published private(set) var dualImport = UserDefaults.standard.bool(forKey: "dualImport")
@@ -28,6 +29,7 @@ final class Health: ObservableObject {
             dualImport = alongsideStrava
             UserDefaults.standard.set(dualImport, forKey: "dualImport")
             account = user
+            check.needsReading()
             UserDefaults.standard.set(user, forKey: "syncAccount")
             observe()
             try await store.enableBackgroundDelivery(for: type, frequency: .immediate)
@@ -70,7 +72,9 @@ final class Health: ObservableObject {
         let query = HKObserverQuery(sampleType: type, predicate: nil) { [weak self] _, done, error in
             Task { @MainActor in
                 defer { done() }
-                guard error == nil, let self, let feed = try? await API.feed(context: true) else { return }
+                guard error == nil, let self else { return }
+                self.check.needsReading()
+                guard let feed = try? await API.feed(context: true) else { return }
                 await self.sync(feed)
             }
         }
@@ -98,9 +102,11 @@ final class Health: ObservableObject {
         }
     }
 
+    /// Reads Apple Health only when something could have changed, unless the member asks with `force`.
     @discardableResult
-    func sync(_ feed: Feed) async -> Bool {
+    func sync(_ feed: Feed, force: Bool = false) async -> Bool {
         guard feed.account == account, !feed.strava || dualImport else { return false }
+        if force { check.needsReading() }
         if syncing {
             pending = feed
             return false
@@ -116,42 +122,62 @@ final class Health: ObservableObject {
     }
 
     private func syncChallenges(_ feed: Feed) async -> Bool {
+        var ended = feed.recentChallenge
+        if let end = ended?.end {
+            let enabledDay = UserDefaults.standard.string(forKey: "healthEnabledDay")
+            if enabledDay == nil || enabledDay! > end { ended = nil }
+        }
+        let challenges = [ended, feed.challenge].compactMap { $0 }
+        guard !challenges.isEmpty else {
+            message = "No active challenge to sync with."
+            return false
+        }
+        let target = ([feed.account] + challenges.map { "\($0.id) \($0.start) \($0.end)" }).joined(separator: "|")
+        guard check.isDue(for: target) else { return false }
+        check.start(for: target)
         message = "Checking Apple Health…"
+
+        // One read covers both challenges.
+        let workouts: [HKWorkout]
+        do {
+            workouts = try await readWorkouts(since: challenges.map(\.start).min() ?? API.day())
+        } catch {
+            check.needsReading()
+            guard feed.account == account else { return false }
+            if let error = error as? HKError, error.code == .errorDatabaseInaccessible {
+                message = "Apple Health can’t be read while your phone is locked. Unlock it and sync again."
+            } else {
+                message = "Couldn’t read Apple Health: \(error.localizedDescription)"
+            }
+            return false
+        }
         var imported = false
-        var results: [String] = []
-        if let ended = feed.recentChallenge,
-           let enabledDay = UserDefaults.standard.string(forKey: "healthEnabledDay"), enabledDay <= ended.end,
-           let result = await sync(feed, challenge: ended) {
-            imported = result.imported
-            // The current challenge's result matters more once there is one.
-            if feed.challenge == nil { results.append(result.message) }
-        }
-        if let current = feed.challenge, let result = await sync(feed, challenge: current) {
+        for challenge in challenges {
+            guard let result = await send(workouts, feed: feed, challenge: challenge) else {
+                check.needsReading()
+                return imported
+            }
             imported = result.imported || imported
-            results.append(result.message)
+            if result.tally.failed > 0 { check.needsReading() }
+            // The current challenge comes last, and its result matters more.
+            message = result.tally.summary
         }
-        guard feed.account == account else { return imported }
-        message = results.first ?? "No active challenge to sync with."
         return imported
     }
 
-    private func sync(_ feed: Feed, challenge: Feed.Challenge) async -> (imported: Bool, message: String)? {
-        guard feed.account == account,
-              let start = ISO8601DateFormatter().date(from: challenge.start + "T00:00:00Z") else { return nil }
+    private func readWorkouts(since day: String) async throws -> [HKWorkout] {
         // Look back a month as well: Health never says whether reading is allowed, but seeing older workouts proves it is.
-        let from = min(start.addingTimeInterval(-86400), Date().addingTimeInterval(-30 * 86400))
-        let workouts: [HKWorkout]
-        do {
-            workouts = try await HKSampleQueryDescriptor(
-                predicates: [.workout(HKQuery.predicateForSamples(withStart: from, end: nil))],
-                sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)]
-            ).result(for: store)
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
-            return (false, "Apple Health can’t be read while your phone is locked. Unlock it and sync again.")
-        } catch {
-            return (false, "Couldn’t read Apple Health: \(error.localizedDescription)")
-        }
+        let month = Date().addingTimeInterval(-30 * 86400)
+        let start = ISO8601DateFormatter().date(from: day + "T00:00:00Z")?.addingTimeInterval(-86400)
+        return try await HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForSamples(withStart: min(start ?? month, month), end: nil))],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)]
+        ).result(for: store)
+    }
 
+    /// Returns nothing if the member signed out or switched accounts.
+    private func send(_ workouts: [HKWorkout], feed: Feed, challenge: Feed.Challenge) async -> (imported: Bool, tally: HealthTally)? {
+        guard feed.account == account else { return nil }
         // Workouts the server has already accepted. It also checks IDs, so losing this list is harmless.
         let key = "healthSent.\(feed.account).\(challenge.id)"
         var sent = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
@@ -193,7 +219,8 @@ final class Health: ObservableObject {
                 }
             } catch { tally.failed += 1 }
         }
-        return (imported, tally.summary)
+        guard feed.account == account else { return nil }
+        return (imported, tally)
     }
 
     private func name(_ workout: HKWorkout) -> String {
