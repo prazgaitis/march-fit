@@ -4,6 +4,7 @@ import type { Id } from "@repo/backend/_generated/dataModel";
 import { generateApiKey } from "../../../../packages/backend/lib/apiKey";
 import { insertTestActivity } from "../helpers/activities";
 import {
+  createTestAchievement,
   createTestActivityType,
   createTestChallenge,
   createTestContext,
@@ -266,6 +267,67 @@ describe("challenge admin checks", () => {
     };
     expect(await status("active")).toBe(200);
     expect(await status("inactive")).toBe(403);
+  });
+
+  describe.each([
+    ["resolveFlagForUser", { status: "resolved" }],
+    ["addAdminCommentForUser", { comment: "Hi", visibility: "internal" }],
+    ["adminEditActivityForUser", { notes: "Edited" }],
+  ] as const)("the HTTP API's %s", (name, extra) => {
+    const run = (who: Name) =>
+      w.t.mutation(internal.mutations.apiMutations[name] as any, {
+        userId: w.ids[who],
+        activityId: w.activityId,
+        ...extra,
+      });
+    it.each(["creator", "active", "site"] as const)("allows %s", async (who) => {
+      await expect(run(who)).resolves.toEqual({ success: true });
+    });
+    it.each(["inactive", "member"] as const)("refuses %s", async (who) => {
+      await expect(run(who)).rejects.toThrow("challenge admin required");
+    });
+  });
+
+  describe("HTTP API requests", () => {
+    const patch = async (name: Name, path: string, body: unknown) => {
+      const { rawKey, keyHash, keyPrefix } = await generateApiKey();
+      await w.t.run((ctx) =>
+        ctx.db.insert("apiKeys", { userId: w.ids[name], keyHash, keyPrefix, name, createdAt: Date.now() }),
+      );
+      return (
+        await w.t.fetch(`/api/v1/${path}`, {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${rawKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        })
+      ).status;
+    };
+
+    it("uses the caller from the API key", async () => {
+      const path = `admin/activities/${w.activityId}`;
+      expect(await patch("member", path, { notes: "x", userId: w.ids.creator })).toBe(400);
+      expect((await w.t.run((ctx) => ctx.db.get(w.activityId)))!.notes).toBeUndefined();
+      expect(await patch("active", path, { notes: "x" })).toBe(200);
+    });
+
+    it("changes only the item in the address", async () => {
+      const otherId = await createTestChallenge(w.t, w.ids.member, { name: "Mine" });
+      const otherType = await createTestActivityType(w.t, otherId, { name: "Mine" });
+      const achievement = (challengeId: Id<"challenges">) =>
+        createTestAchievement(w.t, challengeId, { criteriaType: "streak", requiredDays: 3 });
+      const [mine, theirs] = [await achievement(otherId), await achievement(w.challengeId)];
+
+      await patch("member", `challenges/${otherId}`, { name: "New", challengeId: w.challengeId });
+      await patch("member", `activity-types/${otherType}`, { name: "New", activityTypeId: w.activityTypeId });
+      await patch("member", `achievements/${mine}`, { name: "New", achievementId: theirs });
+
+      const names = await w.t.run(async (ctx) => [
+        (await ctx.db.get(w.challengeId))!.name,
+        (await ctx.db.get(w.activityTypeId))!.name,
+        (await ctx.db.get(theirs))!.name,
+      ]);
+      expect(names).toEqual(["Test Challenge", "Test Activity", "Test Achievement"]);
+    });
   });
 
   describe("notification recipients", () => {

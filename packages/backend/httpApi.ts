@@ -302,9 +302,9 @@ async function handleUpdateChallenge(
     await ctx.runMutation(
       internal.mutations.apiMutations.updateChallengeForUser,
       {
+        ...body,
         userId: auth.user._id,
         challengeId,
-        ...body,
       }
     );
     return jsonResponse({ success: true });
@@ -926,9 +926,9 @@ async function handleAdminEditActivity(
     await ctx.runMutation(
       internal.mutations.apiMutations.adminEditActivityForUser,
       {
+        ...body,
         userId: auth.user._id,
         activityId,
-        ...body,
       }
     );
     return jsonResponse({ success: true });
@@ -1101,8 +1101,8 @@ async function handleUpdateAchievement(
 
   try {
     await ctx.runMutation(internal.mutations.achievements.updateAchievementInternal, {
-      achievementId,
       ...body,
+      achievementId,
     });
     return jsonResponse({ success: true });
   } catch (err: any) {
@@ -1337,9 +1337,9 @@ async function handleUpdateActivityType(
     await ctx.runMutation(
       internal.mutations.apiMutations.updateActivityTypeForUser,
       {
+        ...body,
         userId: auth.user._id,
         activityTypeId,
-        ...body,
       }
     );
     return jsonResponse({ success: true });
