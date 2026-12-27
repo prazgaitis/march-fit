@@ -10,6 +10,11 @@
 
 export const DEFAULT_FROM_EMAIL = "March Fitness <noreply@march.fit>";
 
+/** For names and other text people typed, so it can't add HTML to an email. */
+export function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export interface EmailTemplateOptions {
   /** The inner HTML content of the email */
   content: string;

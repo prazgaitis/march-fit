@@ -4,6 +4,8 @@
  * separately.
  */
 
+import { escapeHtml } from "./emailTemplate";
+
 export const SUPPORT_ADDRESS = "support@march.fit";
 
 const API = "https://api.resend.com/emails";
@@ -100,8 +102,4 @@ export async function forwardSupportEmail(emailId: string, forwardTo: string, ap
     }),
   });
   if (!response.ok) throw new Error(`Forwarding a support email failed: ${response.status}`);
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

@@ -9,6 +9,21 @@ export function hasActiveAdminRole(
   return participation?.role === "admin" && !participation.leftAt;
 }
 
+/** The people to tell about a challenge: its creator and current members with the admin role. */
+export async function challengeAdminIds(
+  ctx: Pick<QueryCtx | MutationCtx, "db">,
+  challengeId: Id<"challenges">,
+): Promise<Set<Id<"users">>> {
+  const challenge = await ctx.db.get(challengeId);
+  const members = await ctx.db
+    .query("userChallenges")
+    .withIndex("challengeId", (q) => q.eq("challengeId", challengeId))
+    .collect();
+  const admins = new Set(members.filter(hasActiveAdminRole).map((m) => m.userId));
+  if (challenge) admins.add(challenge.creatorId);
+  return admins;
+}
+
 /** Global admins, the challenge creator and current members with the admin role. */
 export async function isChallengeAdmin(
   ctx: Pick<QueryCtx | MutationCtx, "db">,
