@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { hasActiveAdminRole } from "./challengeAdmin";
+import { challengeAdminIds } from "./challengeAdmin";
 import { insertNotification } from "./notifications";
 
 /** Tells the challenge's admins that a member sent feedback or answered a reply. */
@@ -11,15 +11,7 @@ export async function notifyFeedbackAdmins(
 ) {
   const feedback = (await ctx.db.get(feedbackId)) as Doc<"feedback"> | null;
   if (!feedback) return;
-  const challenge = await ctx.db.get(feedback.challengeId);
-  const members = await ctx.db
-    .query("userChallenges")
-    .withIndex("challengeId", (q) => q.eq("challengeId", feedback.challengeId))
-    .collect();
-  const admins = new Set(
-    members.filter(hasActiveAdminRole).map((m) => m.userId),
-  );
-  if (challenge) admins.add(challenge.creatorId);
+  const admins = await challengeAdminIds(ctx, feedback.challengeId);
   // A reported admin never hears about it. If that leaves nobody, site admins do.
   if (feedback.reportedUserId) {
     admins.delete(feedback.reportedUserId);

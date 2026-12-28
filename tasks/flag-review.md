@@ -9,6 +9,7 @@ December 27, 2026. Give agents everything needed to suggest a decision on a flag
 - [x] Refuse invalid dates in admin edits
 - [x] Backtest both on March 2026
 - [ ] Look at the Unusual tab on the live site
+- [x] Score list and review evidence checked against live data
 
 ## How the score works
 

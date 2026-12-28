@@ -10,7 +10,7 @@ December 27, 2026. Admins will mostly run challenges through agents such as Clau
 - [x] Correct the scoring examples, and refuse rules that could only give zero points
 - [x] Test the tools against the real API code
 - [x] One flag review tool with the evidence, the rule and similar past decisions (see flag-review.md)
-- [ ] Daily admin summary
+- [x] Daily admin summary (see admin-summary.md)
 - [ ] Tools for payments, emails, mini-games, removing people and logging for someone
 - [ ] Sign in without putting a key in the link
 
